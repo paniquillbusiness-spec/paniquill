@@ -11,6 +11,7 @@ export default new DataSource({
   entities: [
     'plans/plans', 'users/user.entity', 'orders/order.entity', 'booking/booking.entities', 'hub/hub.entities', 'cms/blog-post.entity',
     'cms/therapist.entity', 'settings/settings', 'contact/contact-message.entity', 'products/product.entity', 'companion/companion.entities', 'newsletter/newsletter',
+    'reviews/reviews', 'careers/careers', 'admin/staff',
   ].map((f) => join(__dirname, `${f}.js`)),
   migrations: [join(__dirname, 'migrations', '*.js')],
 });

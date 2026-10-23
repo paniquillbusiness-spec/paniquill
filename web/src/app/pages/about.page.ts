@@ -106,17 +106,18 @@ import { CarouselComponent } from '../ui/carousel.component';
   styles: [`
     h1, h2, h3 { color: var(--navy); }
     /* Hero: nearly full-bleed, 22px from the edges */
-    .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 10px 22px 0; max-width: 1920px; margin-inline: auto; }
-    .hero-card { background: var(--peach); border-radius: 4px; padding: clamp(40px, 5vw, 60px); display: grid; gap: 20px; align-content: center; justify-items: start; position: relative; min-height: clamp(520px, 50.7vw, 730px); }
+    .hero { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 10px 22px 0; max-width: 1920px; margin-inline: auto; height: clamp(530px, 51.4vw, 740px); }
+    .hero-card { background: var(--peach); border-radius: 4px; padding: clamp(40px, 5vw, 60px); display: grid; gap: 20px; align-content: center; justify-items: start; position: relative; }
     .hero-card h1 { font-size: clamp(2rem, 3.3vw, 3rem); margin: 0; max-width: 580px; line-height: 1.25; }
     .hero-card p { margin: 0; max-width: 520px; color: var(--navy); }
     .scroll { position: absolute; left: clamp(40px, 5vw, 60px); bottom: 40px; display: inline-flex; gap: 14px; align-items: center; text-decoration: none; color: var(--navy); font-size: .9rem; min-height: 44px; }
     .scroll span { font-size: 1.8rem; }
-    .hero-imgs { display: grid; gap: 20px; grid-template-rows: 1fr 1fr; }
+    .hero-imgs { display: grid; gap: 20px; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); min-height: 0; }
     .hero-imgs img { width: 100%; height: 100%; object-fit: cover; border-radius: 4px; min-height: 0; }
 
     .story-in { display: grid; grid-template-columns: minmax(0, 600px) minmax(0, 1fr); gap: clamp(32px, 3.2vw, 45px); align-items: center; }
     .story-img { width: 100%; aspect-ratio: 600/622; object-fit: cover; border-radius: 4px; }
+    .story-text { max-width: 600px; }
     .story-text h2 { margin: 0 0 24px; font-size: clamp(2rem, 3.3vw, 3rem); }
     .story-text p, .story-text li { color: var(--muted); font-size: 1.05rem; line-height: 1.6; }
     .story-text p { margin: 0 0 14px; }
@@ -125,14 +126,14 @@ import { CarouselComponent } from '../ui/carousel.component';
     .mission h2 { font-size: clamp(2rem, 3.3vw, 3rem); margin: 0 0 24px; }
     .mission p { color: var(--muted); font-size: 1.05rem; line-height: 1.6; max-width: 1200px; margin: 0; }
 
-    .approach-in { display: grid; grid-template-columns: minmax(0, 690px) minmax(0, 1fr); column-gap: 45px; align-items: start; }
+    .approach-in { display: grid; grid-template-columns: minmax(0, 690px) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 45px; align-items: start; }
     .ap-head { grid-column: 2; grid-row: 1; }
     .ap-head h2 { font-size: clamp(2rem, 3.3vw, 3rem); margin: 0 0 12px; }
     .sub { margin: 0; color: var(--muted); font-style: italic; font-size: .9rem; }
     .approach-img { grid-column: 1; grid-row: 1 / span 2; position: relative; overflow: hidden; border-radius: 4px; }
-    .approach-img img { width: 100%; aspect-ratio: 690/745; object-fit: cover; display: block; }
+    .approach-img img { width: 100%; aspect-ratio: 690/596; object-fit: cover; display: block; }
     .marquee { position: absolute; left: 0; right: 0; bottom: 0; margin: 0; background: rgba(255,255,255,.35); color: #fff; font-weight: 600; padding: 16px 0; white-space: nowrap; overflow: hidden; font-size: clamp(1.4rem, 2.2vw, 2rem); letter-spacing: .5px; text-shadow: 0 1px 6px rgba(0,0,0,.25); }
-    .pillars { grid-column: 2; grid-row: 2; list-style: none; padding: 0; margin: 40px 0 0; display: grid; gap: 36px; }
+    .pillars { grid-column: 2; grid-row: 2; list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 28px; }
     .pillars h3 { font-family: var(--font-body); font-weight: 600; font-size: clamp(1.4rem, 2.2vw, 2rem); margin: 0 0 8px; }
     .pillars p { margin: 0; color: var(--muted); }
 
@@ -142,7 +143,7 @@ import { CarouselComponent } from '../ui/carousel.component';
     .team-head p { margin: 0 0 40px; color: var(--navy); }
     .wall { display: grid; gap: 47px; }
     .wall-row { list-style: none; margin: 0; padding: 0; display: flex; justify-content: center; gap: 47px; }
-    .wall-row.r1 { transform: translateX(70px); } .wall-row.r2 { transform: translateX(-117px); }
+    .wall-row.r1 { transform: translateX(-70px); } .wall-row.r2 { transform: translateX(-257px); }
     .wall-row li { flex: none; width: clamp(200px, 21.3vw, 307px); aspect-ratio: 1; position: relative; overflow: hidden; }
     .wall-row li.ph { background: var(--grey); }
     .wall-row img { width: 100%; height: 100%; object-fit: cover; }
@@ -157,12 +158,13 @@ import { CarouselComponent } from '../ui/carousel.component';
     .after-cta { height: 150px; }
 
     @media (max-width: 860px) {
-      .hero { grid-template-columns: minmax(0, 1fr); padding: 0; gap: 0; background: var(--peach); }
+      .hero { grid-template-columns: minmax(0, 1fr); padding: 0; gap: 0; background: var(--peach); height: auto; }
       .hero-card { min-height: 0; padding: 40px 16px 16px; border-radius: 0; gap: 16px; }
       .hero-card h1 { font-size: 2.125rem; }
       .hero-card p { color: #4d596e; }
       .hero-card .btn { width: 100%; }
       .hero-imgs { grid-template-rows: none; gap: 16px; padding: 0 16px 40px; }
+      .approach-in { grid-template-rows: none; }
       .hero-imgs img { height: 230px; border-radius: 24px; }
       .story-in { grid-template-columns: minmax(0, 1fr); gap: 0; }
       .story-text { display: contents; }

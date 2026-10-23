@@ -122,11 +122,11 @@ import { SITE, rupees } from '../site';
     /* Hero */
     .hero { position: relative; min-height: clamp(520px, 50vw, 740px); background: linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.35)), url('/images/therapy/hero.webp') center / cover; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; margin-top: calc(var(--header-h) * -1); padding-top: var(--header-h); }
     .hero { min-height: clamp(560px, 59vw, 855px); }
-    .hero-text { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding-top: clamp(48px, 6.5vw, 96px); padding-bottom: clamp(100px, 10vw, 130px); position: relative; }
+    .hero-text { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding-top: clamp(48px, 10vw, 150px); padding-bottom: clamp(100px, 9vw, 130px); position: relative; }
     .hero-text .lead { margin-top: auto; }
     .hero h1, .hero p { color: #fff; margin: 0; }
     .h-top { font-size: clamp(2.2rem, 4.2vw, 3.75rem); }
-    .h-right { align-self: flex-end; margin-top: clamp(40px, 10vw, 150px); font-size: clamp(2.2rem, 4.2vw, 3.75rem); }
+    .h-right { align-self: flex-end; margin-top: clamp(60px, 20vw, 290px); font-size: clamp(2.2rem, 4.2vw, 3.75rem); }
     .hero .lead { max-width: 560px; }
     .trust-bar { list-style: none; margin: 0 auto -64px; padding: 26px clamp(20px, 5vw, 80px); background: var(--navy); color: #fff; display: flex; justify-content: space-around; gap: 20px; flex-wrap: wrap; width: min(1152px, 80%); position: relative; }
     .trust-bar li { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: .8rem; text-align: center; }

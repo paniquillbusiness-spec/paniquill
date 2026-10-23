@@ -21,11 +21,11 @@ import { SITE } from '../site';
           </form>
           @if (site.hasSocial) {
             <ul class="social" aria-label="Social media">
-              @for (s of site.socialLinks; track s.name) { <li><a [href]="s.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="s.name">{{ s.name.charAt(0) }}</a></li> }
+              @for (s of site.socialLinks; track s.name) { <li><a [href]="s.url" target="_blank" rel="noopener noreferrer" [attr.aria-label]="s.name"><img [src]="'/icons/' + s.name.toLowerCase() + '.svg'" alt="" width="24" height="24"></a></li> }
             </ul>
           }
-          @if (site.hasPhone) { <p class="contact-line"><a [href]="'tel:' + site.phoneRaw">{{ site.phone }}</a></p> }
-          <p class="contact-line"><a [href]="'mailto:' + site.email">{{ site.email }}</a></p>
+          @if (site.hasPhone) { <p class="contact-line"><a [href]="'tel:' + site.phoneRaw"><img src="/icons/phone.svg" alt="" width="26" height="27">{{ site.phone }}</a></p> }
+          <p class="contact-line"><a [href]="'mailto:' + site.email"><img src="/icons/envelope.svg" alt="" width="26" height="28">{{ site.email }}</a></p>
         </div>
 
         <form class="enquiry card--white" (ngSubmit)="send()" aria-label="Enquiry form">
@@ -44,7 +44,7 @@ import { SITE } from '../site';
       <div class="bottom">
         <nav class="explore" aria-label="Footer">
           <a routerLink="/shop">Shop</a><a routerLink="/therapy">Therapy</a><a routerLink="/journal-hub">Journal Hub</a><a routerLink="/about">About</a>
-          <a routerLink="/blog">Blog</a><a routerLink="/contact">Contact</a><a routerLink="/contact" fragment="faq">FAQ</a><a routerLink="/shipping-returns">Shipping &amp; Returns</a>
+          <a routerLink="/blog">Blog</a><a routerLink="/contact">Contact</a><a routerLink="/faq">FAQ</a><a routerLink="/shipping-returns">Shipping &amp; Returns</a>
           <a routerLink="/careers">Careers</a><a routerLink="/collaborate">Collaborate</a>
         </nav>
         <div class="legal">
@@ -64,19 +64,21 @@ import { SITE } from '../site';
     .underline { background: transparent; border: 0; border-bottom: 1px solid #9a9a9a; border-radius: 0; padding: 8px 0; max-width: 440px; min-height: 44px; }
     .underline:focus { background: transparent; outline-offset: 4px; border-color: var(--navy); }
     .social { display: flex; gap: 14px; list-style: none; padding: 0; margin: 0; }
-    .social a { display: grid; place-items: center; width: 44px; height: 44px; border: 1.5px solid var(--navy); border-radius: 50%; text-decoration: none; }
+    .social { gap: 0; margin-left: -10px; }
+    .social a { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; text-decoration: none; }
+    .social a:hover { background: rgba(0,51,102,.08); }
     .contact-line { margin: 0; color: var(--ink); } .contact-line a { display: inline-flex; align-items: center; min-height: 44px; }
-    .contact-line a { text-decoration: none; display: inline-block; padding: 4px 0; min-height: 44px; }
+    .contact-line a { text-decoration: none; gap: 12px; padding: 4px 0; min-height: 44px; color: #000; }
     .contact-line a:hover { text-decoration: underline; }
     .enquiry { border-radius: 20px; padding: clamp(20px, 2.5vw, 32px); display: grid; gap: 16px; background: #fff; }
-    .bottom { padding: 20px var(--gutter) 0; background: #fff; }
+    .bottom { padding: 20px var(--gutter) 0; background: var(--cream); }
     .explore { display: flex; flex-wrap: wrap; gap: 4px 22px; font-size: .9rem; padding-bottom: 8px; }
     .explore a { text-decoration: none; padding: 10px 0; min-height: 44px; display: inline-flex; align-items: center; }
     .explore a:hover, .legal a:hover { text-decoration: underline; }
     .legal { display: flex; justify-content: space-between; align-items: center; gap: 4px 32px; flex-wrap: wrap; font-size: .8125rem; color: var(--ink); padding-bottom: 4px; }
     .legal .links { display: flex; gap: 32px; flex-wrap: wrap; }
     .legal a { text-decoration: none; padding: 12px 0; display: inline-block; min-height: 44px; }
-    .wordmark { font: 700 min(17vw, 340px)/.94 var(--font-head); text-align: center; color: var(--navy); white-space: nowrap; margin: 0 calc(var(--gutter) * -1); letter-spacing: -.005em; height: .8em; overflow: hidden; padding-top: 0; }
+    .wordmark { font: 700 min(17vw, 340px)/.94 var(--font-head); text-align: center; color: var(--navy); white-space: nowrap; margin: 0 calc(var(--gutter) * -1); letter-spacing: -.005em; height: .8em; overflow: hidden; padding-top: 0; text-shadow: 0 4px 4px rgba(0,0,0,.25); }
     @media (max-width: 860px) {
       .band { grid-template-columns: minmax(0, 1fr); }
       .wordmark { height: .72em; }

@@ -16,7 +16,7 @@ export const routes: Routes = [
   { path: 'therapy/:slug', title: 'Therapist | Paniquill', loadComponent: () => import('./pages/therapist-profile.page').then((m) => m.TherapistProfilePage) },
   { path: 'therapy/:slug/book', title: 'Book a session | Paniquill', canActivate: [authGuard], loadComponent: () => import('./pages/therapist-book.page').then((m) => m.TherapistBookPage) },
   { path: 'blog/:slug', title: 'Blog | Paniquill', loadComponent: () => import('./pages/blog-article.page').then((m) => m.BlogArticlePage) },
-  { path: 'faq', redirectTo: 'contact', pathMatch: 'full' },
+  { path: 'faq', title: 'FAQ | Paniquill', loadComponent: () => import('./pages/faq.page').then((m) => m.FaqPage) },
   { path: 'about', title: 'About | Paniquill', loadComponent: () => import('./pages/about.page').then((m) => m.AboutPage) },
   { path: 'blog', title: 'Blog | Paniquill', loadComponent: () => import('./pages/blog.page').then((m) => m.BlogPage) },
   { path: 'contact', title: 'Contact | Paniquill', loadComponent: () => import('./pages/contact.page').then((m) => m.ContactPage) },

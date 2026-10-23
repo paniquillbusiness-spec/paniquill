@@ -141,15 +141,15 @@ const IMG = '/images/journal-hub/';
     .m-head { font-size: 1.875rem; line-height: 1.27; text-align: center; margin: 0 16px 20px; }
 
     /* 01 Hero */
-    .hero { background: var(--grey); min-height: clamp(520px, 51.5vw, 742px); display: flex; align-items: center; }
-    .hero-in { display: grid; gap: 30px; justify-items: start; padding-block: 60px; }
+    .hero { background: var(--grey); min-height: clamp(520px, 51.5vw, 742px); display: flex; align-items: flex-start; }
+    .hero-in { display: grid; gap: 24px; justify-items: start; padding-block: clamp(60px, 9.7vw, 140px) 60px; padding-left: clamp(20px, 7vw, 101px); }
     .hero h1 { font-size: clamp(2.4rem, 4.2vw, 3.75rem); max-width: 734px; margin: 0; line-height: 1.33; }
     .hero .lead { max-width: 884px; margin: 0; font-size: 1.125rem; color: var(--navy); }
-    .hero-btns { display: flex; flex-wrap: wrap; gap: 56px; margin-top: 50px; }
+    .hero-btns { display: flex; flex-wrap: wrap; gap: 56px; margin-top: 38px; }
     .hero-btns .btn { color: #000; min-height: 49px; padding-inline: 32px; }
 
     /* 02 Understanding anxiety */
-    .ua { padding-block: clamp(48px, 6vw, 88px) clamp(60px, 7vw, 100px); }
+    .ua { padding-block: clamp(60px, 11vw, 160px) clamp(60px, 10.4vw, 150px); }
     .ua-stage { position: relative; max-width: 1440px; margin-inline: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 379px)); column-gap: clamp(12px, 1.3vw, 19px); justify-content: center; padding-inline: var(--gutter); }
     .ua-head { grid-column: 3; grid-row: 1; justify-self: end; align-self: start; font-size: clamp(2.2rem, 3.3vw, 3rem); max-width: 342px; margin: -13px -68px 0 0; line-height: 1.25; }
     .ua-card { grid-row: 1; position: relative; aspect-ratio: 379/372; overflow: hidden; align-self: start; }
@@ -173,7 +173,7 @@ const IMG = '/images/journal-hub/';
 
     /* 04 Free tools */
     .free { padding-block: clamp(48px, 5vw, 75px); }
-    .free-in { display: grid; grid-template-columns: minmax(0, 534px) minmax(0, 515px); justify-content: space-between; align-items: center; gap: 48px; }
+    .free-in { display: grid; grid-template-columns: minmax(0, 534px) minmax(0, 515px); justify-content: space-between; padding-left: clamp(20px, 9.2vw, 133px); padding-right: clamp(20px, 7.3vw, 105px); align-items: center; gap: 48px; }
     .tool-stack { position: relative; display: block; height: 481px; text-decoration: none; color: var(--navy); border-radius: 4px; }
     .layer { position: absolute; left: 5.4%; right: 5.4%; height: 361px; background: #c0c0c0; }
     .l1 { top: 0; } .l2 { top: 120px; }
@@ -185,7 +185,8 @@ const IMG = '/images/journal-hub/';
     .free-text .lead { margin: 0; color: var(--navy); font-size: 1.125rem; }
 
     /* 05 Journey */
-    .journey { padding-block: clamp(40px, 5vw, 75px) 50px; }
+    .journey { padding-block: clamp(40px, 9vw, 130px) 50px; }
+    .journey-in { padding-left: clamp(20px, 9.3vw, 134px); padding-right: clamp(20px, 9.3vw, 134px); }
     .journey-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 282px) minmax(0, 486px); column-gap: 9px; align-items: end; }
     .j-text { grid-column: 1 / 3; grid-row: 1; align-self: start; padding-top: 40px; display: grid; gap: 22px; justify-items: start; max-width: 575px; }
     .j-text h2 { font-size: clamp(2.2rem, 3.3vw, 3rem); margin: 0; max-width: 515px; }

@@ -18,3 +18,15 @@ Admin: Dashboard D 3053:1231 / M 3054:1826; Orders D 3053:1355 / M 3054:1872 (de
  Users D 3054:1231 / M 3056:1823; Blog D 3054:1347 / M 3056:1869; Therapists D 3054:1474 / M 3056:1908; Messages D 3054:1606 / M 3056:1947;
  Settings D 3054:1724 / M 3056:1992 (more 3054:1980)
 Therapist portal: Today D 3056:1231 / M 3056:1528; Sessions D 3056:1295 / M 3056:1691; Availability D 3056:1357 / M 3056:1570; My Profile D 3056:1478 / M 3067:2826
+
+## "Website Design_Final Version" page (586:74) — the owner's choice for DESKTOP (decided 2026-10-23)
+When it and "Redesign v2" differ, follow Final Version on desktop. It has no phone frames, so phones follow the Redesign v2 mobile frames.
+All frames are 1440 wide. Screens 1024-1439px wide are shrunk proportionally (script in web/src/index.html) so they look like the design.
+Home 2632:120 | Therapy 2655:241 | Journal Hub 2677:711 | About 2681:972 | Contact Us 2895:90 | Blogs 2871:296 | Blog page 2999:522
+Shop 2790:155 | Product Page_1 2834:697 | Product Page_2 2834:830 | Checkout page 2998:329 | Order confirmation 2998:474
+Login and Sign up 2998:580 | Forgot and reset password 2999:442 | Therapist profile 2999:260 | Book a session 2999:365
+Anxiety Meter Test 2957:254 | Sample Journal Pages 2957:482 | Reflection Prompts 2957:714 | Mood Mirror 2957:957
+AI chat 3002:243 | AI safety message 3002:322 | Upgrade (trial ended) 3002:402 | My plan 3002:489 | My progress 3004:262
+My orders 3004:358 | My profile 3004:464 | My data 3004:559 | FAQ 3004:643 | Policy and Terms 3004:718 | 404 3004:790
+Older drafts on the same page: Login / Sign up (new) 2958:290, Checkout Address (new) 2958:459, Checkout Payment (new) 2958:666,
+Therapist Profile (new) 2958:865, Blog Article (new) 2958:1068, Privacy & Terms (new) 2958:1242

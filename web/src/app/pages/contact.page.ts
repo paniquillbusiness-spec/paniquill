@@ -9,7 +9,7 @@ import { SITE } from '../site';
   imports: [FormsModule, RouterLink],
   template: `
     <section class="hero">
-      <div class="container stack">
+      <div class="container stack hero-in">
         <h1>How Would You Like To Connect?</h1>
         <p>Every message matters.<br>Choose the option that best fits your question or concern.</p>
         <a routerLink="/therapy" class="btn">Explore therapy</a>
@@ -20,9 +20,9 @@ import { SITE } from '../site';
       <div class="container grid grid--4">
         @for (t of topics; track t.key) {
           <button type="button" class="topic" [class.on]="form.topic === t.key && open()" (click)="choose(t.key)" [attr.aria-label]="t.title + ': ' + t.text">
-            <span class="ic" [style.background]="t.bg" aria-hidden="true">{{ t.icon }}</span>
+            <span class="ic" [style.background]="t.bg" aria-hidden="true"><img [src]="t.icon" alt="" [class.full]="t.key === 'collaboration'"></span>
             <h3>{{ t.title }}</h3><p>{{ t.text }}</p>
-            <span class="go" [style.background]="t.bg" aria-hidden="true">→</span>
+            <span class="go" [style.background]="t.bg" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M4 12h15m-6-6 6 6-6 6" fill="none" stroke="#000" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
           </button>
         }
       </div>
@@ -55,38 +55,36 @@ import { SITE } from '../site';
         <div class="start card center stack">
           <h3>Not sure where to start?</h3>
           <p>You can always write to us at</p>
-          <a class="mail" [href]="'mailto:' + site.email">✉ {{ site.email }}</a>
+          <a class="mail" [href]="'mailto:' + site.email"><img src="/images/contact/mail.svg" alt="" width="24" height="24">{{ site.email }}</a>
         </div>
       </div>
     </section>
 
-    <section class="section" id="faq">
-      <div class="container container--narrow">
-        <h2>Frequently asked questions</h2>
-        @for (q of faqs; track q.q; let i = $index) {
-          <div class="faq" [class.open]="openFaq() === i">
-            <h3><button type="button" [attr.aria-expanded]="openFaq() === i" [attr.aria-controls]="'faq-' + i" (click)="openFaq.set(openFaq() === i ? -1 : i)">{{ q.q }}<span aria-hidden="true">{{ openFaq() === i ? '−' : '+' }}</span></button></h3>
-            <div class="ans" [id]="'faq-' + i" [hidden]="openFaq() !== i"><p>{{ q.a }}</p></div>
-          </div>
-        }
-      </div>
-    </section>
+    <p class="center faq-link"><a routerLink="/faq">Read our frequently asked questions</a></p>
   `,
   styles: [`
-    .hero { background: linear-gradient(135deg, #6c8bb0, #2f5586 60%, #1f4577); margin-top: calc(var(--header-h) * -1); padding: calc(var(--header-h) + clamp(60px, 9vw, 130px)) 0 clamp(120px, 14vw, 190px); color: #fff; }
-    .hero h1, .hero p { color: #fff; margin: 0; } .hero .btn { justify-self: start; }
-    .cards-wrap { margin-top: -110px; position: relative; }
-    .topic { background: var(--peach); border: 0; border-radius: 8px; padding: 24px 20px; display: grid; gap: 12px; justify-items: center; text-align: center; cursor: pointer; box-shadow: 0 6px 18px rgba(0,0,0,.1); color: var(--navy); font: inherit; min-height: 44px; }
-    .topic.on { outline: 3px solid var(--navy); } .topic h3 { font-size: 1.15rem; margin: 0; } .topic p { margin: 0; font-size: .9rem; }
-    .ic { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; font-size: 2.2rem; }
-    .go { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; margin-top: 8px; }
-    .start { background: var(--peach); border-radius: 8px; } .start h3, .start p { margin: 0; }
-    .mail { justify-self: center; background: #fff; border-radius: 8px; padding: 12px 32px; text-decoration: none; }
-    .faq { background: var(--peach); border-radius: 12px; margin-top: 14px; } .faq.open { background: var(--sand); }
-    .faq h3 { margin: 0; font: 400 1rem var(--font-body); } .faq button { all: unset; box-sizing: border-box; width: 100%; min-height: 44px; padding: 14px 20px; display: flex; justify-content: space-between; gap: 12px; cursor: pointer; }
-    .faq button:focus-visible { outline: 3px solid #2f6fd0; } .faq button span { color: #d4533b; font-size: 1.3rem; line-height: 1; }
-    .ans { padding: 0 20px 14px; font-size: .9rem; } .ans p { margin: 0; }
-    @media (max-width: 600px) { .cards-wrap { margin-top: -80px; } .ic { width: 72px; height: 72px; font-size: 1.7rem; } }
+    .hero { background: linear-gradient(rgba(0,0,0,.28), rgba(0,0,0,.18)), url('/images/contact/hero.webp') center 30% / cover; margin-top: calc(var(--header-h) * -1); padding: calc(var(--header-h) + clamp(60px, 13.5vw, 195px)) 0 clamp(140px, 14vw, 205px); color: #fff; min-height: clamp(560px, 49vw, 706px); }
+    .hero-in { gap: 22px; padding-left: clamp(20px, 7.8vw, 113px); }
+    .hero h1 { color: #fff; margin: 0; font-size: clamp(2.2rem, 3.3vw, 3rem); }
+    .hero p { color: #fff; margin: 0; font-size: 1.125rem; line-height: 1.5; }
+    .hero .btn { justify-self: start; margin-top: 18px; }
+    .cards-wrap { margin-top: clamp(-120px, -6.5vw, -60px); position: relative; }
+    .cards-wrap .grid { gap: 20px; max-width: 1440px; padding-inline: clamp(20px, 5vw, 72px); }
+    .section .start { margin-inline: clamp(0px, 2vw, 28px); }
+    .topic { background: #f9efe7; border: 0; border-radius: 12px; padding: 32px 24px 20px; min-height: clamp(380px, 31.5vw, 453px); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; cursor: pointer; box-shadow: 1px 2px 19px -4px rgba(0,0,0,.25); color: var(--navy); font: inherit; transition: transform .2s, box-shadow .2s; }
+    .topic:hover { transform: translateY(-4px); box-shadow: 1px 8px 24px -4px rgba(0,0,0,.25); }
+    .topic.on { outline: 3px solid var(--navy); }
+    .topic h3 { font-size: clamp(1.4rem, 1.8vw, 1.625rem); margin: 10px 0 0; max-width: 220px; }
+    .topic p { margin: 0; font-size: 1.125rem; line-height: 1.5; max-width: 258px; }
+    .ic { width: clamp(110px, 10.3vw, 149px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; flex: none; }
+    .ic img { width: 58%; height: auto; } .ic img.full { width: 100%; }
+    .go { width: 53px; height: 53px; border-radius: 50%; display: grid; place-items: center; margin-top: auto; flex: none; }
+    .start { background: #f9efe7; border-radius: 12px; padding: 24px; min-height: 210px; align-content: center; gap: 14px; max-width: 1316px; margin-inline: auto; }
+    .start h3 { margin: 0; font-size: 2rem; font-weight: 600; } .start p { margin: 0; font-size: 1.125rem; color: var(--navy); }
+    .mail { justify-self: center; display: inline-flex; gap: 14px; align-items: center; background: #fff; border-radius: 12px; padding: 16px 38px; text-decoration: none; font-weight: 500; font-size: 1.125rem; color: var(--navy); min-height: 59px; }
+    .faq-link { margin: 0 0 clamp(40px, 5vw, 70px); } .faq-link a { color: var(--navy); }
+    @media (max-width: 860px) { .hero { min-height: 0; } .topic { min-height: 0; } }
+    @media (max-width: 600px) { .cards-wrap { margin-top: -80px; } .ic { width: 96px; } .topic p { font-size: 1rem; } }
   `],
 })
 export class ContactPage {
@@ -95,21 +93,11 @@ export class ContactPage {
   private readonly nav = inject(Router);
   readonly site = SITE;
   readonly topics = [
-    { key: 'general', title: 'Email Us', text: 'General questions, feedback, or anything on your mind', icon: '✉', bg: '#f8d3c7' },
-    { key: 'therapy', title: 'Therapy Support', text: 'Questions about therapy, sessions, or anything related to mental health', icon: '❍', bg: '#d8d5b0' },
-    { key: 'orders', title: 'Order & Product Support', text: 'Help with orders, shipping, returns, or product related queries', icon: '▣', bg: '#f3cfa0' },
-    { key: 'collaboration', title: 'Collaborations', text: 'Partnerships, collaborations, media, or business inquires', icon: '✋', bg: '#e8cfdc' },
+    { key: 'general', title: 'Email Us', text: 'General questions, feedback, or anything on your mind', icon: '/images/contact/icon-email.svg', bg: '#f9d7ca' },
+    { key: 'therapy', title: 'Therapy Support', text: 'Questions about therapy, sessions, or anything related to mental health.', icon: '/images/contact/icon-therapy.svg', bg: '#d6d2b0' },
+    { key: 'orders', title: 'Order & Product Support', text: 'Help with orders, shipping, returns, or product related queries.', icon: '/images/contact/icon-order.svg', bg: '#f4d09e' },
+    { key: 'collaboration', title: 'Collaborations', text: 'Partnerships, collaborations, media, or business inquires.', icon: '/images/contact/icon-collab.svg', bg: '#e6cfd8' },
   ];
-  /* FAQ answers use only facts from the owner's brief; items marked TO CONFIRM need the owner's real answer. */
-  readonly faqs = [
-    { q: 'How does the 7-day free trial work?', a: 'Every new account gets 7 days of free access to the Journal Hub tools. You can see how many days are left in your account. After that, you can choose a plan to keep using the Hub.' },
-    { q: 'Can I cancel my plan?', a: 'Yes. You can manage or cancel your plan from the My Plan page in your account.' },
-    { q: 'Is the companion a therapist?', a: 'No. The companion is an AI that offers gentle emotional support. It is not a therapist and does not give medical advice. For professional help, please visit our Therapy page.' },
-    { q: 'Is my journal private?', a: 'Yes. Your journal entries, moods and chats are private to you and are stored encrypted. Our team cannot read them.' },
-    { q: 'How long does delivery take?', a: 'We are confirming delivery times. They will be shown at checkout. Shipping within India is free.' },
-    { q: 'What is your return policy?', a: 'Our return policy is being finalised. Please write to us and we will help with any order.' },
-  ];
-  readonly openFaq = signal(0);
   readonly open = signal(false);
   form = { topic: 'general', name: '', email: '', phone: '', message: '' };
   readonly busy = signal(false); readonly sent = signal(false); readonly error = signal('');

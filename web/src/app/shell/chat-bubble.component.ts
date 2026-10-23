@@ -34,7 +34,7 @@ import { CompanionChatComponent } from '../hub/companion-chat.component';
               <div class="links">
                 <a routerLink="/shop" (click)="toggle()">Shop</a>
                 <a routerLink="/shipping-returns" (click)="toggle()">Shipping and Returns</a>
-                <a routerLink="/contact" fragment="faq" (click)="toggle()">FAQ</a>
+                <a routerLink="/faq" (click)="toggle()">FAQ</a>
                 <a routerLink="/contact" (click)="toggle()">Contact</a>
                 <a routerLink="/therapy" (click)="toggle()">Therapy</a>
               </div>

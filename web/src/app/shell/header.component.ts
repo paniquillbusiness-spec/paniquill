@@ -170,9 +170,10 @@ export class HeaderComponent {
     effect(() => { if (this.searching()) setTimeout(() => (this.el.nativeElement as HTMLElement).ownerDocument.querySelector<HTMLInputElement>('.search-box input')?.focus(), 0); });
   }
 
-  /** On the Home page the header floats transparently over the hero photo until you scroll. */
+  /** On Home and Shop the header floats transparently over the top photo until you scroll. */
   private updateHero() {
-    const home = this.router.url.split(/[?#]/)[0] === '/';
+    const path = this.router.url.split(/[?#]/)[0];
+    const home = path === '/' || path === '/shop';
     this.onHero.set(home && (typeof window === 'undefined' || window.scrollY < 12) && !this.open());
   }
 

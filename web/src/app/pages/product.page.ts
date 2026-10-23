@@ -1,49 +1,225 @@
 import { SeoService } from '../seo.service';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { FormsModule } from '@angular/forms';
 import { CartService } from '../cart.service';
 import { Product } from '../models';
 import { SITE, hasDiscount, productImage, rupees } from '../site';
 
+const P = '/images/product/';
+
+/** Photos from the Figma design, used until the owner uploads product photos in Admin. */
+const DEFAULT_GALLERY: Record<string, { src: string; alt: string }[]> = {
+  journal: [
+    { src: P + 'journal-main.webp', alt: 'The Anxiety Management Journal on a peach table' },
+    { src: P + 'journal-t1.webp', alt: 'The journal inside its gift box with affirmation cards' },
+    { src: P + 'journal-t2.webp', alt: 'The box lid reading: your mind, your calm, your pace, your pages' },
+    { src: P + 'journal-t3.webp', alt: 'An open journal page with writing prompts' },
+    { src: P + 'journal-t4.webp', alt: 'The journal open on an illustrated page' },
+    { src: P + 'journal-t5.webp', alt: 'The journal open on a colourful worksheet page' },
+  ],
+  box: [
+    { src: '/images/shop/hero-box.webp', alt: 'Care in a Box opened, with cards and keepsakes inside' },
+    { src: '/images/home/care-box.webp', alt: 'Care in a Box on a table' },
+  ],
+};
+
 @Component({
   standalone: true,
-  imports: [RouterLink],
+  host: { ngSkipHydration: "true" },
+  imports: [RouterLink, FormsModule],
   template: `
-    <section class="section">
+    <section class="prod">
       <div class="container">
-        <p class="muted"><a routerLink="/shop">Shop</a> &rsaquo; {{ product()?.name ?? '...' }}</p>
+        <nav class="crumbs" aria-label="Breadcrumb"><a routerLink="/shop">Shop</a><span aria-hidden="true">›</span><span>{{ product()?.name ?? '…' }}</span></nav>
 
         @if (product(); as p) {
-          <div class="split top">
-            <img class="big" [src]="img(p)" [alt]="p.name">
-            <div class="stack">
+          <div class="top">
+            <div class="gallery">
+              @if (gallery().length > 1) {
+                <ul class="thumbs" aria-label="Product photos">
+                  @for (g of gallery(); track g.src; let i = $index) {
+                    <li><button type="button" [class.on]="i === shown()" (click)="shown.set(i)" [attr.aria-label]="'Show photo ' + (i + 1) + ': ' + g.alt" [attr.aria-pressed]="i === shown()"><img [src]="g.src" alt="" loading="lazy"></button></li>
+                  }
+                </ul>
+              }
+              <img class="main" [src]="gallery()[shown()].src" [alt]="gallery()[shown()].alt">
+            </div>
+
+            <div class="info">
               <h1>{{ p.name }}</h1>
-              <p class="muted">{{ p.tagline }}</p>
-              <p class="price">{{ rupees(p.pricePaise) }} <span class="was" [hidden]="!hasDiscount(p.mrpPaise, p.pricePaise)">{{ rupees(p.mrpPaise) }}</span></p>
-              <label class="qty field"><span>Quantity</span>
-                <input type="number" min="1" max="20" [value]="qty()" (input)="setQty($event)">
-              </label>
-              <div class="row">
-                <button class="btn" type="button" (click)="buyNow(p)">Buy Now</button>
-                <button class="btn btn--ghost" type="button" (click)="add(p)">{{ added() ? 'Added ✓' : 'Add to Cart' }}</button>
+              <p class="tagline">{{ p.tagline }}</p>
+              <p class="price">{{ rupees(p.pricePaise) }}
+                @if (hasDiscount(p.mrpPaise, p.pricePaise)) { <s class="was">{{ rupees(p.mrpPaise) }}</s><span class="pill">{{ discount(p) }}% Off</span> }
+              </p>
+              <hr>
+              <div class="qty-row">
+                <span id="qty-l">Choose Quantity</span>
+                <div class="stepper" role="group" aria-labelledby="qty-l">
+                  <button type="button" (click)="setQty(qty() - 1)" [disabled]="qty() <= 1" aria-label="One less">−</button>
+                  <output aria-live="polite">{{ qty() }}</output>
+                  <button type="button" (click)="setQty(qty() + 1)" [disabled]="qty() >= maxQty(p)" aria-label="One more">+</button>
+                </div>
               </div>
-              <h3>About the product</h3>
-              <p>{{ p.description }}</p>
+              <div class="actions">
+                <button class="btn btn--sq" type="button" (click)="buyNow(p)" [disabled]="p.stock < 1">{{ p.stock < 1 ? 'Out of stock' : 'Buy Now' }}</button>
+                <button class="btn btn--sq" type="button" (click)="add(p)" [disabled]="p.stock < 1">{{ added() ? 'Added ✓' : 'Add to Cart' }}</button>
+                <button class="icon-btn" type="button" (click)="share(p)" aria-label="Share this product"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15 6.5 8.5 11m0 2 6.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17" cy="5" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="6.5" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17" cy="19" r="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
+              </div>
+              @if (shareMsg()) { <p class="small-note" role="status">{{ shareMsg() }}</p> }
+              <form class="pin" (ngSubmit)="checkPin()" aria-label="Check delivery">
+                <label class="sr-only" for="pin">Pincode</label>
+                <input id="pin" name="pin" inputmode="numeric" autocomplete="postal-code" maxlength="6" placeholder="Enter pincode" [(ngModel)]="pin">
+                <button type="submit" class="link-btn">Check</button>
+              </form>
+              @if (pinMsg()) { <p class="small-note" [class.error]="pinErr()" role="status">{{ pinMsg() }}</p> }
+              <hr>
+              <h2 class="about-h">About The Product</h2>
+              @if (kind() === 'journal') {
+                <ul class="about">
+                  <li><strong>Thoughtfully guided prompts</strong>Designed to gently lead you through your thoughts and emotions, these prompts help you understand your anxiety, find clarity, and build healthier mental habits—without feeling overwhelming.</li>
+                  <li><strong>Mindfulness and grounding techniques</strong>Includes calming exercises like breath-work, body scans, and sensory check-ins to help you anchor yourself during anxious moments. Perfect for both beginners and those familiar with mindfulness.</li>
+                </ul>
+                @if (more()) { <p class="desc">{{ p.description }}</p> }
+                <button type="button" class="read-more" (click)="more.set(!more())" [attr.aria-expanded]="more()">{{ more() ? 'Read Less' : 'Read More' }}</button>
+              } @else {
+                <p class="desc">{{ p.description }}</p>
+              }
             </div>
           </div>
         } @else if (notFound()) {
-          <p>We could not find that product. <a routerLink="/shop">Back to the shop</a></p>
+          <p class="nf">We could not find that product. <a routerLink="/shop">Back to the shop</a></p>
         } @else {
-          <p>Loading...</p>
+          <p class="nf">Loading…</p>
         }
       </div>
     </section>
+
+    @if (product() && kind() === 'journal') {
+      <section class="section inside">
+        <div class="container">
+          <h2 class="center">Inside The Journal</h2>
+          <ul class="icons">
+            <li><img src="/images/product/i-prompts.svg" alt="" width="71" height="71">Daily<br>Prompts</li>
+            <li><img src="/images/product/i-sheet.svg" alt="" width="60" height="60">Anxiety<br>Worksheets</li>
+            <li><img src="/images/product/i-mind.svg" alt="" width="50" height="50">Mindfulness<br>Exercises</li>
+            <li><img src="/images/product/i-pages.svg" alt="" width="76" height="76">Reflection<br>Pages</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section peek">
+        <div class="container">
+          <h2>A Peek Inside</h2>
+          <div class="peek-row">
+            <button type="button" class="arrow" (click)="peekBy(-1)" aria-label="Previous pages"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m15 5-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+            <div class="peek-track">
+              @for (g of peekImgs; track g.src) { <img [src]="g.src" [alt]="g.alt" loading="lazy"> }
+            </div>
+            <button type="button" class="arrow" (click)="peekBy(1)" aria-label="Next pages"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m9 5 7 7-7 7" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section who">
+        <div class="container">
+          <h2 class="center">Who Is This For?</h2>
+          <ul class="icons">
+            <li><img src="/images/product/w-over.svg" alt="" width="52" height="64">Overthinkers</li>
+            <li><img src="/images/product/w-pro.svg" alt="" width="54" height="62">Busy<br>Professionals</li>
+            <li><img src="/images/product/w-student.svg" alt="" width="79" height="79">Students</li>
+            <li><img src="/images/product/w-people.svg" alt="" width="72" height="72">People Experiencing<br>Anxiety</li>
+          </ul>
+        </div>
+      </section>
+    }
+
+    @if (product()) {
+      <div class="container promise-wrap">
+        <ul class="promise">
+          <li><img src="/images/shop/f-thought.svg" alt="" width="62" height="62">Thoughtfully<br>Designed</li>
+          <li><img src="/images/shop/f-delivery.svg" alt="" width="62" height="62">Pan India<br>Delivery</li>
+        </ul>
+      </div>
+    }
   `,
   styles: [`
-    .top { align-items: start; }
-    .big { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); background: var(--cream); }
-    .qty { max-width: 140px; }
+    .prod { padding-block: 22px clamp(48px, 5vw, 72px); }
+    .crumbs { display: flex; gap: 12px; align-items: center; font-size: 1.125rem; color: #000; margin-bottom: 18px; }
+    .crumbs a { color: #000; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; } .crumbs a:hover { text-decoration: underline; }
+    .top { display: grid; grid-template-columns: minmax(0, 690px) minmax(0, 527px); gap: clamp(32px, 3.4vw, 49px); align-items: start; }
+    .gallery { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 18px; align-items: start; }
+    .thumbs { list-style: none; margin: 0; padding: 0; display: grid; gap: 11px; max-height: 718px; overflow-y: auto; }
+    .thumbs button { all: unset; display: block; cursor: pointer; border-radius: 6px; overflow: hidden; outline-offset: 2px; }
+    .thumbs button.on { outline: 2px solid var(--navy); }
+    .thumbs button:focus-visible { outline: 3px solid #2f6fd0; }
+    .thumbs img { width: 120px; height: 128px; object-fit: cover; display: block; }
+    .gallery .main { width: 100%; aspect-ratio: 556/718; object-fit: cover; border-radius: 6px; grid-column: 2; }
+    .gallery:not(:has(.thumbs)) .main { grid-column: 1 / -1; }
+    .info h1 { font-size: 2.25rem; line-height: 1.5; margin: 0; }
+    .tagline { margin: 4px 0 0; font-size: 1.125rem; color: #000; }
+    .price { display: flex; align-items: center; gap: 16px; margin: 22px 0 18px; font-weight: 500; font-size: 2rem; color: #000; }
+    .was { font-weight: 400; font-size: 1.125rem; }
+    .pill { background: #f7e3d2; border-radius: 999px; padding: 4px 14px; font-weight: 400; font-size: 1rem; }
+    hr { border: 0; border-top: 1px solid #b5b5b5; margin: 0; }
+    .qty-row { display: flex; align-items: center; gap: 20px; margin: 18px 0 12px; color: var(--navy); font-size: 1.25rem; }
+    .stepper { display: flex; align-items: center; gap: 4px; }
+    .stepper button { all: unset; cursor: pointer; width: 44px; height: 44px; display: grid; place-items: center; color: var(--navy); font-size: 1.2rem; border-radius: 6px; }
+    .stepper button:hover:not(:disabled) { background: var(--peach); } .stepper button:disabled { opacity: .35; cursor: default; }
+    .stepper button:focus-visible { outline: 3px solid #2f6fd0; }
+    .stepper output { min-width: 46px; height: 28px; border: 1px solid var(--navy); border-radius: 5px; display: grid; place-items: center; font-size: .9rem; }
+    .actions { display: flex; align-items: center; gap: 15px; flex-wrap: wrap; }
+    .btn--sq { border-radius: 5px; min-width: 153px; font-weight: 600; }
+    .icon-btn { all: unset; cursor: pointer; width: 44px; height: 44px; display: grid; place-items: center; color: var(--navy); border-radius: 6px; }
+    .icon-btn svg { border: 1px solid var(--navy); border-radius: 5px; width: 30px; height: 30px; padding: 5px; box-sizing: border-box; }
+    .icon-btn:hover { background: var(--peach); } .icon-btn:focus-visible { outline: 3px solid #2f6fd0; }
+    .pin { display: flex; align-items: center; gap: 14px; margin: 14px 0 6px; }
+    .pin input { width: 240px; height: 44px; border: 1px solid var(--navy); border-radius: 5px; padding: 0 14px; font-size: .9rem; background: #fff; }
+    .link-btn { min-height: 44px; }
+    .small-note { margin: 0 0 12px; font-size: .9rem; color: var(--ok); } .small-note.error { color: var(--danger); }
+    .info hr:last-of-type { margin-top: 12px; }
+    .about-h { font: 400 1.25rem var(--font-body); color: var(--navy); margin: 20px 0 14px; }
+    .about { margin: 0; padding-left: 19px; display: grid; gap: 24px; color: #7f7f7f; line-height: 1.5; }
+    .about strong { display: block; font-weight: 400; }
+    .desc { color: #7f7f7f; line-height: 1.5; margin: 14px 0 0; }
+    .read-more { all: unset; cursor: pointer; color: #7f7f7f; border-bottom: 1px solid #7f7f7f; margin-top: 20px; display: inline-block; line-height: 1.6; }
+    .read-more:focus-visible { outline: 3px solid #2f6fd0; }
+    .nf { padding: 40px 0; }
+
+    h2 { font-size: clamp(2rem, 2.9vw, 2.625rem); }
+    .inside h2, .who h2 { margin: 0 0 40px; }
+    .icons { list-style: none; margin: 0 auto; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; max-width: 1000px; }
+    .icons li { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; font-weight: 500; font-size: 1.125rem; color: var(--navy); }
+    .icons img { height: 76px; width: auto; }
+    .who .icons li { font-size: 1.3rem; }
+    .peek h2 { margin: 0 0 40px; }
+    .peek-row { display: grid; grid-template-columns: 68px minmax(0, 1fr) 68px; align-items: center; gap: 30px; }
+    .arrow { width: 68px; height: 68px; border-radius: 50%; border: 2px solid #000; background: #fff; display: grid; place-items: center; cursor: pointer; color: #000; }
+    .arrow:hover { background: var(--peach); } .arrow:focus-visible { outline: 3px solid #2f6fd0; outline-offset: 3px; }
+    .peek-track { display: grid; grid-auto-flow: column; grid-auto-columns: calc(50% - 25px); gap: 50px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+    .peek-track::-webkit-scrollbar { display: none; }
+    .peek-track img { width: 100%; aspect-ratio: 515/341; object-fit: cover; scroll-snap-align: start; }
+    .promise-wrap { padding-bottom: clamp(48px, 7vw, 100px); }
+    .promise { list-style: none; margin: 0; padding: 30px 40px; background: #f8ede5; border: 2px solid #d19f96; border-radius: 12px; display: flex; justify-content: space-around; gap: 24px; flex-wrap: wrap; }
+    .promise li { display: flex; align-items: center; gap: 22px; font-weight: 500; font-size: 1.125rem; color: #000; }
+
+    @media (max-width: 860px) {
+      .top { grid-template-columns: minmax(0, 1fr); }
+      .gallery { grid-template-columns: minmax(0, 1fr); }
+      .gallery .main { grid-column: 1; grid-row: 1; aspect-ratio: 1; border-radius: 20px; }
+      .thumbs { grid-row: 2; grid-auto-flow: column; grid-auto-columns: 72px; overflow-x: auto; max-height: none; padding-bottom: 4px; }
+      .thumbs img { width: 72px; height: 76px; }
+      .info h1 { font-size: 1.9rem; line-height: 1.25; }
+      .actions .btn--sq { flex: 1; min-width: 0; }
+      .pin input { flex: 1; width: auto; }
+      .icons { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; }
+      .peek-row { grid-template-columns: minmax(0, 1fr); }
+      .arrow { display: none; }
+      .peek-track { grid-auto-columns: 85%; gap: 14px; }
+      .promise { flex-direction: column; align-items: flex-start; padding: 20px; }
+      .promise li img { width: 44px; height: 44px; }
+    }
   `],
 })
 export class ProductPage {
@@ -53,9 +229,32 @@ export class ProductPage {
   readonly notFound = signal(false);
   readonly added = signal(false);
   readonly qty = signal(1);
+  readonly shown = signal(0);
+  readonly more = signal(false);
+  readonly shareMsg = signal('');
+  readonly pinMsg = signal('');
+  readonly pinErr = signal(false);
+  pin = '';
   readonly rupees = rupees;
-  img = productImage;
   readonly hasDiscount = hasDiscount;
+
+  readonly kind = computed(() => {
+    const s = this.product()?.slug ?? '';
+    return s.includes('bundle') ? 'bundle' : s.includes('journal') ? 'journal' : s.includes('box') ? 'box' : 'other';
+  });
+  /** Admin-uploaded photos win; otherwise the design photos for that product. */
+  readonly gallery = computed(() => {
+    const p = this.product();
+    if (!p) return [];
+    if (p.images?.length) return p.images.map((src, i) => ({ src, alt: `${p.name}, photo ${i + 1}` }));
+    return DEFAULT_GALLERY[this.kind()] ?? [{ src: productImage(p), alt: p.name }];
+  });
+  readonly peekImgs = [
+    { src: P + 'journal-t4.webp', alt: 'An illustrated journal page with a calm green landscape' },
+    { src: P + 'journal-peek2.webp', alt: 'The Mood Mosaic worksheet inside the journal' },
+    { src: P + 'journal-t3.webp', alt: 'A prompt page with space to write' },
+    { src: P + 'journal-t5.webp', alt: 'A colourful reflection page' },
+  ];
 
   private readonly seo = inject(SeoService);
   constructor() {
@@ -65,10 +264,9 @@ export class ProductPage {
       .subscribe({ next: (p) => { this.product.set(p); this.seo.set({ title: p.name, description: p.tagline || p.description, image: productImage(p), type: 'product' }); }, error: () => this.notFound.set(true) });
   }
 
-  setQty(e: Event) {
-    const n = Number((e.target as HTMLInputElement).value);
-    this.qty.set(Number.isFinite(n) ? Math.min(20, Math.max(1, Math.floor(n))) : 1);
-  }
+  maxQty(p: Product) { return Math.max(1, Math.min(20, p.stock)); }
+  setQty(n: number) { const p = this.product(); if (p) this.qty.set(Math.min(this.maxQty(p), Math.max(1, n))); }
+  discount(p: Product) { return p.mrpPaise > 0 ? Math.round(((p.mrpPaise - p.pricePaise) / p.mrpPaise) * 100) : 0; }
 
   add(p: Product) {
     this.cart.add(p, this.qty());
@@ -79,5 +277,27 @@ export class ProductPage {
   buyNow(p: Product) {
     this.cart.add(p, this.qty());
     this.router.navigateByUrl('/cart');
+  }
+
+  async share(p: Product) {
+    const url = window.location.href;
+    try {
+      if (navigator.share) { await navigator.share({ title: p.name, text: p.tagline, url }); return; }
+      await navigator.clipboard.writeText(url);
+      this.shareMsg.set('Link copied.');
+    } catch { this.shareMsg.set(''); }
+    setTimeout(() => this.shareMsg.set(''), 2500);
+  }
+
+  /** Shipping is India-only and free; this only checks the pincode looks like a real Indian one. */
+  checkPin() {
+    const ok = /^[1-9]\d{5}$/.test(this.pin.trim());
+    this.pinErr.set(!ok);
+    this.pinMsg.set(ok ? 'Good news: we deliver to this pincode, and shipping is free across India.' : 'Please enter a valid 6-digit Indian pincode.');
+  }
+
+  peekBy(dir: number) {
+    const el = document.querySelector<HTMLElement>('.peek-track');
+    el?.scrollBy({ left: dir * el.clientWidth, behavior: 'smooth' });
   }
 }

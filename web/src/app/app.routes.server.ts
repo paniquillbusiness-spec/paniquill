@@ -6,7 +6,7 @@ import { RenderMode, ServerRoute } from '@angular/ssr';
  * it depends on the signed-in person, and it must never be cached or shown to a search engine.
  */
 const privatePaths = [
-  'checkout', 'order/*', 'account', 'account/*', 'journal-hub', 'upgrade', 'hub', 'hub/*',
+  'checkout', 'order/*', 'account', 'account/*', 'upgrade', 'hub', 'hub/*',
   'therapist-area', 'therapist-area/*', 'admin', 'admin/*', 'therapy/*/book', 'login', 'signup',
   'forgot-password', 'reset-password', 'newsletter/*',
 ];

@@ -1,46 +1,87 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../auth.service';
 import { CartService } from '../cart.service';
 import { PayService } from '../pay.service';
 import { InvoiceService } from '../invoice.service';
-import { Order } from '../models';
-import { SITE, rupees } from '../site';
+import { Order, Product } from '../models';
+import { SITE, productImage, rupees } from '../site';
 
+/** Order result (Figma Final Version "Order confirmation" 2998:474, Redesign v2 "Payment Failed" 3060:2306). */
 @Component({
   standalone: true,
   imports: [RouterLink],
   template: `
-    <section class="section section--peach">
-      <div class="container container--narrow stack stack--lg">
+    <section class="res">
+      <div class="container in">
         @if (!order()) { <p class="muted center">{{ missing() ? 'We could not find that order.' : 'Loading…' }}</p> }
         @else {
-          @if (order()!.status === 'pending') {
-            <h1>{{ result === 'cancelled' ? 'Payment cancelled' : 'Payment not completed' }}</h1>
-            <p>{{ result === 'failed' ? 'Your payment did not go through. You have not been charged for a failed attempt.' : 'Your order is saved but not paid yet.' }}</p>
-          } @else if (order()!.status === 'cancelled') { <h1>Order cancelled</h1> }
-          @else { <h1>Thank you, your order is confirmed</h1><p>We have emailed your confirmation. We will email you again when it ships.</p> }
-          <article class="card card--white stack">
-            <div class="row between"><strong>Order {{ order()!.id.slice(0, 8) }}</strong><span class="tag">{{ order()!.status }}</span></div>
-            @for (i of order()!.items; track i.productId) { <p class="m0">{{ i.qty }} × {{ i.name }}</p> }
-            @if (order()!.discountPaise) { <p class="small muted m0">Discount ({{ order()!.couponCode }}): −{{ rupees(order()!.discountPaise!) }}</p> }
-            @if (order()!.gstPaise) { <p class="small muted m0">GST included: {{ rupees(order()!.gstPaise!) }}</p> }
-            @if (order()!.trackingId) { <p class="small m0">Courier: {{ order()!.carrier || 'see tracking' }} · Tracking number: <strong>{{ order()!.trackingId }}</strong></p> }
-            <p class="price m0">{{ rupees(order()!.totalPaise) }}</p>
-            <p class="small muted m0">Delivering to {{ order()!.address.name }}, {{ order()!.address.line1 }}, {{ order()!.address.city }} {{ order()!.address.pincode }}</p>
-          </article>
-          @if (order()!.status === 'pending') {
-            @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-            <div class="row"><button class="btn" type="button" (click)="retry()" [disabled]="busy()" [class.is-loading]="busy()">Try payment again</button><a routerLink="/contact" [queryParams]="{ topic: 'orders' }" class="btn btn--ghost">Need help?</a></div>
-          } @else { <div class="row"><a routerLink="/shop" class="btn">Keep shopping</a><a routerLink="/account/orders" class="btn btn--ghost">My orders</a>
-            <button type="button" class="btn btn--ghost" (click)="inv.download(order()!.id)" [disabled]="inv.busy() === order()!.id">{{ inv.busy() === order()!.id ? 'Preparing…' : 'Download invoice' }}</button></div>
-            @if (inv.error()) { <p class="error" role="alert">{{ inv.error() }}</p> } }
+          @let o = order()!;
+          @if (o.status === 'pending') {
+            <div class="msg fail" role="status">
+              <span class="ic" aria-hidden="true">!</span>
+              <h1>{{ result === 'cancelled' ? 'Payment cancelled' : 'Your payment did not go through' }}</h1>
+              <p>{{ result === 'cancelled' ? 'You closed the payment window. Your order is saved, so you can pay whenever you are ready.' : 'No money was taken. You can try again, or choose another way to pay in the payment window.' }}</p>
+              @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+              <div class="row c"><button class="btn" type="button" (click)="retry()" [disabled]="busy()" [class.is-loading]="busy()">Try again</button><a routerLink="/contact" [queryParams]="{ topic: 'orders' }" class="btn btn--ghost">Contact us</a></div>
+            </div>
+          } @else {
+            @if (o.status === 'cancelled') {
+              <h1 class="ttl">Order cancelled</h1>
+              <p class="sub">@if (o.refundedPaise) { A refund of {{ rupees(o.refundedPaise) }} has been sent to your original payment method. } @else { This order was cancelled. }</p>
+            } @else {
+              <span class="tick" aria-hidden="true">✓</span>
+              <h1 class="ttl">Thank you, your order is placed</h1>
+              <p class="sub">Order #{{ o.id.slice(0, 8).toUpperCase() }}. A confirmation has been sent to your email.</p>
+            }
+            <article class="sum">
+              @for (i of o.items; track i.productId) {
+                <div class="item"><img [src]="img(i.productId)" alt="" width="64" height="64"><span><strong>{{ i.name }}</strong><small>Qty: {{ i.qty }}</small></span><span class="amt">{{ rupees(i.unitPaise * i.qty) }}</span></div>
+              }
+              @if (o.discountPaise) { <p class="line"><span>Discount ({{ o.couponCode }})</span><span>−{{ rupees(o.discountPaise!) }}</span></p> }
+              @if (o.gstPaise) { <p class="line"><span>GST included</span><span>{{ rupees(o.gstPaise!) }}</span></p> }
+              <p class="line total"><span>Total</span><span>{{ rupees(o.totalPaise) }}</span></p>
+              <div class="cols">
+                <div><p class="lbl">Delivering to</p>
+                  @if (o.gift?.recipient; as g) { <p>{{ g.name }}, {{ g.line1 }}, {{ g.city }}, {{ g.state }} {{ g.pincode }}<br><span class="muted">A gift@if (o.gift?.message) { with your note }</span></p> }
+                  @else { <p>{{ o.address.name }}, {{ o.address.line1 }}, {{ o.address.city }}, {{ o.address.state }} {{ o.address.pincode }}</p> }</div>
+                <div><p class="lbl">Payment</p><p>{{ o.status === 'cancelled' ? 'Cancelled' : 'Paid online with Razorpay' }}</p></div>
+                <div><p class="lbl">Status</p><p class="cap">{{ statusText(o.status) }}</p>
+                  @if (o.trackingId) { <p>{{ o.carrier || 'Courier' }} · <strong>{{ o.trackingId }}</strong></p> }</div>
+              </div>
+            </article>
+            <div class="row c">
+              <a routerLink="/account/orders" class="btn">Track order</a>
+              <a routerLink="/shop" class="btn btn--ghost">Continue shopping</a>
+              <a routerLink="/hub" class="btn btn--ghost">Open Journal Hub</a>
+              @if (o.status !== 'cancelled') { <button type="button" class="link-btn" (click)="inv.download(o.id)" [disabled]="inv.busy() === o.id">{{ inv.busy() === o.id ? 'Preparing…' : 'Download invoice' }}</button> }
+            </div>
+            @if (inv.error()) { <p class="error center" role="alert">{{ inv.error() }}</p> }
+          }
         }
       </div>
     </section>
   `,
-  styles: [`.between { justify-content: space-between; } .m0 { margin: 0; } .small { font-size: .9rem; }`],
+  styles: [`
+    .res { padding-block: clamp(40px, 5vw, 70px); }
+    .in { display: grid; justify-items: center; gap: 16px; text-align: center; max-width: 820px; }
+    .tick { width: 76px; height: 76px; border-radius: 50%; background: var(--navy); color: #fff; display: grid; place-items: center; font-size: 1.8rem; }
+    .ttl { margin: 0; font-size: clamp(1.9rem, 3vw, 2.6rem); } .sub { margin: 0; color: var(--muted); }
+    .sum { width: 100%; border: 1px solid var(--rose); border-radius: 16px; padding: 20px 22px; display: grid; gap: 12px; text-align: left; }
+    .item { display: grid; grid-template-columns: 64px 1fr auto; gap: 14px; align-items: center; }
+    .item img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; }
+    .item strong { display: block; font-family: var(--font-head); font-size: 1.1rem; color: var(--navy); } .item small { color: var(--muted); }
+    .amt { font-weight: 600; font-size: 1.05rem; }
+    .line { display: flex; justify-content: space-between; margin: 0; font-size: .95rem; } .total { font-weight: 600; border-top: 1px solid var(--rose); padding-top: 10px; }
+    .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; border-top: 1px solid var(--rose); padding-top: 14px; }
+    .cols p { margin: 0; font-size: .9rem; } .lbl { font-size: .7rem !important; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 4px !important; }
+    .row.c { justify-content: center; align-items: center; }
+    .msg { background: #fbe6e1; border-radius: 24px; padding: clamp(28px, 3vw, 40px); display: grid; gap: 12px; justify-items: center; width: 100%; max-width: 640px; }
+    .msg h1 { margin: 0; font-size: 1.8rem; } .msg p { margin: 0; color: var(--navy); }
+    .ic { width: 56px; height: 56px; border-radius: 50%; background: #fff; display: grid; place-items: center; color: #d4533b; font-weight: 700; font-size: 1.5rem; }
+    @media (max-width: 600px) { .cols { grid-template-columns: minmax(0, 1fr); } .row.c .btn { width: 100%; } }
+  `],
 })
 export class OrderPage {
   readonly inv = inject(InvoiceService);
@@ -51,9 +92,16 @@ export class OrderPage {
   private readonly cart = inject(CartService);
   readonly rupees = rupees;
   readonly order = signal<Order | null>(null); readonly missing = signal(false); readonly busy = signal(false); readonly error = signal('');
+  private readonly products = signal<Product[]>([]);
+  private readonly slugs = computed(() => new Map(this.products().map((p) => [p.id, p])));
   readonly id = this.route.snapshot.paramMap.get('id') ?? '';
   readonly result = this.route.snapshot.queryParamMap.get('result');
-  constructor() { this.load(); }
+  constructor() {
+    this.load();
+    this.http.get<Product[]>(`${SITE.apiBase}/products`).subscribe({ next: (p) => this.products.set(p), error: () => undefined });
+  }
+  img(productId: string) { const p = this.slugs().get(productId); return p ? productImage(p) : '/images/home/journal.webp'; }
+  statusText(s: string) { return ({ paid: 'Preparing your order', shipped: 'On its way', delivered: 'Delivered', cancelled: 'Cancelled' } as Record<string, string>)[s] ?? s; }
   load() {
     this.http.get<Order>(`${SITE.apiBase}/orders/${this.id}`).subscribe({
       next: (o) => { this.order.set(o); if (o.status !== 'pending') this.cart.clear(); },

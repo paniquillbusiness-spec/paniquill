@@ -43,6 +43,7 @@ export interface Order {
   subtotalPaise?: number; discountPaise?: number; gstPaise?: number; couponCode?: string | null;
   carrier?: string | null; trackingId?: string | null;
   status: 'pending' | 'paid' | 'shipped' | 'delivered' | 'cancelled';
+  refundedPaise?: number;
   createdAt: string;
   user?: { id: string; name: string; email: string } | null;
 }

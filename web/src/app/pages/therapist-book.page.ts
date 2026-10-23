@@ -12,12 +12,12 @@ import { SITE, rupees } from '../site';
   standalone: true,
   imports: [FormsModule, RouterLink, SlotPicker],
   template: `
-    <section class="section section--peach">
+    <section class="section book-sec">
       <div class="container stack">
         <nav class="crumbs small" aria-label="Breadcrumb"><a routerLink="/therapy">Therapy</a> / <a [routerLink]="['/therapy', slug]">{{ t()?.name || 'Therapist' }}</a> / Book a session</nav>
         <h1>Book a session</h1>
         @if (!t() && !loading()) {
-          <div class="card card--white stack"><h2>We could not find that therapist</h2><a routerLink="/therapy" class="btn" style="justify-self:start">See all therapists</a></div>
+          <div class="card stack"><h2>We could not find that therapist</h2><a routerLink="/therapy" class="btn" style="justify-self:start">See all therapists</a></div>
         } @else if (t()) {
           @if (step() < 4) {
             <ol class="steps" aria-label="Booking steps">
@@ -26,7 +26,7 @@ import { SITE, rupees } from '../site';
           }
 
           @if (step() === 4 && done()) {
-            <div class="card card--white stack" role="status">
+            <div class="card stack" role="status">
               <h2>{{ type() === 'discovery' ? 'Your discovery call is booked' : 'Your session is booked' }}</h2>
               <p><strong>{{ label(done()!.startsAt) }}</strong> with {{ t()!.name }}.</p>
               <p>We have emailed you the details. You will find the video call link under My sessions, and you can cancel free of charge up to 24 hours before.</p>
@@ -34,7 +34,7 @@ import { SITE, rupees } from '../site';
             </div>
           } @else {
             <div class="cols">
-              <div class="card card--white stack">
+              <div class="card stack">
                 @if (step() === 1) {
                   <h2>Choose a day and time</h2>
                   <div class="row" role="group" aria-label="Type of booking">
@@ -63,7 +63,7 @@ import { SITE, rupees } from '../site';
                   @if (type() === 'session') { <p class="small muted">Payments are processed securely by Razorpay. Your time is held for 15 minutes while you pay.</p> }
                 }
               </div>
-              <aside class="card card--white stack sum">
+              <aside class="card stack sum">
                 <h3>Summary</h3>
                 <p class="m0">{{ t()!.name }}</p>
                 <p class="m0">{{ type() === 'discovery' ? 'Video call, 15 minutes' : 'Video session, ' + (t()!.sessionMinutes || 50) + ' minutes' }}</p>

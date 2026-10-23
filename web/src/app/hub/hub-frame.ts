@@ -21,7 +21,7 @@ import { AuthService } from '../auth.service';
           <p class="lead">{{ text }}</p>
           @if (chips.length) { <ul class="chips">@for (c of chips; track c) { <li>{{ c }}</li> }</ul> }
         </div>
-        <div class="photo" aria-hidden="true"></div>
+        @if (photo) { <img class="photo" [src]="photo" alt=""> } @else { <div class="photo" aria-hidden="true"></div> }
       </div>
     </section>
   `,
@@ -36,7 +36,7 @@ import { AuthService } from '../auth.service';
     .lead { margin: 0 0 14px; color: var(--navy); max-width: 680px; }
     .chips { list-style: none; margin: 0; padding: 0; display: flex; gap: 10px; flex-wrap: wrap; }
     .chips li { border: 1.5px solid var(--navy); border-radius: 999px; padding: 4px 16px; font-size: .8rem; color: var(--navy); }
-    .photo { background: var(--grey); border-radius: 12px; aspect-ratio: 518/338; }
+    .photo { background: var(--grey); border-radius: 12px; aspect-ratio: 518/338; width: 100%; object-fit: cover; }
     @media (max-width: 860px) { .in { grid-template-columns: minmax(0, 1fr); } .photo { display: none; } }
   `],
 })
@@ -46,6 +46,8 @@ export class HubHero {
   @Input() title = '';
   @Input() text = '';
   @Input() chips: string[] = [];
+  /** Optional real photo; otherwise a grey block marks where the owner's photo will go. */
+  @Input() photo = '';
 }
 
 /** "Where to go from here" and "More free tools" at the bottom of every Hub tool page. */

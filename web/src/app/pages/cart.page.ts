@@ -25,14 +25,14 @@ import { hasDiscount, productImage, rupees } from '../site';
                       <button class="btn btn--ghost btn--sm" type="button" (click)="cart.setQty(l.productId, l.qty - 1)" aria-label="Decrease quantity">−</button>
                       <strong aria-live="polite">{{ l.qty }}</strong>
                       <button class="btn btn--ghost btn--sm" type="button" (click)="cart.setQty(l.productId, l.qty + 1)" aria-label="Increase quantity">+</button>
-                      <button class="link-btn" type="button" (click)="cart.remove(l.productId)">Remove</button>
+                      <button class="link-btn rm" type="button" (click)="cart.remove(l.productId)">Remove</button>
                     </div>
                   </div>
                 </article>
               }
             </div>
-            <aside class="card card--white summary stack">
-              <h3>Price details</h3>
+            <aside class="card summary stack">
+              <h3>Order summary</h3>
               @if (cart.mrpTotal() > cart.total()) {
                 <p class="sum"><span>Total MRP</span><span>{{ rupees(cart.mrpTotal()) }}</span></p>
                 <p class="sum"><span>Discount</span><span>−{{ rupees(cart.mrpTotal() - cart.total()) }}</span></p>
@@ -48,6 +48,7 @@ import { hasDiscount, productImage, rupees } from '../site';
     </section>
   `,
   styles: [`
+    .rm { color: #d4533b; }
     .cols { display: grid; grid-template-columns: 1.6fr 1fr; gap: 28px; align-items: start; }
     .line { display: grid; grid-template-columns: 110px 1fr; gap: 16px; align-items: center; } .line img { width: 110px; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: var(--cream); }
     .line h3 { font-size: 1.2rem; margin: 0; } .line a { text-decoration: none; } .m0 { margin: 0; }

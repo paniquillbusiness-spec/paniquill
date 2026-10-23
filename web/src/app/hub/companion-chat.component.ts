@@ -14,7 +14,7 @@ interface Mem { id: string; createdAt: string; text: string }
   imports: [FormsModule, RouterLink],
   template: `
     <div class="chat" [class.compact]="compact()">
-      <p class="intro small">I'm your Paniquill Companion, an AI that listens without judgment. I'm not a therapist and I can't give medical advice.</p>
+      <p class="intro small msg">I'm your Paniquill Companion, an AI that listens without judgment. I'm not a therapist and I can't give medical advice.</p>
       <div class="log" #log role="log" aria-live="polite" aria-label="Conversation">
         @for (m of msgs(); track $index) {
           @if (m.safety) {

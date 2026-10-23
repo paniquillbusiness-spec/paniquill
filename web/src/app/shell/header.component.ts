@@ -14,7 +14,7 @@ interface SearchHit { type: string; title: string; subtitle?: string; url: strin
   standalone: true,
   imports: [RouterLink, RouterLinkActive, FormsModule],
   template: `
-    <header class="site-header" [class.over]="onHero()">
+    <header class="site-header" [class.over]="onHero()" [class.light]="onHero() && darkHero()">
       <div class="bar">
         <a routerLink="/" class="logo" aria-label="Paniquill home"><img src="/images/logo.webp" alt="" width="43" height="43"></a>
 
@@ -105,6 +105,12 @@ interface SearchHit { type: string; title: string; subtitle?: string; url: strin
     .site-header { position: sticky; top: 0; z-index: 40; background: #fff; transition: background .2s; }
     .site-header.over { background: transparent; }
     @media (max-width: 860px) { .site-header.over { background: #fff; } }
+    /* Over a dark top photo (Blog, Contact): white links and icons, as in the Final Version design. */
+    @media (min-width: 861px) {
+      .site-header.light .main-nav a { color: #fff; } .site-header.light .main-nav a:hover, .site-header.light .main-nav a.active { border-bottom-color: #fff; }
+      .site-header.light .icon-btn img { filter: brightness(0) invert(1); } .site-header.light .icon-btn:hover { background: rgba(255,255,255,.15); }
+      .site-header.light .pill { background: var(--navy); color: #fff; } .site-header.light .pill:hover { background: var(--navy-dark); }
+    }
     .site-header.over .mobile-menu { background: #fff; }
     .bar { display: flex; align-items: center; justify-content: space-between; height: var(--header-h); padding-inline: var(--gutter); max-width: 1440px; margin-inline: auto; gap: 24px; }
     .logo { display: flex; align-items: center; min-width: 44px; min-height: 44px; }
@@ -158,6 +164,7 @@ export class HeaderComponent {
   readonly hits = signal<SearchHit[]>([]);
   readonly busy = signal(false);
   readonly onHero = signal(false);
+  readonly darkHero = signal(false);
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
@@ -173,7 +180,9 @@ export class HeaderComponent {
   /** On Home and Shop the header floats transparently over the top photo until you scroll. */
   private updateHero() {
     const path = this.router.url.split(/[?#]/)[0];
-    const home = path === '/' || path === '/shop';
+    const dark = path === '/blog' || path === '/contact';
+    const home = path === '/' || path === '/shop' || dark;
+    this.darkHero.set(dark);
     this.onHero.set(home && (typeof window === 'undefined' || window.scrollY < 12) && !this.open());
   }
 

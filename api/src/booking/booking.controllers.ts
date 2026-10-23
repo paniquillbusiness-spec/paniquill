@@ -5,7 +5,7 @@ import { Type } from 'class-transformer';
 import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, IsUUID, Matches, Max, MaxLength, Min, ValidateNested } from 'class-validator';
 import * as bcrypt from 'bcryptjs';
 import { createHash, randomBytes } from 'crypto';
-import { CurrentUser, JwtAuthGuard, Roles, RolesGuard } from '../auth/guards';
+import { CurrentUser, JwtAuthGuard, Roles, RolesGuard, RequirePerm } from '../auth/guards';
 import { MailService } from '../mail/mail.service';
 import { User } from '../users/user.entity';
 import { UsersService } from '../users/users.service';
@@ -102,12 +102,12 @@ export class TherapistPortalController {
 @Roles('admin')
 export class BookingsAdminController {
   constructor(private readonly svc: BookingService, private readonly users: UsersService, private readonly mail: MailService, private readonly config: ConfigService) {}
-  @Get('bookings') list() { return this.svc.adminList(); }
-  @Post('bookings/:id/cancel') cancel(@Param('id') id: string, @Body() d: AdminCancelDto) { return this.svc.adminCancel(id, d.refund); }
-  @Get('payouts') payouts(@Query('month') month: string) { return this.svc.payouts(month); }
+  @RequirePerm('support') @Get('bookings') list() { return this.svc.adminList(); }
+  @RequirePerm('support') @Post('bookings/:id/cancel') cancel(@Param('id') id: string, @Body() d: AdminCancelDto) { return this.svc.adminCancel(id, d.refund); }
+  @RequirePerm('full') @Get('payouts') payouts(@Query('month') month: string) { return this.svc.payouts(month); }
 
   /** Creates the therapist's login, links it to the profile and emails an invitation to choose a password. */
-  @Post('therapists/:id/account')
+  @RequirePerm('content') @Post('therapists/:id/account')
   async account(@Param('id') id: string, @Body() d: AccountDto) {
     const t = await this.svc.therapists.findOne({ where: { id } });
     if (!t) throw new NotFoundException('Therapist not found');

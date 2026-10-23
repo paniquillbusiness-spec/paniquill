@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
-import { JwtAuthGuard, Roles, RolesGuard } from '../auth/guards';
+import { JwtAuthGuard, Roles, RolesGuard, RequirePerm } from '../auth/guards';
 import { UpdateProductDto, UpsertProductDto } from './products.dto';
 import { ProductsService } from './products.service';
 
@@ -19,6 +19,7 @@ export class ProductsController {
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
+  @RequirePerm('content')
   @Post()
   create(@Body() dto: UpsertProductDto) {
     return this.products.create(dto);
@@ -26,6 +27,7 @@ export class ProductsController {
 
   @UseGuards(JwtAuthGuard, RolesGuard)
   @Roles('admin')
+  @RequirePerm('content')
   @Patch(':id')
   update(@Param('id') id: string, @Body() dto: UpdateProductDto) {
     return this.products.update(id, dto);

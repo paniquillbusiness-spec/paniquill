@@ -3,7 +3,7 @@ import { InjectRepository, TypeOrmModule } from '@nestjs/typeorm';
 import { Column, CreateDateColumn, Entity, PrimaryColumn, PrimaryGeneratedColumn, Repository } from 'typeorm';
 import { Throttle } from '@nestjs/throttler';
 import { IsBoolean, IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
-import { JwtAuthGuard, Roles, RolesGuard } from '../auth/guards';
+import { JwtAuthGuard, Roles, RolesGuard, RequirePerm } from '../auth/guards';
 
 @Entity('settings')
 export class Setting {
@@ -88,6 +88,7 @@ export class PublicSettingsController {
 @Controller('admin')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('admin')
+@RequirePerm('full')
 export class SettingsAdminController {
   constructor(private readonly svc: SettingsService) {}
   @Get('settings') get() { return this.svc.tax(); }

@@ -6,7 +6,7 @@ import { randomBytes } from 'crypto';
 import { IsEmail } from 'class-validator';
 import { Response } from 'express';
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, Repository } from 'typeorm';
-import { JwtAuthGuard, Roles, RolesGuard } from '../auth/guards';
+import { JwtAuthGuard, Roles, RolesGuard, RequirePerm } from '../auth/guards';
 import { MailService } from '../mail/mail.service';
 
 @Entity('newsletter_subscribers')
@@ -72,6 +72,7 @@ export class NewsletterController {
 @Controller('admin/newsletter')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('admin')
+@RequirePerm('support')
 export class NewsletterAdminController {
   constructor(@InjectRepository(Subscriber) private readonly repo: Repository<Subscriber>) {}
 

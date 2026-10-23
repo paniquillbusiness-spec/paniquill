@@ -14,7 +14,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  async validate(payload: { sub: string }) {
+  async validate(payload: { sub: string; mfa?: boolean }) {
+    if (payload.mfa) throw new UnauthorizedException(); // a half-finished 2-step login is never a session
     const user = await this.users.findById(payload.sub);
     if (!user) throw new UnauthorizedException();
     return user; // becomes req.user

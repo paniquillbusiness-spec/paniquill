@@ -21,6 +21,7 @@ import { BookingModule } from './booking/booking.module';
 import { SettingsModule } from './settings/settings';
 import { UploadsModule } from './uploads/uploads';
 import { CryptoModule } from './common/crypto.service';
+import { StaffModule } from './admin/staff';
 
 @Module({
   imports: [
@@ -48,6 +49,7 @@ import { CryptoModule } from './common/crypto.service';
       }),
     }),
     CryptoModule,
+    StaffModule,
     UsersModule,
     PlansModule,
     SettingsModule,

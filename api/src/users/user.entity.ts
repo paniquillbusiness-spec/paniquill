@@ -1,6 +1,6 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
-export type Role = 'user' | 'admin' | 'therapist';
+export type Role = 'user' | 'admin' | 'therapist' | 'staff';
 
 @Entity('users')
 export class User {
@@ -30,6 +30,20 @@ export class User {
 
   @Column({ type: 'varchar', default: 'user' })
   role: Role;
+
+  /** For role "staff" only: full, orders, content or support (see common/perms.ts). */
+  @Column({ type: 'varchar', nullable: true })
+  staffRole: string | null;
+
+  /** 2-step verification: the authenticator secret (encrypted), on/off, and hashes of one-time backup codes. */
+  @Column({ type: 'text', nullable: true, select: false })
+  totpSecretEnc: string | null;
+
+  @Column({ default: false })
+  totpEnabled: boolean;
+
+  @Column({ type: 'jsonb', nullable: true, select: false })
+  backupCodeHashes: string[] | null;
 
   /** The free Journal Hub trial ends here (signup time + TRIAL_DAYS). */
   @Column({ type: 'timestamptz' })

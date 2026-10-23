@@ -2,7 +2,7 @@ import { BadRequestException, Body, Controller, Delete, Get, Injectable, Module,
 import { InjectRepository, TypeOrmModule } from '@nestjs/typeorm';
 import { Column, CreateDateColumn, Entity, ManyToOne, PrimaryGeneratedColumn, Repository } from 'typeorm';
 import { IsBoolean, IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
-import { CurrentUser, JwtAuthGuard, Roles, RolesGuard } from '../auth/guards';
+import { CurrentUser, JwtAuthGuard, Roles, RolesGuard, RequirePerm } from '../auth/guards';
 import { MailService } from '../mail/mail.service';
 import { PaymentsModule } from '../payments/payments.module';
 import { PaymentsService } from '../payments/payments.service';
@@ -102,6 +102,7 @@ export class PlansController {
 @Controller('admin/plans')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('admin')
+@RequirePerm('full')
 export class PlansAdminController {
   constructor(private readonly svc: PlansService) {}
   @Get() list() { return this.svc.plans.find({ order: { sortOrder: 'ASC', pricePaise: 'ASC' } }); }

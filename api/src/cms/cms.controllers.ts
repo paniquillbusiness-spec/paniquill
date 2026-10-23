@@ -1,7 +1,7 @@
 import { BadRequestException, Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Query, Res, UseGuards } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ILike, In, Repository } from 'typeorm';
-import { JwtAuthGuard, Roles, RolesGuard } from '../auth/guards';
+import { JwtAuthGuard, Roles, RolesGuard, RequirePerm } from '../auth/guards';
 import { Product } from '../products/product.entity';
 import { BlogPost } from './blog-post.entity';
 import { BlogDto, ReorderDto, TherapistDto } from './cms.dto';
@@ -94,6 +94,7 @@ export class SearchController {
 @Controller('admin')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('admin')
+@RequirePerm('content')
 export class CmsAdminController {
   constructor(
     @InjectRepository(Therapist) private readonly therapists: Repository<Therapist>,

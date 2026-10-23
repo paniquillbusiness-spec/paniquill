@@ -115,6 +115,8 @@ export class UsersService implements OnModuleInit {
       email: user.email,
       name: user.name,
       role: user.role,
+      staffRole: user.role === 'staff' ? user.staffRole : null,
+      twoFactor: !!user.totpEnabled,
       access: this.access(user),
     };
   }

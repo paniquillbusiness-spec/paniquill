@@ -6,6 +6,7 @@ import { ConfigService } from '@nestjs/config';
 import { BadRequestException } from '@nestjs/common';
 import { MailService } from '../mail/mail.service';
 import { UsersService } from '../users/users.service';
+import { User } from '../users/user.entity';
 import { ForgotDto, GoogleDto, LoginDto, ResetDto, SignupDto } from './auth.dto';
 
 @Injectable()
@@ -29,7 +30,7 @@ export class AuthService {
     const user = await this.users.findByEmailWithHash(dto.email);
     const ok = user && (await bcrypt.compare(dto.password, user.passwordHash));
     if (!user || !ok) throw new UnauthorizedException('Incorrect email or password');
-    return this.session(user.id, this.users.toPublic(user));
+    return this.signIn(user);
   }
 
   /** Sign in with Google: we ask Google to check the token, and make sure it was issued for OUR app. */
@@ -54,7 +55,7 @@ export class AuthService {
         consentAt: new Date(),
       });
     }
-    return this.session(user.id, this.users.toPublic(user));
+    return this.signIn(user);
   }
 
   /** Always answers the same way so nobody can find out which emails have accounts. */
@@ -80,6 +81,12 @@ export class AuthService {
     if (!user || !user.resetExpiresAt || user.resetExpiresAt < new Date()) throw new BadRequestException('This reset link is invalid or has expired. Please ask for a new one.');
     await this.users.setPassword(user.id, await bcrypt.hash(dto.password, 12));
     return { ok: true };
+  }
+
+  /** Accounts with 2-step verification get a 5-minute ticket for the code step instead of a session. */
+  private signIn(user: User) {
+    if (user.totpEnabled) return { mfaRequired: true, mfaToken: this.jwt.sign({ sub: user.id, mfa: true }, { expiresIn: '5m' }) };
+    return this.session(user.id, this.users.toPublic(user));
   }
 
   private session(userId: string, user: ReturnType<UsersService['toPublic']>) {

@@ -4,7 +4,7 @@ import { randomBytes } from 'crypto';
 import { mkdirSync, writeFileSync } from 'fs';
 import { memoryStorage } from 'multer';
 import { join } from 'path';
-import { JwtAuthGuard, Roles, RolesGuard } from '../auth/guards';
+import { JwtAuthGuard, Roles, RolesGuard, RequirePerm } from '../auth/guards';
 
 export const UPLOADS_DIR = process.env.UPLOADS_DIR ?? join(process.cwd(), 'uploads');
 
@@ -20,6 +20,7 @@ function sniff(b: Buffer): 'jpg' | 'png' | 'webp' | 'gif' | null {
 @Controller('admin/upload')
 @UseGuards(JwtAuthGuard, RolesGuard)
 @Roles('admin', 'therapist')
+@RequirePerm('content')
 export class UploadsController {
   @Post()
   @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: 4 * 1024 * 1024, files: 1 } }))

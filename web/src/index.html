@@ -13,6 +13,19 @@
   <meta property="og:image" content="/images/logo.webp">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Paniquill blends journaling, therapy and gentle digital tools to help you understand your emotions and find calm.">
+  <script>
+    /* The desktop design is drawn 1440px wide. On laptop screens between 1024px and 1440px,
+       shrink the whole page proportionally so it looks like the Figma design (never below 80%). */
+    (function () {
+      var root = document.documentElement;
+      function fit() {
+        var w = window.innerWidth;
+        root.style.zoom = w >= 1024 && w < 1440 ? String(Math.max(0.8, w / 1440)) : '';
+      }
+      fit();
+      window.addEventListener('resize', fit);
+    })();
+  </script>
 </head>
 <body>
   <app-root></app-root>

@@ -104,6 +104,7 @@ interface SearchHit { type: string; title: string; subtitle?: string; url: strin
   styles: [`
     .site-header { position: sticky; top: 0; z-index: 40; background: #fff; transition: background .2s; }
     .site-header.over { background: transparent; }
+    @media (max-width: 860px) { .site-header.over { background: #fff; } }
     .site-header.over .mobile-menu { background: #fff; }
     .bar { display: flex; align-items: center; justify-content: space-between; height: var(--header-h); padding-inline: var(--gutter); max-width: 1440px; margin-inline: auto; gap: 24px; }
     .logo { display: flex; align-items: center; min-width: 44px; min-height: 44px; }

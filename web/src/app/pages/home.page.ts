@@ -66,9 +66,11 @@ interface HeroSlide { title: string; titleA: string; titleB: string; text: strin
     <!-- 03 Find help -->
     <section class="section section--peach find">
       <div class="container find-grid">
-        <div class="find-text">
+        <div class="find-head">
           <h2 class="cap">Find the Help You Need Today</h2>
           <p class="lead">Our certified therapists specialize in anxiety, stress, and emotional resilience.</p>
+        </div>
+        <div class="find-text">
           <div class="chips">
             <a class="chip" [routerLink]="['/therapy']" [queryParams]="{ topic: 'anxiety' }">Anxiety</a>
             <a class="chip" [routerLink]="['/therapy']" [queryParams]="{ topic: 'depression' }">Depression</a>
@@ -210,10 +212,11 @@ interface HeroSlide { title: string; titleA: string; titleB: string; text: strin
 
     /* ---- Find help ---- */
     .find { padding-block: clamp(44px, 6vw, 80px); }
-    .find-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 433px) minmax(0, 1fr); gap: clamp(24px, 4vw, 57px); align-items: stretch; }
+    .find-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 433px) minmax(0, 1fr); column-gap: clamp(24px, 4vw, 57px); row-gap: 40px; align-items: stretch; }
+    .find-head { grid-column: 1 / -1; display: grid; gap: 20px; }
+    .find-head h2 { margin: 0; }
+    .find-head .lead { margin: 0; max-width: 28em; }
     .find-text { display: grid; gap: 20px; align-content: start; }
-    .find-text h2 { margin: 0; }
-    .find-text .lead { margin: 0; max-width: 28em; }
     .chips { display: grid; gap: 15px; max-width: 407px; margin: 8px 0 12px; }
     .chips .chip { justify-content: center; min-height: 67px; font-size: 1.125rem; }
     .find-text .btn { justify-self: start; min-height: 60px; font-size: 1.1rem; }
@@ -280,13 +283,22 @@ interface HeroSlide { title: string; titleA: string; titleB: string; text: strin
       .coming p::before { content: 'Coming soon. '; }
       .find-grid { grid-template-columns: minmax(0, 1fr); }
       .find-photo { height: 280px; order: 2; }
+      .find-grid { row-gap: 20px; }
       .find-text { display: contents; }
-      .find-text h2 { order: 0; } .find-text .lead { order: 1; } .find-photo { order: 2; } .chips { order: 3; display: flex; flex-wrap: wrap; max-width: none; margin: 0; gap: 12px; }
+      .find-head { order: 0; } .find-photo { order: 2; } .chips { order: 3; display: flex; flex-wrap: wrap; max-width: none; margin: 0; gap: 12px; }
       .chips .chip { min-height: 44px; font-size: 1rem; padding-inline: 20px; border-radius: 999px; }
       .find-text .btn { order: 4; width: 100%; } .meter-card { order: 5; background: #fff; border: 1px solid rgba(0,51,102,.15); border-radius: 20px; padding: 20px; align-self: stretch; }
       .meter-card .btn { width: 100%; }
       .feature { display: none; }
       .section-head.left { text-align: center; }
+    }
+    /* Desktop frame keeps these two sections white; the mobile frame uses peach. */
+    @media (min-width: 861px) { .find, .products { background: #fff; } }
+    @media (max-width: 860px) {
+      /* Mobile frame: hero shows just the photo card, no caption or dots. */
+      .journal-card .cap-text, .hero-dots { display: none; }
+      .slide-photo { transform: rotate(-6deg) scale(.92); }
+      .tool-card h4 { font-size: 1.6rem; line-height: 1.2; }
     }
     @media (max-width: 1100px) and (min-width: 861px) {
       .tools-center { width: 50%; } .tools-center h2 { font-size: 2rem; }
@@ -309,7 +321,8 @@ export class HomePage implements OnInit, OnDestroy {
 
   ngOnInit() {
     if (!this.browser) return;
-    if (this.reduce) this.paused.set(true);
+    // Phones show a single photo (no dots or pause button), so never auto-rotate there.
+    if (this.reduce || window.matchMedia('(max-width: 860px)').matches) this.paused.set(true);
     this.timer = setInterval(() => { if (!this.paused() && !this.hover() && !document.hidden) this.idx.update((i) => (i + 1) % this.slides.length); }, 5000);
   }
   ngOnDestroy() { clearInterval(this.timer); }

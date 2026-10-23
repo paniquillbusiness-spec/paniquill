@@ -14,13 +14,13 @@ import { SITE, rupees } from '../site';
       <div class="hero-text container">
         <h1 class="h-top cap">Therapy That Listens</h1>
         <h1 class="h-right cap">And Understands</h1>
-        <p class="lead">Healing starts when you feel safe and supported. Paniquill connects you with certified therapists and gentle tools to ease anxiety and stress at your pace.</p>
+        <p class="lead">Healing starts when you feel safe and supported.<span class="hide-sm"> Paniquill connects you with certified therapists and gentle tools to ease anxiety and stress at your pace.</span></p>
         <a href="#therapists" class="btn btn--light" (click)="jump($event, 'therapists')">Find My Therapist</a>
       </div>
       <ul class="trust-bar">
-        <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg>Verified Professionals</li>
-        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>100% Confidential Sessions</li>
-        <li><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg>Personalized Care Plans</li>
+        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6l7-3Z"/><path d="m9 12 2 2 4-4"/></svg></span>Verified Professionals</li>
+        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>100% Confidential Sessions</li>
+        <li><span class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span>Personalized Care Plans</li>
       </ul>
     </section>
 
@@ -28,14 +28,14 @@ import { SITE, rupees } from '../site';
       <div class="container">
         <h2 class="cap">Your Path To Healing, Simplified</h2>
         <pq-carousel [cols]="3" label="How it works">
-          <article class="step"><div class="step-body"><span class="num">01</span><h4>Tell us how you feel</h4><p>Answer a few mindful questions so we can understand your needs.</p></div><img src="/images/therapy/step-1.webp" alt="A woman resting her head against a wall with her eyes closed" loading="lazy"></article>
-          <article class="step"><div class="step-body"><span class="num">02</span><h4>Find your therapist</h4><p>We help you find the right expert based on your goals and comfort level.</p></div><img src="/images/therapy/step-2.webp" alt="A woman looking down at her phone on a sofa" loading="lazy"></article>
-          <article class="step"><div class="step-body"><span class="num">03</span><h4>Begin your journey</h4><p>Choose your slot, connect securely, and start finding calm one session at a time.</p></div><img src="/images/therapy/step-3.webp" alt="A woman with a mug in a kitchen smiling at her phone" loading="lazy"></article>
+          <article class="step"><div class="step-body"><span class="num">01</span><h4 class="cap">Tell Us How You Feel</h4><p>Answer a few mindful questions so we can understand your needs.</p></div><img src="/images/therapy/step-1.webp" alt="A woman resting her head against a wall with her eyes closed" loading="lazy"></article>
+          <article class="step"><div class="step-body"><span class="num">02</span><h4 class="cap">Find Your Therapist</h4><p>We help you find the right expert based on your goals and comfort level.</p></div><img src="/images/therapy/step-2.webp" alt="A woman looking down at her phone on a sofa" loading="lazy"></article>
+          <article class="step"><div class="step-body"><span class="num">03</span><h4 class="cap">Begin Your Journey</h4><p>Choose your slot, connect securely, and start finding calm one session at a time.</p></div><img src="/images/therapy/step-3.webp" alt="A woman with a mug in a kitchen smiling at her phone" loading="lazy"></article>
         </pq-carousel>
       </div>
     </section>
 
-    <section class="section section--peach" id="matching">
+    <section class="section section--peach match-sec" id="matching">
       <div class="container match">
         <h2 class="cap">Find The Help You Need Today</h2>
         <p class="lead">Our certified therapists specialize in anxiety, stress, and emotional resilience.</p>
@@ -65,9 +65,9 @@ import { SITE, rupees } from '../site';
       </div>
     </section>
 
-    <section class="section section--peach" id="therapists">
+    <section class="section section--peach minds" id="therapists">
       <div class="container">
-        <h2 class="center cap">Meet The Minds And Hearts Behind Your Healing</h2>
+        <h2 class="minds-h cap">Meet The Minds And Hearts Behind Your Healing</h2>
 
         @if (loading()) {
           <p class="center muted">Loading therapists…</p>
@@ -121,27 +121,33 @@ import { SITE, rupees } from '../site';
     h1, h2, h4 { color: var(--navy); }
     /* Hero */
     .hero { position: relative; min-height: clamp(520px, 50vw, 740px); background: linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.35)), url('/images/therapy/hero.webp') center / cover; color: #fff; display: flex; flex-direction: column; justify-content: flex-end; margin-top: calc(var(--header-h) * -1); padding-top: var(--header-h); }
-    .hero-text { display: grid; gap: 18px; justify-items: start; padding-bottom: clamp(100px, 10vw, 130px); position: relative; }
+    .hero { min-height: clamp(560px, 59vw, 855px); }
+    .hero-text { flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding-top: clamp(48px, 6.5vw, 96px); padding-bottom: clamp(100px, 10vw, 130px); position: relative; }
+    .hero-text .lead { margin-top: auto; }
     .hero h1, .hero p { color: #fff; margin: 0; }
     .h-top { font-size: clamp(2.2rem, 4.2vw, 3.75rem); }
-    .h-right { justify-self: end; margin-top: -8px; font-size: clamp(2.2rem, 4.2vw, 3.75rem); }
+    .h-right { align-self: flex-end; margin-top: clamp(40px, 10vw, 150px); font-size: clamp(2.2rem, 4.2vw, 3.75rem); }
     .hero .lead { max-width: 560px; }
-    .trust-bar { list-style: none; margin: 0; padding: 22px clamp(20px, 5vw, 80px); background: var(--navy); color: #fff; display: flex; justify-content: space-around; gap: 20px; flex-wrap: wrap; max-width: min(1080px, calc(100% - clamp(0px, 4.5vw, 64px))); margin-left: clamp(0px, 4.5vw, 64px); position: relative; margin-bottom: -28px; }
-    .trust-bar li { display: flex; align-items: center; gap: 12px; font-size: .9rem; }
-    .trust-bar svg { width: 34px; height: 34px; stroke: #fff; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
-    .path { padding-top: clamp(60px, 8vw, 110px); }
+    .trust-bar { list-style: none; margin: 0 auto -64px; padding: 26px clamp(20px, 5vw, 80px); background: var(--navy); color: #fff; display: flex; justify-content: space-around; gap: 20px; flex-wrap: wrap; width: min(1152px, 80%); position: relative; }
+    .trust-bar li { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: .8rem; text-align: center; }
+    .trust-bar .ic { width: 44px; height: 44px; background: #fff; border-radius: 8px; display: grid; place-items: center; }
+    .trust-bar svg { width: 28px; height: 28px; stroke: var(--navy); fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+    .path { padding-top: clamp(100px, 11vw, 160px); }
+    .path pq-carousel { display: block; max-width: 1110px; }
     .path h2 { margin-bottom: clamp(20px, 3vw, 40px); max-width: 600px; }
     .step { display: grid; gap: 14px; align-content: start; }
-    .step-body h4 { font-family: var(--font-body); font-size: 1.05rem; margin: 0 0 4px; }
+    .step-body h4 { font-size: 1.25rem; margin: 0 0 8px; }
     .step-body p { font-size: .85rem; color: var(--muted); margin: 0; }
     .step .num { display: none; color: #d4533b; font-size: .85rem; }
-    .step img { width: 100%; aspect-ratio: 413/480; object-fit: cover; border-radius: 4px; order: 2; }
+    .step img { width: 100%; aspect-ratio: 6/7; object-fit: cover; border-radius: 4px; order: 2; }
     .match { display: grid; gap: 14px; }
     .match h2, .match p { margin: 0; }
-    .filters { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 18px; }
-    .filters .sel { width: 210px; }
-    .filters select { background: var(--grey); height: 56px; font-size: 1.05rem; border-radius: 8px; padding: 0 20px; appearance: auto; }
-    .filters .btn { margin: 0 auto; }
+    .filters { display: grid; grid-template-columns: repeat(4, minmax(0, 246px)); gap: 24px clamp(16px, 3.4vw, 50px); align-items: center; margin-top: 24px; }
+    .filters select { background: var(--grey); border: 0; height: 66px; font-size: 1.15rem; border-radius: 6px; padding: 0 20px; appearance: auto; text-align: center; }
+    .filters .btn { grid-column: 1 / -1; justify-self: center; margin-top: 16px; }
+    .match .lead { max-width: 30em; }
+    @media (min-width: 861px) { .match-sec, .minds { background: #fff; } }
+    .minds-h { margin-bottom: 32px; }
     .trust h2 { margin-bottom: clamp(20px, 3vw, 40px); }
     .tcard { position: relative; border-radius: 4px; overflow: hidden; aspect-ratio: 353/489; display: block; background: var(--navy); }
     .tcard img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -165,25 +171,33 @@ import { SITE, rupees } from '../site';
     .more { margin-top: 28px; } .empty { max-width: 720px; margin: 24px auto 0; display: grid; gap: 12px; justify-items: center; }
     .empty h3, .empty p { margin: 0; }
     /* CTA */
-    .cta { position: relative; background: linear-gradient(90deg, rgba(0,51,102,.55), rgba(0,51,102,.15)), url('/images/therapy/cta.webp') center / cover; min-height: clamp(360px, 31vw, 480px); display: flex; align-items: center; color: #fff; }
+    .cta { position: relative; background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(0,0,0,0) 60%), url('/images/therapy/cta.webp') center / cover; min-height: clamp(420px, 43vw, 620px); display: flex; align-items: center; color: #fff; }
     .cta-in { display: grid; gap: 14px; justify-items: start; position: relative; padding-block: 48px; }
-    .cta h2, .cta p { color: #fff; margin: 0; } .cta-b { justify-self: end; margin-top: -4px; }
+    .cta h2, .cta p { color: #fff; margin: 0; } .cta-b { justify-self: end; margin-top: clamp(16px, 4vw, 60px); }
     .cta p { max-width: 520px; } .cta .btn { background: var(--navy); }
     @media (max-width: 860px) {
       .hero { min-height: 560px; background: linear-gradient(180deg, rgba(0,0,0,0), rgba(0,40,80,.7) 68%), url('/images/therapy/hero.webp') 38% center / cover; }
       .h-right { justify-self: start; margin: 0; }
+      .hero { min-height: 640px; }
       .trust-bar { width: 100%; margin: 0; justify-content: flex-start; padding: 16px var(--gutter); gap: 10px; }
-      .trust-bar li { background: rgba(255,255,255,.12); border-radius: 999px; padding: 6px 14px; font-size: .8rem; }
-      .trust-bar svg { display: none; }
-      .hero-text { padding-bottom: 28px; }
-      .step { border: 1px solid var(--rose); border-radius: 20px; overflow: hidden; gap: 0; } .step img { order: 0; border-radius: 0; aspect-ratio: 16/9; }
+      .trust-bar li { flex-direction: row; background: rgba(255,255,255,.12); border-radius: 999px; padding: 6px 14px; font-size: .8rem; }
+      .trust-bar .ic { display: none; }
+      .hero-text { padding-bottom: 28px; padding-top: 0; justify-content: flex-end; gap: 14px; }
+      .hero-text .lead { margin-top: 0; }
+      .h-top, .h-right { font-size: 2.1rem; }
+      .h-right { margin-top: -14px; align-self: flex-start; }
+      .path { padding-top: 48px; }
+      .step { border: 1px solid var(--rose); border-radius: 20px; overflow: hidden; gap: 0; } .step img { order: 0; border-radius: 0; aspect-ratio: 6/5; }
       .step-body { padding: 14px 18px 18px; order: 2; } .step .num { display: block; }
-      .filters { flex-direction: column; align-items: stretch; } .filters .sel { width: 100%; } .filters .btn { margin: 0; }
-      .tcard { aspect-ratio: 5/7; }
+      .filters { grid-template-columns: minmax(0, 1fr); gap: 16px; } .filters select { background: #fff; border: 1px solid var(--rose); border-radius: 12px; height: 52px; font-size: 1rem; text-align: left; } .filters .btn { margin: 0; justify-self: stretch; }
+      .tcard { aspect-ratio: 5/7; border-radius: 20px; }
+      .tcard div { background: linear-gradient(rgba(0,51,102,0), rgba(0,51,102,.9) 45%); padding-top: 40px; }
       .t-head { grid-template-columns: 64px 1fr; align-items: center; padding: 14px 16px 0; gap: 12px; } .t-photo { width: 64px; height: 64px; aspect-ratio: 1; border-radius: 50%; } .t-title { padding: 0; flex-direction: column; align-items: flex-start; gap: 0; } .yrs { background: none; color: var(--muted); padding: 0; font-size: .8rem; }
       .view { position: static; grid-column: 1 / -1; order: 5; width: 100%; background: transparent; color: var(--navy); border: 1.5px solid var(--navy); margin-top: 12px; display: none; }
       .t-actions { flex-direction: column; } .t-actions .btn { width: 100%; }
-      .cta-b { justify-self: start; }
+      .cta-b { justify-self: start; margin-top: -10px; }
+      .cta .btn { background: #fff; color: var(--navy); border-color: #fff; }
+      .minds-h { text-align: center; }
       .cta { background: linear-gradient(rgba(0,51,102,.6), rgba(0,51,102,.6)), url('/images/therapy/cta.webp') 70% center / cover; }
     }
   `],

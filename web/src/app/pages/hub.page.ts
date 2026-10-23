@@ -66,6 +66,7 @@ export class HubPage {
     { name: 'Reflection Prompts', text: 'One gentle question a day to write about.', link: '/hub/reflection-prompts' },
     { name: 'Your Companion', text: 'A gentle AI listener for how you feel. Not a therapist.', link: '/hub/companion' },
     { name: 'Mood Mirror', text: 'Name what you feel and watch your week take shape.', link: '/hub/mood-mirror' },
+    { name: 'My Progress', text: 'See your check-ins and Anxiety Meter results over time.', link: '/hub/progress' },
   ];
   constructor() {
     try { this.tz = Intl.DateTimeFormat().resolvedOptions().timeZone || this.tz; } catch { /* keep default */ }

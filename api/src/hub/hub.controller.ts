@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, Query, Res, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Put, Query, Res, UseGuards } from '@nestjs/common';
 import { Throttle } from '@nestjs/throttler';
 import { ConfigService } from '@nestjs/config';
 import { Response } from 'express';
@@ -45,6 +45,7 @@ export class HubController {
   @UseGuards(JwtAuthGuard, HubAccessGuard) @Get('meter/questions') questions() { return { questions: GAD7_QUESTIONS, answers: GAD7_ANSWERS }; }
   @UseGuards(JwtAuthGuard, HubAccessGuard) @Throttle({ default: { limit: 20, ttl: 60_000 } }) @Post('meter') meter(@CurrentUser() u: User, @Body() b: MeterDto) { return this.hub.submitMeter(u, b.answers); }
   @UseGuards(JwtAuthGuard, HubAccessGuard) @Get('meter/history') meterHistory(@CurrentUser() u: User) { return this.hub.meterHistory(u); }
+  @UseGuards(JwtAuthGuard, HubAccessGuard) @Delete('meter/:id') delMeter(@CurrentUser() u: User, @Param('id', ParseUUIDPipe) id: string) { return this.hub.deleteMeter(u, id); }
 
   @UseGuards(JwtAuthGuard, HubAccessGuard) @Get('prompts/today') today(@Query('category') c = 'Mindfulness', @Query('n') n = '0') { return { categories: PROMPT_CATEGORIES, ...this.hub.today(c, Number(n) || 0) }; }
   @UseGuards(JwtAuthGuard, HubAccessGuard) @Post('prompts/entries') saveEntry(@CurrentUser() u: User, @Body() b: EntryDto) { return this.hub.saveEntry(u, b.category, b.prompt, b.text); }

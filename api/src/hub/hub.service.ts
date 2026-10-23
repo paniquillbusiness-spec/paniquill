@@ -38,6 +38,11 @@ export class HubService implements OnModuleInit, OnModuleDestroy {
     const rows = await this.meter.find({ where: { user: { id: user.id } }, order: { createdAt: 'DESC' }, take: 20 });
     return rows.map((r) => { const d = this.crypto.decrypt<{ score: number; band: Band }>(r.enc); return { id: r.id, createdAt: r.createdAt, score: d.score, band: d.band }; });
   }
+  async deleteMeter(user: User, id: string) {
+    const r = await this.meter.delete({ id, user: { id: user.id } });
+    if (!r.affected) throw new NotFoundException('Result not found');
+    return { ok: true };
+  }
 
   // ---------- Reflection prompts ----------
   today(category: string, offset: number) {

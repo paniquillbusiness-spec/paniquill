@@ -15,6 +15,7 @@ import { SITE, rupees } from '../site';
       <div class="container acct">
         <h1>{{ titles[tab] }}</h1>
         <nav class="tabs" aria-label="Account">
+          <a routerLink="/hub/progress">My progress</a>
           <a routerLink="/account/orders" routerLinkActive="on">My orders</a>
           <a routerLink="/account/sessions" routerLinkActive="on">My sessions</a>
           <a routerLink="/account/plan" routerLinkActive="on">My plan</a>

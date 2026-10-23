@@ -38,6 +38,7 @@ export const routes: Routes = [
   { path: 'hub/sample-pages', title: 'Sample Journal Pages | Paniquill', canActivate: [authGuard], loadComponent: () => import('./hub/sample-pages.page').then((m) => m.SamplePagesPage) },
   { path: 'hub/reflection-prompts', title: 'Reflection Prompts | Paniquill', canActivate: [authGuard], loadComponent: () => import('./hub/reflection-prompts.page').then((m) => m.ReflectionPromptsPage) },
   { path: 'hub/mood-mirror', title: 'Mood Mirror | Paniquill', canActivate: [authGuard], loadComponent: () => import('./hub/mood-mirror.page').then((m) => m.MoodMirrorPage) },
+  { path: 'hub/progress', title: 'My progress | Paniquill', canActivate: [authGuard], loadComponent: () => import('./hub/progress.page').then((m) => m.ProgressPage) },
   { path: 'hub/companion', title: 'Companion | Paniquill', canActivate: [authGuard], loadComponent: () => import('./hub/companion.page').then((m) => m.CompanionPage) },
   { path: 'hub', title: 'Journal Hub | Paniquill', canActivate: [authGuard], loadComponent: () => import('./pages/hub.page').then((m) => m.HubPage) },
   {

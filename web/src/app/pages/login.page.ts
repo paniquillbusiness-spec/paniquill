@@ -66,7 +66,7 @@ import { SITE } from '../site';
     .check { display: flex; gap: 12px; align-items: flex-start; font-size: .9rem; } .check input { width: 22px; height: 22px; margin-top: 2px; flex: none; }
     .gbtn { display: flex; justify-content: center; min-height: 44px; }
     .forgot { font-weight: 500; font-size: .9rem; display: inline-flex; min-height: 44px; align-items: center; }
-    @media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); } .pic { display: none; } }
+    @media (max-width: 860px) { .wrap { grid-template-columns: minmax(0, 1fr); gap: 16px; } .pic { margin-top: 0; aspect-ratio: 16/9; object-position: center 35%; } }
   `],
 })
 export class LoginPage {

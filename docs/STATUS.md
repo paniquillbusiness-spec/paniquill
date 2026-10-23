@@ -16,7 +16,6 @@ gift options on Care in a Box + packing slip, shipping-country setting, FAQ page
 
 ## Still open
 - FAQ final answers (delivery times) from the owner.
-- Admin and therapist-portal screens: working and responsive, but not compared pixel by pixel with their Figma frames.
 - Owner must approve the Hub prompts (Admin > Hub prompts) before members see any; a licensed therapist should read them first.
 
 ## Owner decisions / placeholders still open

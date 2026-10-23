@@ -37,7 +37,7 @@ import { AuthService } from '../auth.service';
     .chips { list-style: none; margin: 0; padding: 0; display: flex; gap: 10px; flex-wrap: wrap; }
     .chips li { border: 1.5px solid var(--navy); border-radius: 999px; padding: 4px 16px; font-size: .8rem; color: var(--navy); }
     .photo { background: var(--grey); border-radius: 12px; aspect-ratio: 518/338; width: 100%; object-fit: cover; }
-    @media (max-width: 860px) { .in { grid-template-columns: minmax(0, 1fr); } .photo { display: none; } }
+    @media (max-width: 860px) { .in { grid-template-columns: minmax(0, 1fr); } .photo, .chips { display: none; } .hero { padding-block: 18px 20px; } h1 { font-size: 1.9rem; margin-bottom: 8px; } .lead { font-size: .95rem; margin: 0; } }
   `],
 })
 export class HubHero {

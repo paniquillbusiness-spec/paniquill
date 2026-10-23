@@ -43,7 +43,7 @@ import { SITE } from '../site';
     .prose a { text-decoration: underline; } .prose blockquote { border-left: 4px solid var(--rose); margin: 1.2em 0; padding-left: 18px; color: var(--muted); }
     .help { margin-top: 36px; background: var(--peach); border-radius: 24px; padding: 30px 36px; display: grid; gap: 10px; }
     .help h2 { margin: 0; font-size: 1.5rem; } .help p { margin: 0 0 8px; color: var(--navy); }
-    @media (max-width: 600px) { .help { padding: 22px 20px; } .help .btn { flex: 1; } }
+    @media (max-width: 600px) { .help { padding: 22px 20px; } .help .row { display: grid; } .help .btn { width: 100%; } }
   `],
 })
 export class BlogArticlePage {

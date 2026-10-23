@@ -38,5 +38,18 @@ Method: a screenshot of each page placed next to its Figma frame, then fixed unt
 - **Grey photo boxes** on the Hub tool pages and Careers are where your photos will go.
 - **Careers**: now built as in Figma (you chose this): roles from Admin > Careers, application form, applications in Admin > Messages.
 - **"Cancel plan" button**: not shown, because plans do not renew automatically, so there is nothing to cancel. The page says so.
-- Admin and therapist-portal screens were checked for working buttons and layout, but not yet compared pixel by pixel with their Figma frames.
 - **Checkout payment choice**: Figma shows UPI / Cards / Netbanking / Wallets as on-page options. Razorpay's secure window asks for that choice, so the page describes the options instead of showing buttons that would do nothing.
+
+## Second pass (23 Oct 2026, later)
+Now also compared and fixed: Collaboration form, Order confirmation, Payment failed, Empty bag, Therapist profile, Book a session
+(checked with a temporary TEST therapist, removed afterwards), all Admin screens and the Therapist portal, and every phone frame
+(Shop, Product, Bag, Checkout, Order confirmation, Contact, Log in, Hub home, Therapist profile, Booking, My plan, My orders, Blog,
+Blog article, Anxiety Meter, Mood Mirror, Reflection Prompts, Companion).
+- Admin now has the navy sidebar from the design, a real dashboard (orders this month, revenue, active plans, trial users,
+  orders in the last 7 days, "needs attention", latest orders) and an Orders screen with status filters and an edit panel.
+  Staff without money permissions do not see revenue.
+- UI improvements I made beyond the frames: "What happens next" steps after an order (from the phone design, also on desktop),
+  full-width stacked Buy / Add to Cart buttons on phones, swipeable date row in the booking calendar on phones,
+  shorter Hub banners on phones, filters on Messages, "Mark as shipped / delivered" shortcuts on orders.
+- Still placeholders by design: grey photo areas waiting for your photos; the Companion's quick-reply chips from the phone frame
+  were not added (the companion needs your API key and therapist review first).

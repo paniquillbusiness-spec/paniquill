@@ -51,6 +51,16 @@ import { SITE, productImage, rupees } from '../site';
                   @if (o.trackingId) { <p>{{ o.carrier || 'Courier' }} · <strong>{{ o.trackingId }}</strong></p> }</div>
               </div>
             </article>
+            @if (o.status === 'paid' || o.status === 'shipped') {
+              <div class="next">
+                <h2>What happens next</h2>
+                <ol>
+                  <li [class.done]="true"><strong>We pack your order</strong><span>Carefully, by hand.</span></li>
+                  <li [class.done]="o.status === 'shipped'"><strong>It ships</strong><span>You get the courier and tracking number by email.</span></li>
+                  <li><strong>It arrives</strong><span>Free delivery across India.</span></li>
+                </ol>
+              </div>
+            }
             <div class="row c">
               <a routerLink="/account/orders" class="btn">Track order</a>
               <a routerLink="/shop" class="btn btn--ghost">Continue shopping</a>
@@ -77,6 +87,12 @@ import { SITE, productImage, rupees } from '../site';
     .cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; border-top: 1px solid var(--rose); padding-top: 14px; }
     .cols p { margin: 0; font-size: .9rem; } .lbl { font-size: .7rem !important; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin-bottom: 4px !important; }
     .row.c { justify-content: center; align-items: center; }
+    .next { width: 100%; text-align: left; } .next h2 { font-size: 1.4rem; margin: 6px 0 12px; }
+    .next ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; counter-reset: s; }
+    .next li { counter-increment: s; background: var(--peach); border-radius: 14px; padding: 12px 16px 12px 58px; position: relative; display: grid; }
+    .next li::before { content: counter(s); position: absolute; left: 16px; top: 50%; transform: translateY(-50%); width: 30px; height: 30px; border-radius: 50%; background: #fff; color: var(--navy); display: grid; place-items: center; font-weight: 600; }
+    .next li.done::before { content: '✓'; background: var(--navy); color: #fff; }
+    .next strong { font-family: var(--font-head); color: var(--navy); } .next span { font-size: .85rem; color: var(--muted); }
     .msg { background: #fbe6e1; border-radius: 24px; padding: clamp(28px, 3vw, 40px); display: grid; gap: 12px; justify-items: center; width: 100%; max-width: 640px; }
     .msg h1 { margin: 0; font-size: 1.8rem; } .msg p { margin: 0; color: var(--navy); }
     .ic { width: 56px; height: 56px; border-radius: 50%; background: #fff; display: grid; place-items: center; color: #d4533b; font-weight: 700; font-size: 1.5rem; }

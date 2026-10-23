@@ -255,7 +255,7 @@ const DEFAULT_GALLERY: Record<string, { src: string; alt: string }[]> = {
       .thumbs { grid-row: 2; grid-auto-flow: column; grid-auto-columns: 72px; overflow-x: auto; max-height: none; padding-bottom: 4px; }
       .thumbs img { width: 72px; height: 76px; }
       .info h1 { font-size: 1.9rem; line-height: 1.25; }
-      .actions .btn--sq { flex: 1; min-width: 0; }
+      .actions .btn--sq { flex: 1 1 100%; min-width: 0; border-radius: 999px; }
       .pin input { flex: 1; width: auto; }
       .icons { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; }
       .peek-row { grid-template-columns: minmax(0, 1fr); }

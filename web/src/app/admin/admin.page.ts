@@ -37,7 +37,8 @@ import { AdminApi } from './admin-api';
     nav a:hover, .foot a:hover, .foot button:hover { background: rgba(255,255,255,.12); } nav a.on { background: rgba(255,255,255,.2); }
     a:focus-visible, button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
     .foot { margin-top: auto; display: grid; gap: 4px; }
-    .main { padding: clamp(16px, 3vw, 36px); min-width: 0; display: grid; gap: 16px; align-content: start; }
+    .main { padding: clamp(16px, 3vw, 36px); min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-content: start; }
+    .main > :not(router-outlet) { min-width: 0; }
     .top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .note { margin: 0; font-size: .8rem; color: var(--muted); } .note a { margin-left: 6px; }
     .who { display: inline-flex; align-items: center; gap: 10px; font-size: .85rem; color: var(--muted); }

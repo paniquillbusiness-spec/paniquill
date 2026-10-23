@@ -103,3 +103,17 @@ Width check: 51 screens (public, account, Hub, every admin section) at 360, 390,
 | /admin/messages: Job applications: Mark handled, Delete | tested | |
 | /admin/hub-prompts: filters, Approve, Back to draft, Edit, Archive, Approve all, Add your own | tested + API | members see only approved prompts |
 | /hub/reflection-prompts with no approved prompts | tested | friendly "being prepared" message, free writing still works |
+
+## Second Figma pass (23 Oct 2026)
+Width check again on every public, account, Hub, admin and therapist screen at 360, 390, 768, 1024, 1440 and 1920 px: no sideways scrolling.
+(Bug found and fixed: on phones, admin sections with wide tables (products, users, blog, therapists, bookings, messages, settings, staff) pushed the whole page sideways. Tables now scroll inside their own box.)
+| Route / button | Status | Notes |
+|---|---|---|
+| Admin sidebar (navy): every section link, Back to site, Log out | tested at 360–1920 | becomes a sideways-swipe row on phones |
+| /admin dashboard: "Needs attention" links (orders to ship, messages, low stock), View all | tested | only shows links the person is allowed to open |
+| /admin/orders: filter chips, Open/Close, Save changes, Mark as shipped, Mark as delivered, Packing slip, Refund order… | tested | |
+| /order/:id: What happens next steps, Track order, Continue shopping, Open Journal Hub, Download invoice | tested | payment-failed version: Try again, Contact us |
+| /shop/:slug on phones: Add to bag / Buy now stacked full width | tested at 360 and 390 | |
+| Therapist booking: date row swipes sideways on phones | tested at 360 | |
+| /login on phones: photo shown above the form | tested | |
+| Therapist portal (/therapist): menu links, headings | tested | |

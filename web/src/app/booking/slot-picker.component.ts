@@ -38,6 +38,7 @@ export const istLabel = (iso: string) => new Date(iso).toLocaleString('en-IN', {
   `,
   styles: [`
     .dates, .times { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+    @media (max-width: 600px) { .dates { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 6px; scroll-snap-type: x proximity; } .dates > * { flex: none; scroll-snap-align: start; } }
     .chip { min-height: 44px; min-width: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid transparent; background: #fff; color: var(--navy); font: inherit; font-size: .9rem; cursor: pointer; transition: background .15s, color .15s, transform .1s; }
     .chip:hover { background: var(--sand); } .chip:active { transform: scale(.97); }
     .chip:focus-visible { outline: 3px solid var(--navy); outline-offset: 2px; }

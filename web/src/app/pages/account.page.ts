@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../auth.service';
@@ -9,7 +10,7 @@ import { SITE, rupees } from '../site';
 
 @Component({
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, MySessions],
+  imports: [RouterLink, RouterLinkActive, MySessions, DatePipe],
   template: `
     <section class="acct-sec">
       <div class="container acct">
@@ -33,8 +34,8 @@ import { SITE, rupees } from '../site';
                 @if (inv.error()) { <p class="error" role="alert">{{ inv.error() }}</p> }
                 @for (o of orders(); track o.id) {
                   <article class="card card--white stack">
-                    <div class="row between"><strong>Order {{ o.id.slice(0, 8) }}</strong><span class="tag">{{ o.status }}</span></div>
-                    <p class="muted small">{{ o.createdAt.slice(0, 10) }}</p>
+                    <div class="row between"><strong>Order #{{ o.id.slice(0, 8).toUpperCase() }}</strong><span class="tag cap">{{ o.status }}</span></div>
+                    <p class="muted small">{{ o.createdAt | date: 'd MMM y' }}</p>
                     @for (i of o.items; track i.productId) { <p class="m0">{{ i.qty }} × {{ i.name }}</p> }
                     @if (o.trackingId) { <p class="small m0">Courier: {{ o.carrier || 'see tracking' }} · Tracking number: <strong>{{ o.trackingId }}</strong></p> }
                     <p class="price m0">{{ rupees(o.totalPaise) }}</p>

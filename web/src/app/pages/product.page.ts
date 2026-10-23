@@ -1,9 +1,10 @@
+import { SeoService } from '../seo.service';
 import { Component, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CartService } from '../cart.service';
 import { Product } from '../models';
-import { SITE, hasDiscount, rupees } from '../site';
+import { SITE, hasDiscount, productImage, rupees } from '../site';
 
 @Component({
   standalone: true,
@@ -15,12 +16,12 @@ import { SITE, hasDiscount, rupees } from '../site';
 
         @if (product(); as p) {
           <div class="split top">
-            <div class="img-ph big">{{ p.name }}<br>(add product photos)</div>
+            <img class="big" [src]="img(p)" [alt]="p.name">
             <div class="stack">
               <h1>{{ p.name }}</h1>
               <p class="muted">{{ p.tagline }}</p>
               <p class="price">{{ rupees(p.pricePaise) }} <span class="was" [hidden]="!hasDiscount(p.mrpPaise, p.pricePaise)">{{ rupees(p.mrpPaise) }}</span></p>
-              <label class="qty">Quantity
+              <label class="qty field"><span>Quantity</span>
                 <input type="number" min="1" max="20" [value]="qty()" (input)="setQty($event)">
               </label>
               <div class="row">
@@ -41,7 +42,7 @@ import { SITE, hasDiscount, rupees } from '../site';
   `,
   styles: [`
     .top { align-items: start; }
-    .big { min-height: 420px; }
+    .big { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); background: var(--cream); }
     .qty { max-width: 140px; }
   `],
 })
@@ -53,13 +54,15 @@ export class ProductPage {
   readonly added = signal(false);
   readonly qty = signal(1);
   readonly rupees = rupees;
+  img = productImage;
   readonly hasDiscount = hasDiscount;
 
+  private readonly seo = inject(SeoService);
   constructor() {
     const slug = inject(ActivatedRoute).snapshot.paramMap.get('slug') ?? '';
     inject(HttpClient)
       .get<Product>(`${SITE.apiBase}/products/${encodeURIComponent(slug)}`)
-      .subscribe({ next: (p) => this.product.set(p), error: () => this.notFound.set(true) });
+      .subscribe({ next: (p) => { this.product.set(p); this.seo.set({ title: p.name, description: p.tagline || p.description, image: productImage(p), type: 'product' }); }, error: () => this.notFound.set(true) });
   }
 
   setQty(e: Event) {

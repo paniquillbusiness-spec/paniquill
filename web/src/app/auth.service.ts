@@ -10,16 +10,24 @@ const TOKEN_KEY = 'paniquill_token';
 export class AuthService {
   readonly user = signal<AuthUser | null>(null);
   readonly isAdmin = computed(() => this.user()?.role === 'admin');
+  readonly isTherapist = computed(() => this.user()?.role === 'therapist');
   readonly loggedIn = computed(() => !!this.token());
   readonly token = signal<string | null>(this.readToken());
 
   constructor(private readonly http: HttpClient) {
-    if (this.token()) this.ensureUser().subscribe();
+    // Deferred: the HTTP interceptor itself injects AuthService, so calling HttpClient while this constructor is still running would be a circular dependency.
+    if (this.token()) queueMicrotask(() => this.ensureUser().subscribe());
   }
 
-  signup(body: { name: string; email: string; password: string }) {
+  signup(body: { name: string; email: string; password: string; consent: boolean }) {
     return this.http
       .post<{ accessToken: string; user: AuthUser }>(`${SITE.apiBase}/auth/signup`, body)
+      .pipe(tap((r) => this.setSession(r.accessToken, r.user)));
+  }
+
+  googleLogin(credential: string) {
+    return this.http
+      .post<{ accessToken: string; user: AuthUser }>(`${SITE.apiBase}/auth/google`, { credential })
       .pipe(tap((r) => this.setSession(r.accessToken, r.user)));
   }
 

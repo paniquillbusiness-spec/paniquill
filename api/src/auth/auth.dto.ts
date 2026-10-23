@@ -1,4 +1,4 @@
-import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
+import { Equals, IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
 
 export class SignupDto {
   @IsString()
@@ -13,6 +13,9 @@ export class SignupDto {
   @MinLength(8)
   @MaxLength(100)
   password: string;
+
+  @Equals(true, { message: 'Please confirm you are 18+ and accept the Privacy Policy and Terms' })
+  consent: boolean;
 }
 
 export class LoginDto {
@@ -21,4 +24,28 @@ export class LoginDto {
 
   @IsString()
   password: string;
+}
+
+export class ForgotDto {
+  @IsEmail()
+  email: string;
+}
+
+export class ResetDto {
+  @IsString()
+  @MinLength(20)
+  @MaxLength(200)
+  token: string;
+
+  @IsString()
+  @MinLength(8)
+  @MaxLength(100)
+  password: string;
+}
+
+export class GoogleDto {
+  @IsString()
+  @MinLength(20)
+  @MaxLength(4000)
+  credential: string;
 }

@@ -64,6 +64,19 @@ export class ProductsService implements OnModuleInit {
     return p;
   }
 
+  /** Lowers stock after a payment; never goes below zero. */
+  async decrementStock(lines: { productId: string; qty: number }[]) {
+    for (const l of lines) {
+      await this.repo.createQueryBuilder().update().set({ stock: () => `GREATEST(stock - ${Math.floor(l.qty)}, 0)` }).where('id = :id', { id: l.productId }).execute();
+    }
+  }
+
+  async incrementStock(lines: { productId: string; qty: number }[]) {
+    for (const l of lines) {
+      await this.repo.createQueryBuilder().update().set({ stock: () => `stock + ${Math.floor(l.qty)}` }).where('id = :id', { id: l.productId }).execute();
+    }
+  }
+
   findManyByIds(ids: string[]) {
     return this.repo.find({ where: { id: In(ids) } });
   }

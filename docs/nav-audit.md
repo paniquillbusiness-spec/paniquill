@@ -1,0 +1,65 @@
+# Navigation and button audit
+
+Tested with Playwright (Chromium) at 360, 390, 768, 1024, 1440 and 1920 px wide. For every page: no horizontal scrolling, no console errors, tap targets at least 44px (inline text links inside paragraphs excepted), every internal link resolves to a real page.
+
+| Route | Status | Notes |
+|---|---|---|
+| / | tested | hero carousel auto-rotates (5s) and its 3 links work |
+| /shop, /shop/:slug (journal, care box, bundle) | tested | add to cart / buy now work; photos are placeholders from the Figma assets |
+| /cart | tested | |
+| /checkout (address then Razorpay payment) | tested up to the payment window | real payment needs your Razorpay keys |
+| /order/:id (confirmation, payment failed, try again) | tested by API | |
+| /upgrade (plans) | tested | shows "plans being set up" until you create plans in admin |
+| /login, /signup | tested | signup needs the 18+/privacy tick box |
+| /forgot-password, /reset-password?token= | tested | reset email is logged to the API log until an email provider is set |
+| /therapy, /therapy/:slug, /therapy/:slug/book | tested | filters work; booking form sends a request to the contact inbox until in-app booking (later milestone) |
+| /about, /careers, /collaborate (3 steps), /contact (4 paths + FAQ), /faq (redirects to /contact) | tested | |
+| /blog, /blog/:slug | tested | |
+| /privacy, /terms, /shipping-returns | tested | placeholder text, needs lawyer review |
+| /journal-hub | tested | marketing page |
+| /newsletter/:status | tested | |
+| /account/orders, plan, profile, data | tested logged in | upgrade, edit profile, export and delete are not built yet |
+| /hub | tested logged in | tools, trial banner, reminder settings |
+| /hub/anxiety-meter, /hub/sample-pages, /hub/reflection-prompts, /hub/mood-mirror | tested logged in (flows run end to end) | Sample Pages shows photo placeholders until you supply real journal page photos |
+| /hub/companion (and the chat bubble on every page) | tested logged in against a simulated model; real Claude API not tested | needs ANTHROPIC_API_KEY |
+| /admin (Dashboard) | tested, 6 widths | numbers only, no private data |
+| /admin/orders | tested | status, courier, tracking; "shipped" emails the customer |
+| /admin/products | tested: create, edit, stock, price, photo upload, hide | |
+| /admin/users | tested | give free days; create/hide plans |
+| /admin/blog | tested: write, publish, edit, delete | public page shows cleaned text only |
+| /admin/therapists | tested: add, edit, reorder, delete | nobody shows on Therapy until added |
+| /admin/messages | tested | mark handled |
+| /admin/settings | tested | GST on/off, discount codes |
+| Checkout discount code box | tested at 360 and 1440 | server re-checks the code |
+| Download invoice (My orders, order page) | tested | PDF only for paid/shipped orders of that user |
+| 404 | tested | |
+
+Bug found and fixed during this audit: logged-in visitors were logged out on every page refresh.
+
+## Milestone 7 (therapy booking)
+| Route / button | Status | Notes |
+|---|---|---|
+| /therapy/:slug (date and time picker, Book full session, Book discovery call, hero buttons) | tested at 6 widths | times come from the therapist's real availability |
+| /therapy/:slug/book (type switch, steps 1-3, Back, Continue, Pay/Confirm) | tested: discovery end to end; paid flow tested up to the payment window | live Razorpay not testable here |
+| /account/sessions (Join, Reschedule once, Cancel with refund message) | tested | |
+| /therapist-area/today, sessions, availability, profile | tested at 6 widths; therapist login, link, mark done, cancel | therapist sees first name, time, type only |
+| /admin/bookings (cancel with/without refund, payout report) | tested | |
+| Admin therapists: Create login, Send invite | tested | emails an invitation to set a password |
+| Header menu: My sessions; Therapist portal (therapists only) | tested | |
+
+## Milestone 8 (search engines, installable app, account, deployment)
+| Route / button | Status | Notes |
+|---|---|---|
+| All 26 public and account routes x 6 widths (360, 390, 768, 1024, 1440, 1920), after server rendering | tested | no horizontal scroll, no console errors, no tap target under 40px (checked at 390 and 1440); every internal link opens a real page |
+| /account/profile (change name, change password), /account/data (download, delete account) | tested at 360 and 1440 | delete returns to home; wrong password rejected |
+| /robots.txt, /sitemap.xml, /manifest.webmanifest, /sw.js, /offline.html | tested | sitemap lists published posts, active products and active therapists only |
+| Product, blog article, therapist page titles and share previews | tested | set from the real content |
+| Companion chat, crisis flow, memory | re-tested on the upgraded backend | model replaced by a test stand-in; 40/40 sample conversations pass the crisis-word layer |
+| Checkout, discount code, booking, refunds, admin screens | re-tested after the Angular 20 and NestJS 11 upgrades | |
+Not testable here: installing the app on a phone, live payments, real email.
+
+## Milestone 9 (admin extras)
+| Route / button | Status | Notes |
+|---|---|---|
+| /admin/orders: Refund order… > Yes, refund now / Keep order | tested at 6 widths + API | refund once only; stock restored; non-admin gets 403 |
+| /admin/newsletter: counts, list, Download CSV | tested at 6 widths + API | confirmed addresses only |

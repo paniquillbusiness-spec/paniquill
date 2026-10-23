@@ -5,6 +5,9 @@ export class ContactMessage {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
+  @Column({ default: false })
+  handled: boolean;
+
   @Column()
   topic: string;
 

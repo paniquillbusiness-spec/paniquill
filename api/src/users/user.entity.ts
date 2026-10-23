@@ -1,6 +1,6 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
-export type Role = 'user' | 'admin';
+export type Role = 'user' | 'admin' | 'therapist';
 
 @Entity('users')
 export class User {
@@ -16,6 +16,17 @@ export class User {
   /** select:false means the hash is never loaded (or leaked in a response) unless asked for explicitly. */
   @Column({ select: false })
   passwordHash: string;
+
+  /** SHA-256 of the password-reset token we emailed (the token itself is never stored). */
+  @Column({ type: 'varchar', nullable: true, select: false })
+  resetTokenHash: string | null;
+
+  @Column({ type: 'timestamptz', nullable: true, select: false })
+  resetExpiresAt: Date | null;
+
+  /** When the person ticked the privacy/terms/18+ box at signup. */
+  @Column({ type: 'timestamptz', nullable: true })
+  consentAt: Date | null;
 
   @Column({ type: 'varchar', default: 'user' })
   role: Role;

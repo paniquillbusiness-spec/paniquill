@@ -5,11 +5,12 @@ import { RouterLink } from '@angular/router';
   standalone: true,
   imports: [RouterLink],
   template: `
-    <section class="section center">
-      <div class="container">
-        <h1>Page not found</h1>
+    <section class="section section--peach center">
+      <div class="container stack" style="justify-items:center">
+        <p class="eyebrow">Error 404</p>
+        <h1>This page took a deep breath and wandered off</h1>
         <p>That page does not exist, but your calm space is one click away.</p>
-        <a routerLink="/" class="btn">Back to home</a>
+        <div class="row" style="justify-content:center"><a routerLink="/" class="btn">Back to home</a><a routerLink="/contact" class="btn btn--ghost">Contact us</a></div>
       </div>
     </section>
   `,

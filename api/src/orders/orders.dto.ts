@@ -4,6 +4,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsInt,
+  IsOptional,
   IsString,
   IsUUID,
   Length,
@@ -28,6 +29,8 @@ export class AddressDto {
 }
 
 export class CreateOrderDto {
+  @IsOptional() @IsString() @Length(3, 30) couponCode?: string;
+
   @IsArray() @ArrayMinSize(1) @ArrayMaxSize(20)
   @ValidateNested({ each: true }) @Type(() => OrderLineDto)
   items: OrderLineDto[];

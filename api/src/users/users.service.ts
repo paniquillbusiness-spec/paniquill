@@ -36,6 +36,25 @@ export class UsersService implements OnModuleInit {
     });
   }
 
+  /** Adds paid days on top of any time already left on the plan. */
+  async extendPlan(userId: string, days: number) {
+    const u = await this.repo.findOneOrFail({ where: { id: userId } });
+    const base = Math.max(Date.now(), u.planActiveUntil ? new Date(u.planActiveUntil).getTime() : 0);
+    await this.repo.update(userId, { planActiveUntil: new Date(base + days * DAY_MS) });
+  }
+
+  async setResetToken(userId: string, hash: string, expires: Date) {
+    await this.repo.update(userId, { resetTokenHash: hash, resetExpiresAt: expires });
+  }
+
+  findByResetHash(hash: string) {
+    return this.repo.createQueryBuilder('u').addSelect(['u.resetTokenHash', 'u.resetExpiresAt']).where('u.resetTokenHash = :hash', { hash }).getOne();
+  }
+
+  async setPassword(userId: string, passwordHash: string) {
+    await this.repo.update(userId, { passwordHash, resetTokenHash: null, resetExpiresAt: null });
+  }
+
   findByEmail(email: string) {
     return this.repo.findOne({ where: { email: email.toLowerCase() } });
   }

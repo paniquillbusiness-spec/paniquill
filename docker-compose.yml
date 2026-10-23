@@ -20,6 +20,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - uploads:/data/uploads
     environment:
       PORT: 3000
       NODE_ENV: production
@@ -28,18 +30,50 @@ services:
       JWT_EXPIRES_IN: 7d
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080}
       TRIAL_DAYS: 7
+      UPLOADS_DIR: /data/uploads
+      SELLER_NAME: ${SELLER_NAME:-}
+      SELLER_ADDRESS: ${SELLER_ADDRESS:-}
+      SELLER_GSTIN: ${SELLER_GSTIN:-}
       ADMIN_EMAIL: ${ADMIN_EMAIL:?set ADMIN_EMAIL in .env}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD in .env}
-      # First run only: creates the tables. Move to migrations before real customers.
-      DB_SYNC: ${DB_SYNC:-true}
+      # Tables are created by migrations (safe for real customers). Set DB_SYNC=true only for a throwaway test database.
+      DB_SYNC: ${DB_SYNC:-false}
+      TRUST_PROXY: ${TRUST_PROXY:-2}
+      SSR_SECRET: ${SSR_SECRET:?set SSR_SECRET in .env (any long random string)}
+      SITE_URL: ${PUBLIC_URL:-http://localhost:8080}
+      # Optional: leave blank until you have the accounts (the site still works; features that need them stay off)
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:8080}
+      API_PUBLIC_URL: ${API_PUBLIC_URL:-http://localhost:8080}
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      MAIL_FROM_EMAIL: ${MAIL_FROM_EMAIL:-}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-Paniquill}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DATA_ENCRYPTION_KEY: ${DATA_ENCRYPTION_KEY:?set DATA_ENCRYPTION_KEY in .env (any long random string)}
 
   web:
     build: ./web
     restart: unless-stopped
     depends_on:
       - api
+    environment:
+      PORT: 4000
+      API_URL: http://api:3000
+      SSR_SECRET: ${SSR_SECRET:?set SSR_SECRET in .env (any long random string)}
+      # Your real domain(s), comma separated, for example paniquill.com,www.paniquill.com
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost}
+      SITE_URL: ${PUBLIC_URL:-http://localhost:8080}
+      TRUST_PROXY: ${TRUST_PROXY:-1}
+      # Optional cookie-free visitor counting: ANALYTICS_PROVIDER=plausible (or umami), ANALYTICS_ID=your domain (or Umami website id)
+      ANALYTICS_PROVIDER: ${ANALYTICS_PROVIDER:-}
+      ANALYTICS_SRC: ${ANALYTICS_SRC:-}
+      ANALYTICS_ID: ${ANALYTICS_ID:-}
     ports:
-      - "8080:80"
+      - "8080:4000"
 
 volumes:
   dbdata:
+  uploads:

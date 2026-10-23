@@ -1,68 +1,37 @@
-import { Component, inject, signal } from '@angular/core';
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { FormsModule } from '@angular/forms';
+import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { AuthService } from '../auth.service';
 import { CartService } from '../cart.service';
-import { Address, Order } from '../models';
-import { SITE, hasDiscount, rupees } from '../site';
+import { hasDiscount, productImage, rupees } from '../site';
 
 @Component({
   standalone: true,
-  imports: [FormsModule, RouterLink],
+  imports: [RouterLink],
   template: `
     <section class="section">
-      <div class="container">
+      <div class="container stack stack--lg">
         <h1>Your bag</h1>
-
-        @if (placed(); as o) {
-          <div class="notice">
-            <h3>Thank you, your order is saved</h3>
-            <p>Order reference: <strong>{{ o.id }}</strong><br>Total: {{ rupees(o.totalPaise) }}.<br>
-              Online payment is added in the next phase, so this order is waiting for payment. We will contact you to complete it.</p>
-            <a routerLink="/shop" class="btn">Keep shopping</a>
-          </div>
-        } @else if (cart.lines().length === 0) {
-          <p>Your bag is empty. <a routerLink="/shop">Go to the shop</a></p>
+        @if (cart.lines().length === 0) {
+          <div class="card center stack" style="justify-items:center"><h3>Your bag is empty</h3><p>Looks like you have not added anything yet.</p><a routerLink="/shop" class="btn">Go to the shop</a></div>
         } @else {
-          <div class="grid cols">
+          <div class="cols">
             <div class="stack">
               @for (l of cart.lines(); track l.productId) {
-                <article class="card line">
-                  <div>
-                    <h3>{{ l.name }}</h3>
-                    <p class="price">{{ rupees(l.unitPaise) }} <span class="was" [hidden]="!hasDiscount(l.mrpPaise, l.unitPaise)">{{ rupees(l.mrpPaise) }}</span></p>
-                  </div>
-                  <div class="row">
-                    <button class="btn btn--ghost btn--sm" type="button" (click)="cart.setQty(l.productId, l.qty - 1)" aria-label="Decrease">−</button>
-                    <strong>{{ l.qty }}</strong>
-                    <button class="btn btn--ghost btn--sm" type="button" (click)="cart.setQty(l.productId, l.qty + 1)" aria-label="Increase">+</button>
-                    <button class="btn btn--ghost btn--sm" type="button" (click)="cart.remove(l.productId)">Remove</button>
+                <article class="card card--white line">
+                  <img [src]="img(l)" [alt]="l.name" loading="lazy">
+                  <div class="stack">
+                    <h3><a [routerLink]="['/shop', l.slug]">{{ l.name }}</a></h3>
+                    <p class="price m0">{{ rupees(l.unitPaise) }} <span class="was" [hidden]="!hasDiscount(l.mrpPaise, l.unitPaise)">{{ rupees(l.mrpPaise) }}</span></p>
+                    <div class="row">
+                      <button class="btn btn--ghost btn--sm" type="button" (click)="cart.setQty(l.productId, l.qty - 1)" aria-label="Decrease quantity">−</button>
+                      <strong aria-live="polite">{{ l.qty }}</strong>
+                      <button class="btn btn--ghost btn--sm" type="button" (click)="cart.setQty(l.productId, l.qty + 1)" aria-label="Increase quantity">+</button>
+                      <button class="link-btn" type="button" (click)="cart.remove(l.productId)">Remove</button>
+                    </div>
                   </div>
                 </article>
               }
-
-              <h2>Delivery address</h2>
-              @if (!auth.loggedIn()) {
-                <p class="notice"><a routerLink="/login" [queryParams]="{ next: '/cart' }">Log in or create an account</a> to place your order.</p>
-              }
-              <form class="form-grid" (ngSubmit)="place()" #f="ngForm">
-                <label>Full name <input name="name" [(ngModel)]="address.name" required minlength="2"></label>
-                <label>Phone <input name="phone" [(ngModel)]="address.phone" required pattern="[0-9+\\s-]{10,15}"></label>
-                <label class="full">Address <input name="line1" [(ngModel)]="address.line1" required minlength="3"></label>
-                <label>City <input name="city" [(ngModel)]="address.city" required></label>
-                <label>State <input name="state" [(ngModel)]="address.state" required></label>
-                <label>Pincode <input name="pincode" [(ngModel)]="address.pincode" required pattern="[1-9][0-9]{5}"></label>
-                <div class="full">
-                  @if (error()) { <p class="error">{{ error() }}</p> }
-                  <button class="btn" type="submit" [disabled]="busy() || f.invalid || !auth.loggedIn()">
-                    {{ busy() ? 'Placing order...' : 'Place order' }}
-                  </button>
-                </div>
-              </form>
             </div>
-
-            <aside class="card card--white summary">
+            <aside class="card card--white summary stack">
               <h3>Price details</h3>
               @if (cart.mrpTotal() > cart.total()) {
                 <p class="sum"><span>Total MRP</span><span>{{ rupees(cart.mrpTotal()) }}</span></p>
@@ -70,7 +39,8 @@ import { SITE, hasDiscount, rupees } from '../site';
               }
               <p class="sum"><span>Shipping</span><span>Free</span></p>
               <p class="sum total"><span>Total</span><span>{{ rupees(cart.total()) }}</span></p>
-              <p class="muted small">By placing the order you agree to our <a routerLink="/privacy">Terms and Privacy Policy</a>.</p>
+              <a routerLink="/checkout" class="btn btn--block">Proceed to checkout</a>
+              <a routerLink="/shop" class="center small">Continue shopping</a>
             </aside>
           </div>
         }
@@ -78,42 +48,17 @@ import { SITE, hasDiscount, rupees } from '../site';
     </section>
   `,
   styles: [`
-    .cols { grid-template-columns: 1.6fr 1fr; align-items: start; }
-    .line { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-    .summary { position: sticky; top: 90px; }
-    .sum { display: flex; justify-content: space-between; margin: 0 0 8px; }
-    .total { font-weight: 500; font-size: 1.1rem; border-top: 1px solid var(--rose); padding-top: 10px; }
-    .small { font-size: .8rem; }
+    .cols { display: grid; grid-template-columns: 1.6fr 1fr; gap: 28px; align-items: start; }
+    .line { display: grid; grid-template-columns: 110px 1fr; gap: 16px; align-items: center; } .line img { width: 110px; aspect-ratio: 1; object-fit: cover; border-radius: 12px; background: var(--cream); }
+    .line h3 { font-size: 1.2rem; margin: 0; } .line a { text-decoration: none; } .m0 { margin: 0; }
+    .summary { position: sticky; top: 90px; } .sum { display: flex; justify-content: space-between; margin: 0; }
+    .total { font-weight: 500; font-size: 1.1rem; border-top: 1px solid var(--rose); padding-top: 10px; } .small { font-size: .9rem; }
     @media (max-width: 900px) { .cols { grid-template-columns: 1fr; } .summary { position: static; } }
+    @media (max-width: 480px) { .line { grid-template-columns: 80px 1fr; } .line img { width: 80px; } }
   `],
 })
 export class CartPage {
   readonly cart = inject(CartService);
-  readonly auth = inject(AuthService);
-  private readonly http = inject(HttpClient);
-  readonly rupees = rupees;
-  readonly hasDiscount = hasDiscount;
-
-  address: Address = { name: '', phone: '', line1: '', city: '', state: '', pincode: '' };
-  readonly busy = signal(false);
-  readonly error = signal('');
-  readonly placed = signal<Order | null>(null);
-
-  place() {
-    this.busy.set(true);
-    this.error.set('');
-    const items = this.cart.lines().map((l) => ({ productId: l.productId, qty: l.qty }));
-    this.http.post<Order>(`${SITE.apiBase}/orders`, { items, address: this.address }).subscribe({
-      next: (order) => {
-        this.cart.clear();
-        this.placed.set(order);
-        this.busy.set(false);
-      },
-      error: (e: HttpErrorResponse) => {
-        const msg = Array.isArray(e.error?.message) ? e.error.message.join(', ') : e.error?.message;
-        this.error.set(msg || 'Something went wrong. Please try again.');
-        this.busy.set(false);
-      },
-    });
-  }
+  readonly rupees = rupees; readonly hasDiscount = hasDiscount;
+  img(l: { slug: string }) { return productImage(l); }
 }

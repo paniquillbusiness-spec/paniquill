@@ -58,3 +58,46 @@ export function buildInvoice(o: Order, customer: { name: string; email: string }
     doc.end();
   });
 }
+
+/**
+ * Packing slip that goes inside the parcel. For gifts it is addressed to the recipient, shows the gift note,
+ * and (if the buyer asked) shows no prices at all.
+ */
+export function buildPackingSlip(o: Order): Promise<Buffer> {
+  return new Promise((resolve, reject) => {
+    const doc = new PDFDocument({ size: 'A4', margin: 50 });
+    const chunks: Buffer[] = [];
+    doc.on('data', (c) => chunks.push(c));
+    doc.on('end', () => resolve(Buffer.concat(chunks)));
+    doc.on('error', reject);
+    const navy = '#003366';
+    const showPrices = !o.gift?.hidePrices;
+    const to = o.gift?.recipient ?? o.address;
+    doc.fillColor(navy).font('Helvetica-Bold').fontSize(22).text(process.env.SELLER_NAME || 'Paniquill');
+    doc.moveDown(0.5).fontSize(16).text(o.gift ? 'A gift for you' : 'Packing slip');
+    doc.font('Helvetica').fontSize(10).fillColor('#222').text(`Order number: ${o.id.slice(0, 8).toUpperCase()}`);
+    doc.moveDown();
+    doc.font('Helvetica-Bold').text('Deliver to');
+    doc.font('Helvetica').text(to.name).text(to.line1).text(`${to.city}, ${to.state} ${to.pincode}`).text(to.country && to.country !== 'IN' ? to.country : 'India').text(`Phone: ${to.phone}`);
+    doc.moveDown();
+    if (o.gift?.message) {
+      doc.font('Helvetica-Bold').text('Gift message');
+      doc.font('Helvetica-Oblique').fontSize(12).text(`"${o.gift.message}"`, { width: 495 });
+      doc.fontSize(10).moveDown();
+    }
+    const y0 = doc.y;
+    doc.font('Helvetica-Bold').text('Item', 50, y0).text('Qty', 380, y0, { width: 40, align: 'right' });
+    if (showPrices) doc.text('Amount', 460, y0, { width: 85, align: 'right' });
+    doc.moveTo(50, y0 + 15).lineTo(545, y0 + 15).strokeColor('#ccc').stroke();
+    doc.font('Helvetica');
+    let y = y0 + 22;
+    for (const i of o.items) {
+      doc.text(i.name, 50, y, { width: 320 }).text(String(i.qty), 380, y, { width: 40, align: 'right' });
+      if (showPrices) doc.text(inr(i.unitPaise * i.qty), 460, y, { width: 85, align: 'right' });
+      y = Math.max(doc.y, y + 16) + 4;
+    }
+    if (showPrices) doc.font('Helvetica-Bold').text(`Total: ${inr(o.totalPaise)}`, 380, y + 10, { width: 165, align: 'right' });
+    doc.font('Helvetica').fontSize(9).fillColor('#666').text('With care, from Paniquill.', 50, y + 40);
+    doc.end();
+  });
+}

@@ -17,7 +17,10 @@ export interface Address {
   city: string;
   state: string;
   pincode: string;
+  country?: string;
 }
+
+export interface GiftOptions { message: string; recipient: Address | null; hidePrices: boolean }
 
 @Entity('orders')
 export class Order {
@@ -30,8 +33,12 @@ export class Order {
   @Column({ type: 'jsonb' })
   items: OrderItem[];
 
+  /** The buyer's address (billing). For gifts, the box goes to gift.recipient instead. */
   @Column({ type: 'jsonb' })
   address: Address;
+
+  @Column({ type: 'jsonb', nullable: true })
+  gift: GiftOptions | null;
 
   @Column({ type: 'int' })
   totalPaise: number;

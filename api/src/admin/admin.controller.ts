@@ -1,10 +1,12 @@
-import { Body, Controller, Get, Param, Patch, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, NotFoundException, Param, ParseUUIDPipe, Patch, Post, Res, UseGuards } from '@nestjs/common';
+import type { Response } from 'express';
+import { buildPackingSlip } from '../orders/invoice';
 import { InjectRepository } from '@nestjs/typeorm';
 import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, Min } from 'class-validator';
 import { Repository } from 'typeorm';
 import { JwtAuthGuard, Roles, RolesGuard, RequirePerm } from '../auth/guards';
 import { ContactMessage } from '../contact/contact-message.entity';
-import { OrderStatus } from '../orders/order.entity';
+import { Order, OrderStatus } from '../orders/order.entity';
 import { OrdersService } from '../orders/orders.service';
 import { UpdateProductDto, UpsertProductDto } from '../products/products.dto';
 import { ProductsService } from '../products/products.service';
@@ -31,6 +33,7 @@ export class AdminController {
     private readonly orders: OrdersService,
     private readonly products: ProductsService,
     @InjectRepository(ContactMessage) private readonly messages: Repository<ContactMessage>,
+    @InjectRepository(Order) private readonly orderRepo: Repository<Order>,
   ) {}
 
   @RequirePerm('any') @Get('stats')
@@ -53,6 +56,16 @@ export class AdminController {
   @RequirePerm('orders') @Patch('orders/:id/status')
   setStatus(@Param('id') id: string, @Body() dto: SetStatusDto) {
     return this.orders.setStatus(id, dto.status, { carrier: dto.carrier, trackingId: dto.trackingId });
+  }
+
+  /** Packing slip for the parcel (no prices if the gift buyer asked to hide them). */
+  @RequirePerm('orders') @Get('orders/:id/packing-slip')
+  async slip(@Param('id', ParseUUIDPipe) id: string, @Res() res: Response) {
+    const o = await this.orderRepo.findOne({ where: { id } });
+    if (!o) throw new NotFoundException('Order not found');
+    const pdf = await buildPackingSlip(o);
+    res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="packing-slip-${o.id.slice(0, 8)}.pdf"`, 'Cache-Control': 'private, no-store' });
+    res.send(pdf);
   }
 
   @RequirePerm('orders') @Post('orders/:id/refund')

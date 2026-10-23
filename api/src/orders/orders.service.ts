@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { postcodeOk } from '../common/countries';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { ProductsService } from '../products/products.service';
@@ -98,13 +99,29 @@ export class OrdersService {
       return { productId: p.id, name: p.name, qty: line.qty, unitPaise: p.pricePaise };
     });
 
+    // Shipping countries the owner has switched on; India pincodes must be 6 digits.
+    const allowed = await this.settings.shipCountries();
+    const checkAddr = (a: { country?: string; pincode: string }, who: string) => {
+      a.country = a.country || 'IN';
+      if (!allowed.includes(a.country)) throw new BadRequestException(`We do not ship to that country yet${who}`);
+      if (!postcodeOk(a.country, a.pincode)) throw new BadRequestException(a.country === 'IN' ? `Enter a valid 6-digit pincode${who}` : `Enter a valid postcode${who}`);
+    };
+    checkAddr(dto.address, '');
+    let gift: { message: string; recipient: typeof dto.address | null; hidePrices: boolean } | null = null;
+    if (dto.gift) {
+      const boxy = found.some((p) => /box|bundle/.test(p.slug));
+      if (!boxy) throw new BadRequestException('Gift options are available with Care in a Box');
+      if (dto.gift.recipient) checkAddr(dto.gift.recipient, ' for the gift recipient');
+      gift = { message: (dto.gift.message ?? '').replace(/<[^>]*>/g, '').trim(), recipient: dto.gift.recipient ?? null, hidePrices: !!dto.gift.hidePrices };
+    }
+
     // Discount (only if the admin created a code) and GST (only if the admin switched it on): always worked out here on the server.
     const subtotal = total;
     let discount = 0; let couponCode: string | null = null;
     if (dto.couponCode) { const r = await this.settings.priceCoupon(dto.couponCode, subtotal); discount = r.discountPaise; couponCode = r.coupon.code; }
     const tax = await this.settings.tax();
     const gst = tax.gstEnabled ? Math.round(((subtotal - discount) * tax.gstPercent) / 100) : 0;
-    return this.repo.save(this.repo.create({ user, items, address: dto.address, subtotalPaise: subtotal, discountPaise: discount, gstPaise: gst, couponCode, totalPaise: subtotal - discount + gst, status: 'pending', paymentRef: null }));
+    return this.repo.save(this.repo.create({ user, items, address: dto.address, gift, subtotalPaise: subtotal, discountPaise: discount, gstPaise: gst, couponCode, totalPaise: subtotal - discount + gst, status: 'pending', paymentRef: null }));
   }
 
   mine(user: User) {

@@ -1,8 +1,9 @@
 import { BadRequestException, Body, Controller, Delete, Get, Injectable, Module, Param, Patch, Post, Put, UseGuards } from '@nestjs/common';
+import { COUNTRIES, COUNTRY_CODES } from '../common/countries';
 import { InjectRepository, TypeOrmModule } from '@nestjs/typeorm';
 import { Column, CreateDateColumn, Entity, PrimaryColumn, PrimaryGeneratedColumn, Repository } from 'typeorm';
 import { Throttle } from '@nestjs/throttler';
-import { IsBoolean, IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsBoolean, IsIn, IsInt, IsOptional, IsString, Length, Max, Min } from 'class-validator';
 import { JwtAuthGuard, Roles, RolesGuard, RequirePerm } from '../auth/guards';
 
 @Entity('settings')
@@ -29,6 +30,7 @@ export class SettingsDto {
   @IsBoolean() gstEnabled: boolean;
   @IsInt() @Min(0) @Max(40) gstPercent: number;
 }
+export class ShipCountriesDto { @IsArray() @ArrayMaxSize(50) @IsIn(COUNTRY_CODES, { each: true }) codes: string[] }
 export class QuoteDto {
   @IsOptional() @IsString() @Length(0, 30) code?: string;
   @IsInt() @Min(0) @Max(100_000_000) subtotalPaise: number;
@@ -51,6 +53,17 @@ export class SettingsService {
     const rows = await this.repo.find();
     const m = new Map(rows.map((r) => [r.key, r.value]));
     return { gstEnabled: m.get('gstEnabled') === 'true', gstPercent: Number(m.get('gstPercent') ?? 0) };
+  }
+  /** Countries we ship to (Admin > Settings). India only unless the owner switches more on. */
+  async shipCountries(): Promise<string[]> {
+    const row = await this.repo.findOne({ where: { key: 'shipCountries' } });
+    const list = (row?.value ?? 'IN').split(',').map((c) => c.trim()).filter((c) => COUNTRY_CODES.includes(c));
+    return list.length ? list : ['IN'];
+  }
+  async setShipCountries(codes: string[]) {
+    const list = [...new Set(codes.filter((c) => COUNTRY_CODES.includes(c)))];
+    await this.repo.save({ key: 'shipCountries', value: (list.length ? list : ['IN']).join(',') });
+    return this.shipCountries();
   }
   async setTax(d: SettingsDto) {
     await this.repo.save([{ key: 'gstEnabled', value: String(d.gstEnabled) }, { key: 'gstPercent', value: String(d.gstPercent) }]);
@@ -80,7 +93,7 @@ export class SettingsService {
 @Controller('settings')
 export class PublicSettingsController {
   constructor(private readonly svc: SettingsService) {}
-  @Get('public') pub() { return this.svc.tax(); }
+  @Get('public') async pub() { const allowed = await this.svc.shipCountries(); return { ...(await this.svc.tax()), shipCountries: COUNTRIES.filter((c) => allowed.includes(c.code)) }; }
   @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @Post('quote') quote(@Body() d: QuoteDto) { return this.svc.quote(d.code?.trim() || undefined, d.subtotalPaise); }
 }
@@ -93,6 +106,8 @@ export class SettingsAdminController {
   constructor(private readonly svc: SettingsService) {}
   @Get('settings') get() { return this.svc.tax(); }
   @Put('settings') put(@Body() d: SettingsDto) { return this.svc.setTax(d); }
+  @Get('ship-countries') async ships() { return { all: COUNTRIES, on: await this.svc.shipCountries() }; }
+  @Put('ship-countries') setShips(@Body() d: ShipCountriesDto) { return this.svc.setShipCountries(d.codes); }
   @Get('coupons') list() { return this.svc.coupons.find({ order: { createdAt: 'DESC' } }); }
   @Post('coupons') create(@Body() d: CouponDto) {
     if (!d.percentOff && !d.amountOffPaise) throw new BadRequestException('Set a percentage or an amount off');

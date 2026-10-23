@@ -1,5 +1,6 @@
 import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Injectable, Module, Patch, Post, UseGuards } from '@nestjs/common';
 import { Review } from '../reviews/reviews';
+import { JobApplication } from '../careers/careers';
 import { Throttle } from '@nestjs/throttler';
 import { InjectDataSource } from '@nestjs/typeorm';
 import * as bcrypt from 'bcryptjs';
@@ -89,6 +90,7 @@ export class AccountService {
       await m.query(`UPDATE orders SET address = jsonb_build_object('name','[deleted]','phone','[deleted]','line1','[deleted]','city', address->>'city','state', address->>'state','pincode', address->>'pincode') WHERE "userId" = $1`, [user.id]);
       await m.getRepository(NewsletterSubscriber).delete({ email: user.email.toLowerCase() });
       await m.getRepository(ContactMessage).delete({ email: user.email.toLowerCase() });
+      await m.getRepository(JobApplication).delete({ email: user.email.toLowerCase() });
       await m.getRepository(User).delete(user.id);
     });
     await this.mail.send({ to: user.email, subject: 'Your Paniquill account was deleted', html: `<p>Hi ${user.name},</p><p>As you asked, your Paniquill account and your private data (journal, moods, chats and memory) have been deleted. Thank you for being here.</p>` }).catch(() => false);

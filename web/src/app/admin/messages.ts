@@ -22,12 +22,37 @@ import { AdminApi } from './admin-api';
         </tbody>
       </table>
     </div>
+
+    <div class="adm-head apps-h"><h2>Job applications</h2></div>
+    <div class="table-wrap">
+      <table class="adm-table">
+        <thead><tr><th>Date</th><th>Role</th><th>From</th><th>Note</th><th>Done?</th><th><span class="sr-only">Delete</span></th></tr></thead>
+        <tbody>
+        @for (a of apps(); track a.id) {
+          <tr>
+            <td>{{ a.createdAt | date: 'medium' }}</td><td>{{ a.roleTitle }}</td>
+            <td>{{ a.name }}<br><a [href]="'mailto:' + a.email">{{ a.email }}</a>@if (a.link) { <br><a [href]="a.link" target="_blank" rel="noopener noreferrer">Resume / portfolio</a> }</td>
+            <td style="white-space:pre-wrap;min-width:240px">{{ a.note }}</td>
+            <td><button type="button" class="btn btn--sm" [class.btn--ghost]="!a.handled" (click)="toggleApp(a)">{{ a.handled ? 'Handled' : 'Mark handled' }}</button></td>
+            <td>@if (confirmId() === a.id) { <button type="button" class="btn btn--sm btn--danger" (click)="delApp(a)">Yes, delete</button> } @else { <button type="button" class="btn btn--sm btn--ghost" (click)="confirmId.set(a.id)">Delete</button> }</td>
+          </tr>
+        } @empty { <tr><td colspan="6" class="muted">No applications yet.</td></tr> }
+        </tbody>
+      </table>
+    </div>
   `,
+  styles: [`.apps-h { margin-top: 36px; }`],
 })
 export class MessagesAdmin {
   private readonly api = inject(AdminApi);
   readonly items = signal<any[]>([]);
-  constructor() { this.api.get<any[]>('messages').subscribe({ next: (r) => this.items.set(r), error: (e) => this.api.fail(e) }); }
+  readonly apps = signal<any[]>([]); readonly confirmId = signal('');
+  constructor() {
+    this.api.get<any[]>('messages').subscribe({ next: (r) => this.items.set(r), error: (e) => this.api.fail(e) });
+    this.api.get<any[]>('careers/applications').subscribe({ next: (r) => this.apps.set(r), error: () => this.apps.set([]) });
+  }
+  toggleApp(a: any) { this.api.patch(`careers/applications/${a.id}`, { handled: !a.handled }).subscribe({ next: () => this.apps.update((l) => l.map((x) => (x.id === a.id ? { ...x, handled: !a.handled } : x))), error: (e) => this.api.fail(e) }); }
+  delApp(a: any) { this.api.del(`careers/applications/${a.id}`).subscribe({ next: () => { this.confirmId.set(''); this.apps.update((l) => l.filter((x) => x.id !== a.id)); this.api.ok('Application deleted.'); }, error: (e) => this.api.fail(e) }); }
   toggle(m: any) {
     this.api.patch<any>(`messages/${m.id}`, { handled: !m.handled }).subscribe({
       next: (r) => this.items.update((l) => l.map((x) => (x.id === m.id ? r : x))), error: (e) => this.api.fail(e),

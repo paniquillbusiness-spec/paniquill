@@ -2,7 +2,7 @@
 
 Angular front end + NestJS API + PostgreSQL, all in one project, packaged with Docker so it can run on almost any host.
 
-> **Status (Milestone 2 done: public and account pages rebuilt from Figma; see docs/nav-audit.md).** Earlier status, Milestone 1: both the website and the API build with no errors and run together against a real PostgreSQL database. Tested: signup, login, 7-day trial, hub access, admin-only pages, server-side order pricing, validation. Not yet tested: Docker (no Docker in the build workspace; run `docker compose up --build` on your laptop). The look is still the first draft; Milestone 2 rebuilds it to match Figma.
+> **Status (23 Oct 2026): every public, account and Journal Hub page now matches the Figma "Website Design_Final Version" (desktop) and "Redesign v2" (phone). What changed and what was left out on purpose: docs/figma-diff.md.** Earlier: Milestone 2 done (see docs/nav-audit.md). Earlier status, Milestone 1: both the website and the API build with no errors and run together against a real PostgreSQL database. Tested: signup, login, 7-day trial, hub access, admin-only pages, server-side order pricing, validation. Not yet tested: Docker (no Docker in the build workspace; run `docker compose up --build` on your laptop). The look is still the first draft; Milestone 2 rebuilds it to match Figma.
 
 > Fonts are bundled with the site (no Google Fonts), so it also works offline.
 

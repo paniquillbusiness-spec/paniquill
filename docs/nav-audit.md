@@ -63,3 +63,21 @@ Not testable here: installing the app on a phone, live payments, real email.
 |---|---|---|
 | /admin/orders: Refund order… > Yes, refund now / Keep order | tested at 6 widths + API | refund once only; stock restored; non-admin gets 403 |
 | /admin/newsletter: counts, list, Download CSV | tested at 6 widths + API | confirmed addresses only |
+
+## Figma pass (23 Oct 2026)
+Tested with Playwright at 360, 390, 768, 1024, 1440 and 1920 px: 35 routes (public, account, Hub, admin), no horizontal scrolling at any width.
+Link check: every link on 35 pages opened (38 unique internal links): none broken, no "#" links, no page errors.
+| Route / button | Status | Notes |
+|---|---|---|
+| /faq (new page, 6 questions open/close) | tested | footer and chat-bubble FAQ links now go here |
+| /shop: Buy Now on each half, SHOP BUNDLE, Add to Cart | tested | |
+| /shop/:slug: thumbnails, quantity − / +, Share (copies link), pincode Check, Read More, peek arrows | tested | |
+| /blog: category pills, search, featured post, cards (whole card clickable), Load More, newsletter Subscribe | tested with temporary test posts (deleted afterwards) | |
+| /blog/:slug: Blogs breadcrumb, See the journal, Find a therapist | tested | |
+| /login, /signup: Log in / Sign up tabs, two tick boxes, Forgot password | tested | Google button appears only once Google keys are set |
+| /account/*: pill tabs incl. My progress, Log out | tested | |
+| /hub: See plans, Write now, 6 tool tiles, reminder Save | tested | |
+| /hub/progress (new): Retake test, Write today, Open Mood Mirror, Delete a result (with confirm) | tested | only the signed-in person's own results |
+| Hub tool pages: "Where to go from here" and "More free tools" | tested | |
+| Phone Hub tab bar (Hub, Meter, Prompts, Mood, Progress) | tested at 390 | chat button sits above it |
+| Laptop scaling 1024–1439 px | tested at 1024 and 1280 | no sideways scroll |

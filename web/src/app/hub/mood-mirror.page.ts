@@ -92,7 +92,7 @@ const MOOD_COLOURS: Record<string, string> = {
     .sugg { background: #fff; border-radius: 16px; padding: 18px 22px; display: grid; gap: 8px; justify-items: start; }
     .sugg h3 { font: 700 1.25rem var(--font-head); margin: 0; }
     .eyebrow-s { margin: 0; font-weight: 500; font-size: .7rem; text-transform: uppercase; color: var(--navy); }
-    @media (max-width: 860px) { .moods { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    @media (max-width: 860px) { .moods { grid-template-columns: repeat(4, minmax(0, 1fr)); } .mood { font-size: .7rem; } .mood span:last-child { max-width: 100%; overflow-wrap: anywhere; text-align: center; } }
   `],
 })
 export class MoodMirrorPage {

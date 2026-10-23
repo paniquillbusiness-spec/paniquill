@@ -10,7 +10,7 @@ import { rupees } from '../site';
       <div class="grid grid--4">
         <div class="card card--white"><p class="muted">Members</p><h2>{{ s.users }}</h2></div>
         <div class="card card--white"><p class="muted">Orders</p><h2>{{ s.orders }}</h2></div>
-        <div class="card card--white"><p class="muted">Revenue (paid and shipped)</p><h2>{{ rupees(s.revenuePaise) }}</h2></div>
+        <div class="card card--white"><p class="muted">Revenue (paid orders)</p><h2>{{ rupees(s.revenuePaise) }}</h2></div>
         <div class="card card--white"><p class="muted">Messages</p><h2>{{ s.messages }}</h2></div>
       </div>
     } @else { <p class="muted">Loading…</p> }

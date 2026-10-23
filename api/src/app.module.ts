@@ -22,6 +22,7 @@ import { SettingsModule } from './settings/settings';
 import { UploadsModule } from './uploads/uploads';
 import { CryptoModule } from './common/crypto.service';
 import { StaffModule } from './admin/staff';
+import { ReviewsModule } from './reviews/reviews';
 
 @Module({
   imports: [
@@ -50,6 +51,7 @@ import { StaffModule } from './admin/staff';
     }),
     CryptoModule,
     StaffModule,
+    ReviewsModule,
     UsersModule,
     PlansModule,
     SettingsModule,

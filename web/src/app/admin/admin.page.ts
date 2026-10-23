@@ -31,7 +31,7 @@ export class AdminPage {
   readonly auth = inject(AuthService);
   private readonly all = [
     { path: '', label: 'Dashboard', area: 'any' }, { path: 'orders', label: 'Orders', area: 'orders' }, { path: 'products', label: 'Products', area: 'content' },
-    { path: 'users', label: 'Users & plans', area: 'full' }, { path: 'blog', label: 'Blog', area: 'content' }, { path: 'therapists', label: 'Therapists', area: 'content' },
+    { path: 'users', label: 'Users & plans', area: 'full' }, { path: 'blog', label: 'Blog', area: 'content' }, { path: 'reviews', label: 'Reviews', area: 'content' }, { path: 'therapists', label: 'Therapists', area: 'content' },
     { path: 'bookings', label: 'Bookings', area: 'support' }, { path: 'messages', label: 'Messages', area: 'support' }, { path: 'newsletter', label: 'Newsletter', area: 'support' },
     { path: 'settings', label: 'Settings', area: 'full' }, { path: 'staff', label: 'Staff', area: 'owner' }, { path: 'activity', label: 'Activity log', area: 'owner' },
   ] as const;

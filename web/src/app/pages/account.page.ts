@@ -38,7 +38,7 @@ import { SITE, rupees } from '../site';
                     @for (i of o.items; track i.productId) { <p class="m0">{{ i.qty }} × {{ i.name }}</p> }
                     @if (o.trackingId) { <p class="small m0">Courier: {{ o.carrier || 'see tracking' }} · Tracking number: <strong>{{ o.trackingId }}</strong></p> }
                     <p class="price m0">{{ rupees(o.totalPaise) }}</p>
-                    @if (o.status === 'paid' || o.status === 'shipped') {
+                    @if (o.status === 'paid' || o.status === 'shipped' || o.status === 'delivered') {
                       <button type="button" class="btn btn--sm btn--ghost" style="justify-self:start" [disabled]="inv.busy() === o.id" (click)="inv.download(o.id)">{{ inv.busy() === o.id ? 'Preparing…' : 'Download invoice' }}</button>
                     }
                   </article>

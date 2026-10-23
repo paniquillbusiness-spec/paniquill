@@ -32,7 +32,7 @@ export class OrdersController {
   @Get(':id/invoice')
   async invoice(@CurrentUser() user: User, @Param('id') id: string, @Res() res: Response) {
     const o = await this.orders.getMine(user, id);
-    if (o.status !== 'paid' && o.status !== 'shipped') throw new BadRequestException('An invoice is available once the order is paid');
+    if (!['paid', 'shipped', 'delivered'].includes(o.status)) throw new BadRequestException('An invoice is available once the order is paid');
     const pdf = await buildInvoice(o as any, { name: user.name, email: user.email });
     res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': `attachment; filename="paniquill-invoice-${o.id.slice(0, 8)}.pdf"`, 'Cache-Control': 'private, no-store' });
     res.send(pdf);

@@ -42,6 +42,16 @@ import { SITE, hasDiscount, productImage, rupees } from '../site';
       <li><img src="/images/shop/f-delivery.svg" alt="" width="42" height="42">Pan India Delivery</li>
     </ul>
 
+    <!-- Real, approved customer reviews only (hidden until there are some) -->
+    @if (quotes().length) {
+      <section class="section quotes">
+        <div class="container">
+          <h2 class="center">What Our Customers Say</h2>
+          <ul>@for (q of quotes(); track q.id) { <li><span class="stars" [attr.aria-label]="q.rating + ' out of 5 stars'">{{ '★'.repeat(q.rating) }}{{ '☆'.repeat(5 - q.rating) }}</span><p>“{{ q.text }}”</p><strong>{{ q.name }}</strong></li> }</ul>
+        </div>
+      </section>
+    }
+
     <!-- 03 Bundle -->
     @if (bundle(); as b) {
       <section class="section bundle-sec">
@@ -108,6 +118,11 @@ import { SITE, hasDiscount, productImage, rupees } from '../site';
     .promise { list-style: none; margin: 0; padding: 22px var(--gutter); background: #f8ede5; border: 2px solid #d19f96; display: flex; justify-content: space-around; gap: 24px; flex-wrap: wrap; }
     .promise li { display: flex; align-items: center; gap: 14px; font-weight: 500; font-size: 1.125rem; color: #000; }
 
+    .quotes h2 { margin: 0 0 32px; font-size: clamp(2rem, 2.9vw, 2.625rem); }
+    .quotes ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: clamp(20px, 3.9vw, 56px); }
+    .quotes li { background: #f8ede5; border-radius: 12px; padding: 28px; display: grid; gap: 12px; align-content: start; min-height: 220px; }
+    .quotes p { margin: 0; font-weight: 500; font-size: 1.05rem; color: #000; }
+    .stars { color: #e4954a; letter-spacing: 2px; font-size: 1.2rem; }
     .bundle-sec { padding-block: clamp(56px, 7vw, 100px); }
     .bundle { display: grid; grid-template-columns: 1fr 1fr; background: #f3eee7; border-radius: 12px; overflow: hidden; min-height: 427px; max-width: 1290px; margin-inline: auto; }
     .b-img { background: rgba(217,217,217,.2) url('/images/shop/hero-combo.webp') 37.5% 49.6% / 112% auto no-repeat; margin: 13px 14px; }
@@ -140,6 +155,7 @@ export class ShopPage {
   readonly products = signal<Product[]>([]);
   readonly error = signal(false);
   readonly added = signal<string | null>(null);
+  readonly quotes = signal<{ id: string; rating: number; text: string; name: string }[]>([]);
   readonly rupees = rupees;
   readonly hasDiscount = hasDiscount;
   img = productImage;
@@ -157,6 +173,7 @@ export class ShopPage {
     inject(HttpClient)
       .get<Product[]>(`${SITE.apiBase}/products`)
       .subscribe({ next: (p) => this.products.set(p), error: () => this.error.set(true) });
+    inject(HttpClient).get<any[]>(`${SITE.apiBase}/reviews/latest`).subscribe({ next: (r) => this.quotes.set(r.slice(0, 3)), error: () => this.quotes.set([]) });
   }
 
   discount(p: Product) {

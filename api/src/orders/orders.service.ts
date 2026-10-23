@@ -123,7 +123,7 @@ export class OrdersService {
     const row = await this.repo
       .createQueryBuilder('o')
       .select('COALESCE(SUM(o.totalPaise), 0)', 'sum')
-      .where("o.status IN ('paid', 'shipped')")
+      .where("o.status IN ('paid', 'shipped', 'delivered')")
       .getRawOne<{ sum: string }>();
     return Number(row?.sum ?? 0);
   }
@@ -132,6 +132,7 @@ export class OrdersService {
     const order = await this.repo.findOne({ where: { id }, relations: ['user'] });
     if (!order) throw new NotFoundException('Order not found');
     const becameShipped = status === 'shipped' && order.status !== 'shipped';
+    if (status === 'delivered' && order.status !== 'delivered') order.deliveredAt = new Date();
     order.status = status;
     if (ship?.carrier !== undefined) order.carrier = ship.carrier || null;
     if (ship?.trackingId !== undefined) order.trackingId = ship.trackingId || null;
@@ -147,7 +148,7 @@ export class OrdersService {
   async refund(id: string) {
     const order = await this.repo.findOne({ where: { id }, relations: ['user'] });
     if (!order) throw new NotFoundException('Order not found');
-    if (!['paid', 'shipped'].includes(order.status) || !order.paymentRef) throw new BadRequestException('Only paid orders can be refunded');
+    if (!['paid', 'shipped', 'delivered'].includes(order.status) || !order.paymentRef) throw new BadRequestException('Only paid orders can be refunded');
     if (order.refundedAt) throw new BadRequestException('This order was already refunded');
     // Claim the refund first so a double click cannot send the money twice.
     const claim = await this.repo.createQueryBuilder().update(Order).set({ refundedAt: new Date() }).where('id = :id AND "refundedAt" IS NULL', { id }).execute();

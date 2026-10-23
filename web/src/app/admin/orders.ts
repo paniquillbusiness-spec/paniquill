@@ -31,7 +31,7 @@ import { rupees } from '../site';
               <button type="button" class="btn btn--sm" [disabled]="busy() === o.id" (click)="save(o, st.value, car.value, trk.value)">{{ busy() === o.id ? 'Saving…' : 'Save' }}</button>
               @if (o.refundedAt) {
                 <p class="muted">Refunded {{ rupees(o.refundedPaise) }} on {{ o.refundedAt | date: 'mediumDate' }}.</p>
-              } @else if ((o.status === 'paid' || o.status === 'shipped') && o.paymentRef) {
+              } @else if (['paid', 'shipped', 'delivered'].includes(o.status) && o.paymentRef) {
                 @if (confirming() === o.id) {
                   <p class="muted">Refund {{ rupees(o.totalPaise) }} to the customer and cancel this order? This cannot be undone.</p>
                   <button type="button" class="btn btn--sm" [disabled]="busy() === o.id" (click)="refund(o)">Yes, refund now</button>
@@ -46,7 +46,7 @@ import { rupees } from '../site';
         </tbody>
       </table>
     </div>
-    <p class="muted">Saving an order as "shipped" emails the customer the courier and tracking details.</p>
+    <p class="muted">Saving an order as "shipped" emails the customer the courier and tracking details. Mark it "delivered" when it arrives: that starts the 7-day returns window and lets the customer write a review.</p>
   `,
 })
 export class OrdersAdmin {
@@ -55,7 +55,7 @@ export class OrdersAdmin {
   readonly busy = signal('');
   readonly confirming = signal('');
   readonly rupees = rupees;
-  readonly statuses = ['pending', 'paid', 'shipped', 'cancelled'];
+  readonly statuses = ['pending', 'paid', 'shipped', 'delivered', 'cancelled'];
   constructor() { this.api.get<any[]>('orders').subscribe({ next: (r) => this.orders.set(r), error: (e) => this.api.fail(e) }); }
   save(o: any, status: string, carrier: string, trackingId: string) {
     this.busy.set(o.id);

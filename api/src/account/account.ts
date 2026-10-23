@@ -1,4 +1,5 @@
 import { BadRequestException, Body, Controller, Delete, ForbiddenException, Get, Injectable, Module, Patch, Post, UseGuards } from '@nestjs/common';
+import { Review } from '../reviews/reviews';
 import { Throttle } from '@nestjs/throttler';
 import { InjectDataSource } from '@nestjs/typeorm';
 import * as bcrypt from 'bcryptjs';
@@ -47,7 +48,7 @@ export class AccountService {
   async exportData(user: User) {
     const own = { where: { user: { id: user.id } } } as const;
     const dec = <T>(enc: string) => { try { return this.crypto.decrypt<T>(enc); } catch { return null; } };
-    const [meter, prompts, moods, reminders, messages, memories, orders, plans, bookings] = await Promise.all([
+    const [meter, prompts, moods, reminders, messages, memories, orders, plans, bookings, reviews] = await Promise.all([
       this.db.getRepository(MeterResult).find({ ...own, order: { createdAt: 'ASC' } }),
       this.db.getRepository(PromptEntry).find({ ...own, order: { createdAt: 'ASC' } }),
       this.db.getRepository(MoodEntry).find({ ...own, order: { createdAt: 'ASC' } }),
@@ -57,6 +58,7 @@ export class AccountService {
       this.db.getRepository(Order).find(own),
       this.db.getRepository(PlanOrder).find(own),
       this.db.getRepository(Booking).find(own),
+      this.db.getRepository(Review).find(own),
     ]);
     return {
       exportedAt: new Date().toISOString(),
@@ -69,6 +71,7 @@ export class AccountService {
       companionMemory: memories.map((r) => ({ date: r.createdAt, ...dec<object>(r.enc) })),
       orders: orders.map((o) => ({ id: o.id, date: o.createdAt, status: o.status, items: o.items, totalPaise: o.totalPaise, address: o.address, couponCode: o.couponCode, carrier: o.carrier, trackingId: o.trackingId })),
       planPurchases: plans.map((p) => ({ date: p.createdAt, plan: p.planName, days: p.periodDays, amountPaise: p.amountPaise, status: p.status })),
+      productReviews: reviews.map((r) => ({ date: r.createdAt, productId: r.productId, rating: r.rating, text: r.text, shownAs: r.displayName, status: r.status })),
       therapyBookings: bookings.map((b) => ({ id: b.id, type: b.type, status: b.status, startsAt: b.startsAt, endsAt: b.endsAt, amountPaise: b.amountPaise, refundedPaise: b.refundedPaise })),
     };
   }

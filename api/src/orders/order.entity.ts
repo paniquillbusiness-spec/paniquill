@@ -1,7 +1,7 @@
 import { Column, CreateDateColumn, Entity, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
 import { User } from '../users/user.entity';
 
-export type OrderStatus = 'pending' | 'paid' | 'shipped' | 'cancelled';
+export type OrderStatus = 'pending' | 'paid' | 'shipped' | 'delivered' | 'cancelled';
 
 export interface OrderItem {
   productId: string;
@@ -56,6 +56,10 @@ export class Order {
 
   @Column({ type: 'timestamptz', nullable: true })
   paidAt: Date | null;
+
+  /** Set when the admin marks the order delivered (starts the 7-day returns window and allows reviews). */
+  @Column({ type: 'timestamptz', nullable: true })
+  deliveredAt: Date | null;
 
   /** Money returned to the customer (a full refund cancels the order and puts the items back in stock). */
   @Column({ type: 'int', default: 0 }) refundedPaise: number;

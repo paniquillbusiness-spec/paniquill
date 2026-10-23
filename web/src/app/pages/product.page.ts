@@ -4,6 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { CartService } from '../cart.service';
+import { AuthService } from '../auth.service';
 import { Product } from '../models';
 import { SITE, hasDiscount, productImage, rupees } from '../site';
 
@@ -50,6 +51,7 @@ const DEFAULT_GALLERY: Record<string, { src: string; alt: string }[]> = {
             <div class="info">
               <h1>{{ p.name }}</h1>
               <p class="tagline">{{ p.tagline }}</p>
+              @if (reviews().count) { <a href="#reviews" class="stars-row" (click)="toReviews($event)"><span class="stars" [attr.aria-label]="reviews().average + ' out of 5 stars'">{{ starText(reviews().average) }}</span> {{ reviews().average }} ({{ reviews().count }} review{{ reviews().count === 1 ? '' : 's' }})</a> }
               <p class="price">{{ rupees(p.pricePaise) }}
                 @if (hasDiscount(p.mrpPaise, p.pricePaise)) { <s class="was">{{ rupees(p.mrpPaise) }}</s><span class="pill">{{ discount(p) }}% Off</span> }
               </p>
@@ -135,6 +137,37 @@ const DEFAULT_GALLERY: Record<string, { src: string; alt: string }[]> = {
       </section>
     }
 
+    @if (product(); as p) {
+      <section class="section rev" id="reviews">
+        <div class="container">
+          <h2>What Our Customers Say</h2>
+          @if (reviews().count) {
+            <ul class="rev-list">
+              @for (r of reviews().items; track r.id) {
+                <li><span class="stars" [attr.aria-label]="r.rating + ' out of 5 stars'">{{ starText(r.rating) }}</span><p>“{{ r.text }}”</p><strong>{{ r.name }}</strong></li>
+              }
+            </ul>
+          } @else { <p class="muted">No reviews yet. Reviews come only from customers whose order has been delivered.</p> }
+
+          @if (auth.loggedIn() && elig(); as e) {
+            @if (e.canReview && !sent()) {
+              <form class="rev-form" (ngSubmit)="sendReview(p)" #rf="ngForm">
+                <h3>Write a review</h3>
+                <div class="rate" role="radiogroup" aria-label="Your rating">
+                  @for (n of [1,2,3,4,5]; track n) { <button type="button" role="radio" [attr.aria-checked]="rating === n" [attr.aria-label]="n + ' star' + (n === 1 ? '' : 's')" [class.on]="rating >= n" (click)="rating = n">★</button> }
+                </div>
+                <label class="field"><span>Your review</span><textarea name="text" [(ngModel)]="revText" required minlength="10" maxlength="1000" rows="4"></textarea></label>
+                <label class="field"><span>Your city (optional, shown with your first name)</span><input name="city" [(ngModel)]="city" maxlength="40" autocomplete="address-level2"></label>
+                @if (revErr()) { <p class="error" role="alert">{{ revErr() }}</p> }
+                <button class="btn" type="submit" [disabled]="!rating || rf.invalid || revBusy()" [class.is-loading]="revBusy()">Send review</button>
+              </form>
+            } @else if (sent()) { <p class="success" role="status">Thank you! Your review will appear once it has been approved.</p> }
+            @else if (e.reason) { <p class="muted small-note">{{ e.reason }}</p> }
+          }
+        </div>
+      </section>
+    }
+
     @if (product()) {
       <div class="container promise-wrap">
         <ul class="promise">
@@ -204,6 +237,17 @@ const DEFAULT_GALLERY: Record<string, { src: string; alt: string }[]> = {
     .promise { list-style: none; margin: 0; padding: 30px 40px; background: #f8ede5; border: 2px solid #d19f96; border-radius: 12px; display: flex; justify-content: space-around; gap: 24px; flex-wrap: wrap; }
     .promise li { display: flex; align-items: center; gap: 22px; font-weight: 500; font-size: 1.125rem; color: #000; }
 
+    .stars-row { display: inline-flex; gap: 10px; align-items: center; margin-top: 10px; color: #000; text-decoration: none; font-size: 1.05rem; min-height: 44px; }
+    .stars { color: #e4954a; letter-spacing: 2px; font-size: 1.3rem; }
+    .rev h2 { margin: 0 0 24px; }
+    .rev-list { list-style: none; padding: 0; margin: 0 0 28px; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
+    .rev-list li { background: #f8ede5; border-radius: 12px; padding: 22px 26px; display: grid; gap: 8px; align-content: start; }
+    .rev-list p { margin: 0; font-weight: 500; color: #000; }
+    .rev-form { max-width: 600px; display: grid; gap: 14px; background: var(--peach); border-radius: 20px; padding: 24px; }
+    .rev-form h3 { margin: 0; }
+    .rate { display: flex; gap: 4px; }
+    .rate button { all: unset; cursor: pointer; font-size: 1.8rem; color: #d8cfc8; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 8px; }
+    .rate button.on { color: #e4954a; } .rate button:focus-visible { outline: 3px solid #2f6fd0; }
     @media (max-width: 860px) {
       .top { grid-template-columns: minmax(0, 1fr); }
       .gallery { grid-template-columns: minmax(0, 1fr); }
@@ -225,6 +269,25 @@ const DEFAULT_GALLERY: Record<string, { src: string; alt: string }[]> = {
 export class ProductPage {
   private readonly cart = inject(CartService);
   private readonly router = inject(Router);
+  private readonly http = inject(HttpClient);
+  readonly auth = inject(AuthService);
+  readonly reviews = signal<{ count: number; average: number; items: { id: string; rating: number; text: string; name: string }[] }>({ count: 0, average: 0, items: [] });
+  readonly elig = signal<{ canReview: boolean; reason?: string } | null>(null);
+  readonly revBusy = signal(false); readonly revErr = signal(''); readonly sent = signal(false);
+  rating = 0; revText = ''; city = '';
+  starText(n: number) { const r = Math.round(n); return '★'.repeat(r) + '☆'.repeat(5 - r); }
+  toReviews(e: Event) { e.preventDefault(); document.getElementById('reviews')?.scrollIntoView({ behavior: 'smooth' }); }
+  private loadReviews(p: Product) {
+    this.http.get<any>(`${SITE.apiBase}/reviews/product/${p.id}`).subscribe((r) => this.reviews.set(r));
+    if (this.auth.loggedIn()) this.http.get<{ canReview: boolean; reason?: string }>(`${SITE.apiBase}/reviews/eligible/${p.id}`).subscribe({ next: (r) => this.elig.set(r), error: () => this.elig.set(null) });
+  }
+  sendReview(p: Product) {
+    this.revBusy.set(true); this.revErr.set('');
+    this.http.post(`${SITE.apiBase}/reviews`, { productId: p.id, rating: this.rating, text: this.revText, city: this.city || undefined }).subscribe({
+      next: () => { this.revBusy.set(false); this.sent.set(true); },
+      error: (e) => { this.revBusy.set(false); const m = e.error?.message; this.revErr.set((Array.isArray(m) ? m.join(', ') : m) || 'Could not send your review. Please try again.'); },
+    });
+  }
   readonly product = signal<Product | null>(null);
   readonly notFound = signal(false);
   readonly added = signal(false);
@@ -261,7 +324,7 @@ export class ProductPage {
     const slug = inject(ActivatedRoute).snapshot.paramMap.get('slug') ?? '';
     inject(HttpClient)
       .get<Product>(`${SITE.apiBase}/products/${encodeURIComponent(slug)}`)
-      .subscribe({ next: (p) => { this.product.set(p); this.seo.set({ title: p.name, description: p.tagline || p.description, image: productImage(p), type: 'product' }); }, error: () => this.notFound.set(true) });
+      .subscribe({ next: (p) => { this.product.set(p); this.loadReviews(p); this.seo.set({ title: p.name, description: p.tagline || p.description, image: productImage(p), type: 'product' }); }, error: () => this.notFound.set(true) });
   }
 
   maxQty(p: Product) { return Math.max(1, Math.min(20, p.stock)); }

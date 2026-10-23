@@ -67,6 +67,7 @@ export const routes: Routes = [
       { path: 'newsletter', loadComponent: () => import('./admin/newsletter').then((m) => m.NewsletterAdmin) },
       { path: 'messages', loadComponent: () => import('./admin/messages').then((m) => m.MessagesAdmin) },
       { path: 'settings', loadComponent: () => import('./admin/settings').then((m) => m.SettingsAdmin) },
+      { path: 'reviews', loadComponent: () => import('./admin/reviews').then((m) => m.ReviewsAdmin) },
       { path: 'staff', loadComponent: () => import('./admin/staff').then((m) => m.StaffAdmin) },
       { path: 'activity', loadComponent: () => import('./admin/audit').then((m) => m.AuditAdmin) },
       { path: '**', redirectTo: '' },

@@ -11,7 +11,7 @@ import { ProductsService } from '../products/products.service';
 import { UsersService } from '../users/users.service';
 
 class SetStatusDto {
-  @IsIn(['pending', 'paid', 'shipped', 'cancelled']) status: OrderStatus;
+  @IsIn(['pending', 'paid', 'shipped', 'delivered', 'cancelled']) status: OrderStatus;
   @IsOptional() @IsString() carrier?: string;
   @IsOptional() @IsString() trackingId?: string;
 }

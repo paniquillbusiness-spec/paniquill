@@ -6,6 +6,14 @@ import { rupees } from '../site';
   standalone: true,
   template: `
     <div class="adm-head"><h2>Settings</h2></div>
+    <form class="adm-form card card--white ships" (submit)="$event.preventDefault(); saveShips()">
+      <h3>Shipping countries</h3>
+      <p class="muted">Where customers can have orders delivered. India only at launch; switch more on when you are ready to ship there. Shipping stays free.</p>
+      <div class="cgrid">
+        @for (c of allCountries(); track c.code) { <label class="check"><input type="checkbox" [checked]="ships().includes(c.code)" (change)="toggleShip(c.code)" [disabled]="c.code === 'IN'"> <span>{{ c.name }}</span></label> }
+      </div>
+      <div><button class="btn" type="submit">Save shipping countries</button></div>
+    </form>
     <form class="adm-form card card--white" (submit)="$event.preventDefault(); saveTax(g.checked, +p.value)">
       <h3>GST</h3>
       <p class="muted">Leave GST off until you are registered. When on, GST is added at checkout on top of the discounted price.</p>
@@ -47,15 +55,20 @@ import { rupees } from '../site';
       <div><button class="btn" type="submit">Create code</button></div>
     </form>
   `,
+  styles: [`.ships { margin-bottom: 24px; } .cgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 4px 16px; }`],
 })
 export class SettingsAdmin {
   private readonly api = inject(AdminApi);
   readonly gst = signal({ gstEnabled: false, gstPercent: 0 });
   readonly coupons = signal<any[]>([]);
+  readonly allCountries = signal<{ code: string; name: string }[]>([]); readonly ships = signal<string[]>(['IN']);
+  toggleShip(c: string) { this.ships.update((l) => (l.includes(c) ? l.filter((x) => x !== c) : [...l, c])); }
+  saveShips() { this.api.put<string[]>('ship-countries', { codes: this.ships() }).subscribe({ next: (r) => { this.ships.set(r); this.api.ok('Shipping countries saved.'); }, error: (e) => this.api.fail(e) }); }
   readonly rupees = rupees;
   constructor() {
     this.api.get<any>('settings').subscribe({ next: (r) => this.gst.set(r), error: (e) => this.api.fail(e) });
     this.loadCoupons();
+    this.api.get<{ all: { code: string; name: string }[]; on: string[] }>('ship-countries').subscribe({ next: (r) => { this.allCountries.set(r.all); this.ships.set(r.on); }, error: (e) => this.api.fail(e) });
   }
   loadCoupons() { this.api.get<any[]>('coupons').subscribe({ next: (r) => this.coupons.set(r), error: (e) => this.api.fail(e) }); }
   saveTax(gstEnabled: boolean, gstPercent: number) {

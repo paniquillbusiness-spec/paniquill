@@ -1,7 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { AdminApi } from './admin-api';
-import { rupees } from '../site';
+import { HttpClient } from '@angular/common/http';
+import { SITE, rupees } from '../site';
 
 @Component({
   standalone: true,
@@ -20,7 +21,17 @@ import { rupees } from '../site';
             <td>{{ rupees(o.totalPaise) }}
               @if (o.discountPaise) { <br><span class="muted">discount {{ rupees(o.discountPaise) }} ({{ o.couponCode }})</span> }
               @if (o.gstPaise) { <br><span class="muted">incl. GST {{ rupees(o.gstPaise) }}</span> }</td>
-            <td>{{ o.address.name }}, {{ o.address.line1 }}, {{ o.address.city }}, {{ o.address.state }} {{ o.address.pincode }}<br>{{ o.address.phone }}</td>
+            <td>
+              @if (o.gift) {
+                <strong>Gift</strong>@if (o.gift.hidePrices) { <span class="muted"> · no prices on slip</span> }<br>
+                @if (o.gift.recipient; as g) { {{ g.name }}, {{ g.line1 }}, {{ g.city }}, {{ g.state }} {{ g.pincode }}@if (g.country && g.country !== 'IN') { , {{ g.country }} }<br>{{ g.phone }}<br><span class="muted">Bought by {{ o.address.name }}</span> }
+                @else { {{ o.address.name }}, {{ o.address.line1 }}, {{ o.address.city }}, {{ o.address.state }} {{ o.address.pincode }}<br>{{ o.address.phone }} }
+                @if (o.gift.message) { <br><em>“{{ o.gift.message }}”</em> }
+              } @else {
+                {{ o.address.name }}, {{ o.address.line1 }}, {{ o.address.city }}, {{ o.address.state }} {{ o.address.pincode }}@if (o.address.country && o.address.country !== 'IN') { , {{ o.address.country }} }<br>{{ o.address.phone }}
+              }
+              <br><button type="button" class="btn btn--sm btn--ghost slip" (click)="slip(o)">Packing slip (PDF)</button>
+            </td>
             <td>
               <label class="field"><span>Status</span>
                 <select #st [value]="o.status">
@@ -51,6 +62,7 @@ import { rupees } from '../site';
 })
 export class OrdersAdmin {
   private readonly api = inject(AdminApi);
+  private readonly http = inject(HttpClient);
   readonly orders = signal<any[]>([]);
   readonly busy = signal('');
   readonly confirming = signal('');
@@ -62,6 +74,12 @@ export class OrdersAdmin {
     this.api.patch<any>(`orders/${o.id}/status`, { status, carrier: carrier.trim(), trackingId: trackingId.trim() }).subscribe({
       next: (r) => { this.orders.update((l) => l.map((x) => (x.id === o.id ? { ...x, ...r, user: x.user } : x))); this.busy.set(''); this.api.ok('Order saved.'); },
       error: (e) => { this.busy.set(''); this.api.fail(e); },
+    });
+  }
+  slip(o: any) {
+    this.http.get(`${SITE.apiBase}/admin/orders/${o.id}/packing-slip`, { responseType: 'blob' }).subscribe({
+      next: (b) => { const url = URL.createObjectURL(b); const a = document.createElement('a'); a.href = url; a.download = `packing-slip-${o.id.slice(0, 8)}.pdf`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); },
+      error: (e) => this.api.fail(e),
     });
   }
   refund(o: any) {

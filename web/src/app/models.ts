@@ -31,12 +31,14 @@ export interface Product {
 }
 
 export interface OrderItem { productId: string; name: string; qty: number; unitPaise: number }
-export interface Address { name: string; phone: string; line1: string; city: string; state: string; pincode: string }
+export interface Address { name: string; phone: string; line1: string; city: string; state: string; pincode: string; country?: string }
+export interface GiftOptions { message: string; recipient: Address | null; hidePrices: boolean }
 
 export interface Order {
   id: string;
   items: OrderItem[];
   address: Address;
+  gift?: GiftOptions | null;
   totalPaise: number;
   subtotalPaise?: number; discountPaise?: number; gstPaise?: number; couponCode?: string | null;
   carrier?: string | null; trackingId?: string | null;

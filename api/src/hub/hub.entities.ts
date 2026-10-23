@@ -36,3 +36,17 @@ export class Reminder {
   @Column({ type: 'varchar', default: 'Asia/Kolkata' }) timezone: string;
   @Column({ type: 'varchar', nullable: true }) lastSentOn: string | null;
 }
+
+/**
+ * Reflection prompts. Drafted prompts start as "draft" and only "approved" ones are ever shown to members
+ * (the owner approves them in Admin > Hub prompts; a licensed therapist should review them first).
+ */
+@Entity('hub_prompts')
+export class HubPrompt {
+  @PrimaryGeneratedColumn('uuid') id: string;
+  @Index() @Column({ type: 'varchar', length: 40 }) category: string;
+  @Column({ type: 'varchar', length: 400 }) text: string;
+  @Index() @Column({ type: 'varchar', default: 'draft' }) status: 'draft' | 'approved' | 'archived';
+  @Column({ type: 'int', default: 0 }) sortOrder: number;
+  @CreateDateColumn({ type: 'timestamptz' }) createdAt: Date;
+}

@@ -7,7 +7,7 @@ import { CurrentUser, JwtAuthGuard } from '../auth/guards';
 import { User } from '../users/user.entity';
 import { UsersService } from '../users/users.service';
 import { HubAccessGuard } from './hub-access.guard';
-import { GAD7_ANSWERS, GAD7_QUESTIONS, MOODS, PROMPT_CATEGORIES } from './hub.content';
+import { GAD7_ANSWERS, GAD7_QUESTIONS, MOODS } from './hub.content';
 import { HubService } from './hub.service';
 
 class MeterDto { @IsArray() @ArrayMinSize(7) @ArrayMaxSize(7) @IsInt({ each: true }) @Min(0, { each: true }) @Max(3, { each: true }) answers: number[]; }
@@ -47,7 +47,7 @@ export class HubController {
   @UseGuards(JwtAuthGuard, HubAccessGuard) @Get('meter/history') meterHistory(@CurrentUser() u: User) { return this.hub.meterHistory(u); }
   @UseGuards(JwtAuthGuard, HubAccessGuard) @Delete('meter/:id') delMeter(@CurrentUser() u: User, @Param('id', ParseUUIDPipe) id: string) { return this.hub.deleteMeter(u, id); }
 
-  @UseGuards(JwtAuthGuard, HubAccessGuard) @Get('prompts/today') today(@Query('category') c = 'Mindfulness', @Query('n') n = '0') { return { categories: PROMPT_CATEGORIES, ...this.hub.today(c, Number(n) || 0) }; }
+  @UseGuards(JwtAuthGuard, HubAccessGuard) @Get('prompts/today') today(@Query('category') c = 'Mindfulness', @Query('n') n = '0') { return { categories: this.hub.categories(), ...this.hub.today(c, Number(n) || 0) }; }
   @UseGuards(JwtAuthGuard, HubAccessGuard) @Post('prompts/entries') saveEntry(@CurrentUser() u: User, @Body() b: EntryDto) { return this.hub.saveEntry(u, b.category, b.prompt, b.text); }
   @UseGuards(JwtAuthGuard, HubAccessGuard) @Get('prompts/entries') entries(@CurrentUser() u: User) { return this.hub.listEntries(u); }
   @UseGuards(JwtAuthGuard, HubAccessGuard) @Delete('prompts/entries/:id') delEntry(@CurrentUser() u: User, @Param('id') id: string) { return this.hub.deleteEntry(u, id); }

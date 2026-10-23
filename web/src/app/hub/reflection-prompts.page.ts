@@ -17,11 +17,15 @@ interface Entry { id: string; createdAt: string; category: string; prompt: strin
       <div class="cats" role="group" aria-label="Prompt category">
         @for (c of cats(); track c) { <button type="button" class="cat" [class.on]="c === cat()" [attr.aria-pressed]="c === cat()" (click)="setCat(c)">{{ c }}</button> }
       </div>
+      @if (loadedPrompt() && !prompt()) {
+        <div class="prompt-card"><p class="eyebrow-s">Today's prompt</p><h2>New prompts are being prepared</h2><p class="m0">Our reflection prompts are being reviewed before they go live. You can still write freely below and save it.</p></div>
+      } @else {
       <div class="prompt-card" aria-live="polite">
         <p class="eyebrow-s">Today's prompt</p>
         <h2>{{ prompt() }}</h2>
         <div class="row"><button class="btn btn--light" type="button" (click)="another()">New prompt</button><button class="btn btn--light" type="button" (click)="image()">Save as image</button></div>
       </div>
+      }
       <div class="write">
         <label for="ptext">Your space to write</label>
         <textarea id="ptext" [(ngModel)]="text" name="text" rows="6" maxlength="8000" placeholder="Write for 5 minutes. No one else will see this."></textarea>
@@ -90,6 +94,7 @@ export class ReflectionPromptsPage implements OnDestroy {
   readonly cats = signal<string[]>([]); readonly cat = signal('Mindfulness'); readonly prompt = signal(''); readonly entries = signal<Entry[]>([]);
   readonly busy = signal(false); readonly saved = signal(false); readonly error = signal('');
   readonly secs = signal(300); readonly running = signal(false); readonly started = signal(false);
+  readonly loadedPrompt = signal(false);
   readonly more = signal<{ category: string; prompt: string }[]>([]);
   text = ''; private n = 0; private tick?: ReturnType<typeof setInterval>;
 
@@ -105,7 +110,7 @@ export class ReflectionPromptsPage implements OnDestroy {
     let left = cats.length * 2;
     for (const c of cats) for (const k of [1, 2]) {
       this.api.get<{ category: string; prompt: string }>('prompts/today', { category: c, n: String(k + 3) }).subscribe({
-        next: (r) => { all.push({ category: r.category, prompt: r.prompt }); if (--left === 0) this.more.set(all.filter((x, i, a) => a.findIndex((y) => y.prompt === x.prompt) === i).slice(0, 6)); },
+        next: (r) => { if (r.prompt) all.push({ category: r.category, prompt: r.prompt }); if (--left === 0) this.more.set(all.filter((x, i, a) => a.findIndex((y) => y.prompt === x.prompt) === i).slice(0, 6)); },
         error: () => { left--; },
       });
     }
@@ -113,7 +118,7 @@ export class ReflectionPromptsPage implements OnDestroy {
   use(m: { category: string; prompt: string }) { this.cat.set(m.category); this.prompt.set(m.prompt); window.scrollTo({ top: 0, behavior: 'smooth' }); }
   clear() { this.text = ''; this.resetTimer(); this.saved.set(false); }
   clock() { const s = this.secs(); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; }
-  load() { this.api.get<{ categories: string[]; category: string; prompt: string }>('prompts/today', { category: this.cat(), n: String(this.n) }).subscribe((r) => { this.cats.set(r.categories); this.cat.set(r.category); this.prompt.set(r.prompt); this.loadMore(r.categories); }); }
+  load() { this.api.get<{ categories: string[]; category: string; prompt: string }>('prompts/today', { category: this.cat(), n: String(this.n) }).subscribe((r) => { this.cats.set(r.categories); this.cat.set(r.category); this.prompt.set(r.prompt ?? ''); this.loadedPrompt.set(true); this.loadMore(r.categories); }); }
   loadEntries() { this.api.get<Entry[]>('prompts/entries').subscribe((e) => this.entries.set(e)); }
   setCat(c: string) { this.cat.set(c); this.n = 0; this.load(); }
   another() { this.n++; this.load(); }
@@ -128,7 +133,7 @@ export class ReflectionPromptsPage implements OnDestroy {
   ngOnDestroy() { clearInterval(this.tick); }
   save() {
     this.busy.set(true); this.error.set(''); this.saved.set(false);
-    this.api.post('prompts/entries', { category: this.cat(), prompt: this.prompt(), text: this.text }).subscribe({
+    this.api.post('prompts/entries', { category: this.cat(), prompt: this.prompt() || 'Free writing', text: this.text }).subscribe({
       next: () => { this.busy.set(false); this.saved.set(true); this.text = ''; this.loadEntries(); },
       error: (e: HttpErrorResponse) => { this.busy.set(false); this.error.set(apiMessage(e)); },
     });

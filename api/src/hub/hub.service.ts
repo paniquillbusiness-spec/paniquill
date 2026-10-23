@@ -6,8 +6,8 @@ import { MoreThan, Repository } from 'typeorm';
 import { CryptoService } from '../common/crypto.service';
 import { MailService } from '../mail/mail.service';
 import { User } from '../users/user.entity';
-import { BAND_TEXT, Band, GAD7_QUESTIONS, MOODS, MOOD_TO_CATEGORY, PROMPTS, dailyPrompt, gad7Band } from './hub.content';
-import { MoodEntry, MeterResult, PromptEntry, Reminder } from './hub.entities';
+import { BAND_TEXT, Band, GAD7_QUESTIONS, MOODS, MOOD_TO_CATEGORY, PROMPTS, PROMPT_CATEGORIES, gad7Band } from './hub.content';
+import { HubPrompt, MoodEntry, MeterResult, PromptEntry, Reminder } from './hub.entities';
 
 @Injectable()
 export class HubService implements OnModuleInit, OnModuleDestroy {
@@ -19,6 +19,7 @@ export class HubService implements OnModuleInit, OnModuleDestroy {
     @InjectRepository(MoodEntry) private readonly moods: Repository<MoodEntry>,
     @InjectRepository(Reminder) private readonly reminders: Repository<Reminder>,
     @InjectRepository(User) private readonly users: Repository<User>,
+    @InjectRepository(HubPrompt) readonly hubPrompts: Repository<HubPrompt>,
     private readonly crypto: CryptoService,
     private readonly mail: MailService,
     private readonly config: ConfigService,
@@ -45,9 +46,32 @@ export class HubService implements OnModuleInit, OnModuleDestroy {
   }
 
   // ---------- Reflection prompts ----------
+  // Approved prompts per category, kept in memory and refreshed whenever an admin changes one.
+  private approved = new Map<string, string[]>();
+  async refreshPrompts() {
+    const rows = await this.hubPrompts.find({ where: { status: 'approved' }, order: { sortOrder: 'ASC', createdAt: 'ASC' } });
+    const m = new Map<string, string[]>();
+    for (const r of rows) m.set(r.category, [...(m.get(r.category) ?? []), r.text]);
+    this.approved = m;
+  }
+  /** First run only: the drafted prompts go into the database as DRAFTS (never shown until approved). */
+  private async seedDrafts() {
+    if (await this.hubPrompts.count()) return;
+    let i = 0;
+    for (const [category, list] of Object.entries(PROMPTS)) for (const text of list) await this.hubPrompts.save(this.hubPrompts.create({ category, text, status: 'draft', sortOrder: i++ }));
+  }
+  /** Same prompt for everyone on a given day; null when no prompt in that category has been approved yet. */
+  private pick(category: string, offset = 0): string | null {
+    const list = this.approved.get(category) ?? [];
+    if (!list.length) return null;
+    const day = Math.floor(Date.now() / 86_400_000);
+    return list[(day + offset) % list.length];
+  }
+  categories() { return PROMPT_CATEGORIES.filter((c) => (this.approved.get(c) ?? []).length); }
   today(category: string, offset: number) {
-    const cat = PROMPTS[category] ? category : 'Mindfulness';
-    return { category: cat, prompt: dailyPrompt(cat, new Date(), Math.max(0, Math.min(50, offset))) };
+    const cats = this.categories();
+    const cat = cats.includes(category as any) ? category : (cats[0] ?? category);
+    return { category: cat, prompt: this.pick(cat, Math.max(0, Math.min(50, offset))) };
   }
   async saveEntry(user: User, category: string, prompt: string, text: string) {
     const e = await this.prompts.save(this.prompts.create({ user, enc: this.crypto.encrypt({ category, prompt, text }) }));
@@ -69,7 +93,8 @@ export class HubService implements OnModuleInit, OnModuleDestroy {
     if (!Number.isInteger(intensity) || intensity < 1 || intensity > 5) throw new BadRequestException('Intensity must be 1 to 5');
     await this.moods.save(this.moods.create({ user, enc: this.crypto.encrypt({ mood, intensity, note: (note ?? '').slice(0, 500) }) }));
     const category = MOOD_TO_CATEGORY[mood] ?? 'Mindfulness';
-    return { ok: true, suggestion: { category, prompt: dailyPrompt(category) } };
+    const prompt = this.pick(category);
+    return { ok: true, suggestion: prompt ? { category, prompt } : null };
   }
   async moodWeek(user: User) {
     const since = new Date(Date.now() - 7 * 86_400_000);
@@ -98,7 +123,7 @@ export class HubService implements OnModuleInit, OnModuleDestroy {
     return true;
   }
 
-  onModuleInit() { this.timer = setInterval(() => this.sendDue().catch((e) => this.log.error(e.message)), 60_000); }
+  onModuleInit() { this.seedDrafts().then(() => this.refreshPrompts()).catch((e) => this.log.error(e.message)); this.timer = setInterval(() => this.sendDue().catch((e) => this.log.error(e.message)), 60_000); }
   onModuleDestroy() { clearInterval(this.timer); }
 
   /** Runs every minute: emails people whose chosen time has arrived (once per day). The email never contains anything private. */

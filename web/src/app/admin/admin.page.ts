@@ -16,7 +16,7 @@ import { AdminApi } from './admin-api';
             <a [routerLink]="t.path" routerLinkActive="on" [routerLinkActiveOptions]="{ exact: t.path === '' }">{{ t.label }}</a>
           }
         </nav>
-        <p class="muted small">Private journal entries, moods and chats are never shown here.@if (auth.user()?.role === 'staff') { You are signed in as staff ({{ roleLabel() }}). } @if (!auth.user()?.twoFactor) { <a routerLink="/account/profile">Turn on 2-step verification</a> to protect this account. }</p>
+        <p class="muted small">Private journal entries, moods and chats are never shown here. @if (auth.user()?.role === 'staff') { You are signed in as staff ({{ roleLabel() }}). } @if (!auth.user()?.twoFactor) { <a routerLink="/account/profile">Turn on 2-step verification</a> to protect this account. }</p>
         @if (api.msg(); as m) {
           <p role="status" [class.error]="!m.ok" [class.notice]="m.ok">{{ m.text }}</p>
         }
@@ -31,7 +31,7 @@ export class AdminPage {
   readonly auth = inject(AuthService);
   private readonly all = [
     { path: '', label: 'Dashboard', area: 'any' }, { path: 'orders', label: 'Orders', area: 'orders' }, { path: 'products', label: 'Products', area: 'content' },
-    { path: 'users', label: 'Users & plans', area: 'full' }, { path: 'blog', label: 'Blog', area: 'content' }, { path: 'reviews', label: 'Reviews', area: 'content' }, { path: 'careers', label: 'Careers', area: 'content' }, { path: 'therapists', label: 'Therapists', area: 'content' },
+    { path: 'users', label: 'Users & plans', area: 'full' }, { path: 'blog', label: 'Blog', area: 'content' }, { path: 'reviews', label: 'Reviews', area: 'content' }, { path: 'careers', label: 'Careers', area: 'content' }, { path: 'hub-prompts', label: 'Hub prompts', area: 'content' }, { path: 'therapists', label: 'Therapists', area: 'content' },
     { path: 'bookings', label: 'Bookings', area: 'support' }, { path: 'messages', label: 'Messages', area: 'support' }, { path: 'newsletter', label: 'Newsletter', area: 'support' },
     { path: 'settings', label: 'Settings', area: 'full' }, { path: 'staff', label: 'Staff', area: 'owner' }, { path: 'activity', label: 'Activity log', area: 'owner' },
   ] as const;

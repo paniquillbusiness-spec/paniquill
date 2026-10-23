@@ -69,6 +69,7 @@ export const routes: Routes = [
       { path: 'settings', loadComponent: () => import('./admin/settings').then((m) => m.SettingsAdmin) },
       { path: 'reviews', loadComponent: () => import('./admin/reviews').then((m) => m.ReviewsAdmin) },
       { path: 'careers', loadComponent: () => import('./admin/careers').then((m) => m.CareersAdmin) },
+      { path: 'hub-prompts', loadComponent: () => import('./admin/hub-prompts').then((m) => m.HubPromptsAdmin) },
       { path: 'staff', loadComponent: () => import('./admin/staff').then((m) => m.StaffAdmin) },
       { path: 'activity', loadComponent: () => import('./admin/audit').then((m) => m.AuditAdmin) },
       { path: '**', redirectTo: '' },

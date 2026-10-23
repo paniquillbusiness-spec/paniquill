@@ -16,6 +16,7 @@ export class AdminApi {
   upload(file: File) { const f = new FormData(); f.append('file', file); return this.http.post<{ url: string }>(this.url('upload'), f); }
   ok(text: string) { this.msg.set({ ok: true, text }); setTimeout(() => this.msg.set(null), 4000); }
   fail(e: any) {
+    if (e?.status === 403) { this.msg.set({ ok: false, text: 'Your team role does not include this section. Ask the owner if you need access.' }); return; }
     const m = e?.error?.message;
     this.msg.set({ ok: false, text: (Array.isArray(m) ? m.join(', ') : m) || 'Something went wrong. Please try again.' });
   }

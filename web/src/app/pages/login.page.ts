@@ -3,7 +3,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
-import { AuthService } from '../auth.service';
+import { Observable } from 'rxjs';
+import { AuthService, LoginResult } from '../auth.service';
 import { SITE } from '../site';
 
 @Component({
@@ -18,6 +19,15 @@ import { SITE } from '../site';
           <a routerLink="/login" [queryParams]="qp()" [class.on]="mode() === 'login'" [attr.aria-current]="mode() === 'login' ? 'page' : null">Log in</a>
           <a routerLink="/signup" [queryParams]="qp()" [class.on]="mode() === 'signup'" [attr.aria-current]="mode() === 'signup' ? 'page' : null">Sign up</a>
         </nav>
+        @if (mfaToken()) {
+          <form class="fields" (ngSubmit)="verify()" #m="ngForm">
+            <p class="trial">2-step verification is on for this account. Enter the 6-digit code from your authenticator app, or one of your backup codes.</p>
+            <label class="field"><span>Code</span><input name="code" [(ngModel)]="code" required minlength="6" maxlength="12" inputmode="numeric" autocomplete="one-time-code" placeholder="123456"></label>
+            @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+            <button class="btn btn--block" type="submit" [disabled]="busy() || m.invalid" [class.is-loading]="busy()">Verify and log in</button>
+            <button class="link-btn" type="button" (click)="mfaToken.set(''); error.set('')">Start again</button>
+          </form>
+        } @else {
         @if (mode() === 'signup') { <p class="trial">New accounts get a 7-day free trial of Journal Hub.</p> }
         <form class="fields" (ngSubmit)="submit()" #f="ngForm">
           @if (mode() === 'signup') {
@@ -35,6 +45,7 @@ import { SITE } from '../site';
           @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
           <button class="btn btn--block" type="submit" [disabled]="busy() || f.invalid" [class.is-loading]="busy()">{{ mode() === 'signup' ? 'Create account' : 'Log in' }}</button>
         </form>
+        }
         @if (googleId()) { <div id="g-btn" class="gbtn"></div> }
         <p class="center"><a routerLink="/forgot-password" class="forgot">Forgot your password?</a></p>
       </div>
@@ -64,7 +75,8 @@ export class LoginPage {
   private readonly route = inject(ActivatedRoute);
   readonly mode = signal<'login' | 'signup'>(this.route.snapshot.data['mode'] ?? 'login');
   readonly busy = signal(false); readonly error = signal('');
-  name = ''; email = ''; password = ''; consent = false; adult = false;
+  name = ''; email = ''; password = ''; consent = false; adult = false; code = '';
+  readonly mfaToken = signal('');
   readonly googleId = signal('');
   constructor() {
     inject(HttpClient).get<{ googleClientId: string }>(`${SITE.apiBase}/auth/config`).subscribe((c) => {
@@ -72,7 +84,7 @@ export class LoginPage {
       this.googleId.set(c.googleClientId);
       const init = () => {
         const g = (window as any).google?.accounts?.id; if (!g) return;
-        g.initialize({ client_id: c.googleClientId, callback: (r: { credential: string }) => this.auth.googleLogin(r.credential).subscribe({ next: () => this.finish(), error: () => this.error.set('Google sign-in failed. Please try again.') }) });
+        g.initialize({ client_id: c.googleClientId, callback: (r: { credential: string }) => this.auth.googleLogin(r.credential).subscribe({ next: (res) => res.mfaRequired ? this.mfaToken.set(res.mfaToken ?? '') : this.finish(), error: () => this.error.set('Google sign-in failed. Please try again.') }) });
         setTimeout(() => g.renderButton(document.getElementById('g-btn'), { theme: 'outline', size: 'large', shape: 'pill', text: 'continue_with', width: 360 }));
       };
       if ((window as any).google?.accounts) init();
@@ -81,21 +93,28 @@ export class LoginPage {
   }
   private finish() {
     const next = this.route.snapshot.queryParamMap.get('next');
-    this.router.navigateByUrl(next && next.startsWith('/') && !next.startsWith('//') ? next : this.auth.isTherapist() ? '/therapist-area/today' : '/hub');
+    this.router.navigateByUrl(next && next.startsWith('/') && !next.startsWith('//') ? next : this.auth.isTherapist() ? '/therapist-area/today' : this.auth.isAdmin() ? '/admin' : '/hub');
+  }
+  verify() {
+    this.busy.set(true); this.error.set('');
+    this.auth.mfa(this.mfaToken(), this.code.trim()).subscribe({
+      next: () => this.finish(),
+      error: (e: HttpErrorResponse) => { this.busy.set(false); this.error.set(e.error?.message || 'That code is not right. Please try again.'); if (e.status === 401 && /expired/i.test(e.error?.message ?? '')) this.mfaToken.set(''); },
+    });
   }
   qp() { const n = this.route.snapshot.queryParamMap.get('next'); return n ? { next: n } : {}; }
 
   submit() {
     this.busy.set(true); this.error.set('');
-    const done = () => {
-      const next = this.route.snapshot.queryParamMap.get('next');
-      this.router.navigateByUrl(next && next.startsWith('/') && !next.startsWith('//') ? next : this.auth.isTherapist() ? '/therapist-area/today' : '/hub');
+    const done = (r?: { mfaRequired?: boolean; mfaToken?: string }) => {
+      if (r?.mfaRequired) { this.mfaToken.set(r.mfaToken ?? ''); this.busy.set(false); return; }
+      this.finish();
     };
     const fail = (e: HttpErrorResponse) => {
       const msg = Array.isArray(e.error?.message) ? e.error.message.join(', ') : e.error?.message;
       this.error.set(msg || 'Something went wrong. Please try again.'); this.busy.set(false);
     };
-    const call = this.mode() === 'signup'
+    const call: Observable<LoginResult> = this.mode() === 'signup'
       ? this.auth.signup({ name: this.name, email: this.email, password: this.password, consent: this.consent && this.adult })
       : this.auth.login({ email: this.email, password: this.password });
     call.subscribe({ next: done, error: fail });

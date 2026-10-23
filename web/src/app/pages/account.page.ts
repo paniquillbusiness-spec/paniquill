@@ -75,6 +75,35 @@ import { SITE, rupees } from '../site';
                 <button class="btn" type="submit" style="justify-self:start" [disabled]="busy()">Change password</button>
                 <p class="muted small m0">Signed in with Google? Use "Forgot password" on the login page to set one.</p>
               </form>
+              @if (auth.user() && auth.user()!.role !== 'user') {
+                <div class="card card--white stack">
+                  <h3>2-step verification</h3>
+                  @if (auth.user()!.twoFactor && !backup().length) {
+                    <p class="m0"><strong>On.</strong> When you log in you also enter a 6-digit code from your authenticator app.</p>
+                    <form class="stack" (submit)="$event.preventDefault(); off(opw.value, ocode.value)">
+                      <p class="muted small m0">To turn it off, enter your password and a current code.</p>
+                      <label class="field"><span>Password</span><input #opw type="password" name="opw" required autocomplete="current-password"></label>
+                      <label class="field"><span>Code from your app (or a backup code)</span><input #ocode name="ocode" inputmode="numeric" autocomplete="one-time-code" maxlength="12"></label>
+                      <button class="btn btn--ghost" type="submit" style="justify-self:start" [disabled]="busy()">Turn off 2-step verification</button>
+                    </form>
+                  } @else if (backup().length) {
+                    <p class="m0"><strong>2-step verification is on.</strong> Save these backup codes somewhere safe (each one works once, if you lose your phone):</p>
+                    <ul class="codes">@for (c of backup(); track c) { <li>{{ c }}</li> }</ul>
+                    <button class="btn" type="button" style="justify-self:start" (click)="backup.set([])">I have saved them</button>
+                  } @else if (setup(); as st) {
+                    <p class="m0">1. Open an authenticator app (for example Google Authenticator or Microsoft Authenticator) and scan this code:</p>
+                    <img class="qr" [src]="st.qr" alt="QR code to add Paniquill to your authenticator app" width="220" height="220">
+                    <p class="muted small m0">Can't scan? Enter this key in the app instead: <code>{{ st.secret }}</code></p>
+                    <form class="stack" (submit)="$event.preventDefault(); on(tcode.value)">
+                      <label class="field"><span>2. Enter the 6-digit code the app shows</span><input #tcode name="tcode" required inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+                      <button class="btn" type="submit" style="justify-self:start" [disabled]="busy()">Turn on</button>
+                    </form>
+                  } @else {
+                    <p class="m0">Protect this account with a code from your phone each time you log in. Strongly recommended for team accounts.</p>
+                    <button class="btn" type="button" style="justify-self:start" (click)="start2fa()" [disabled]="busy()">Set up 2-step verification</button>
+                  }
+                </div>
+              }
             }
             @case ('data') {
               <h2>My Data</h2>
@@ -112,6 +141,9 @@ import { SITE, rupees } from '../site';
     .main { max-width: 1200px; }
     .main > h2 { display: none; }
     .main ::ng-deep .card--white, .main .card--white { background: var(--peach); border: 0; box-shadow: none; border-radius: 24px; }
+    .codes { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; font-family: monospace; font-size: 1rem; }
+    .codes li { background: #fff; border-radius: 8px; padding: 6px 10px; }
+    .qr { background: #fff; border-radius: 12px; padding: 8px; }
     .between { justify-content: space-between; } .m0 { margin: 0; } h2 { margin: 0; font-size: 1.8rem; }
     @media (max-width: 860px) { .tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; } .tabs a, .tabs button { flex: none; } }
   `],
@@ -129,6 +161,25 @@ export class AccountPage {
     if (this.tab === 'orders') inject(HttpClient).get<Order[]>(`${SITE.apiBase}/orders/mine`).subscribe({ next: (o) => this.orders.set(o), error: () => this.orders.set([]) });
   }
   readonly note = signal(''); readonly err = signal(''); readonly busy = signal(false); readonly deleting = signal(false);
+  readonly setup = signal<{ secret: string; qr: string } | null>(null); readonly backup = signal<string[]>([]);
+  start2fa() {
+    this.err.set(''); this.busy.set(true);
+    this.http.post<{ secret: string; qr: string }>(`${SITE.apiBase}/auth/2fa/setup`, {}).subscribe({ next: (r) => { this.setup.set(r); this.busy.set(false); }, error: (e) => this.fail(e) });
+  }
+  on(code: string) {
+    this.err.set(''); this.busy.set(true);
+    this.http.post<{ backupCodes: string[] }>(`${SITE.apiBase}/auth/2fa/enable`, { code: code.trim() }).subscribe({
+      next: (r) => { this.busy.set(false); this.setup.set(null); this.backup.set(r.backupCodes); this.auth.refresh().subscribe(); },
+      error: (e) => this.fail(e),
+    });
+  }
+  off(password: string, code: string) {
+    this.err.set(''); this.busy.set(true);
+    this.http.post(`${SITE.apiBase}/auth/2fa/disable`, { password, code: code.trim() || undefined }).subscribe({
+      next: () => { this.busy.set(false); this.note.set('2-step verification is off.'); this.auth.refresh().subscribe(); },
+      error: (e) => this.fail(e),
+    });
+  }
   private readonly http = inject(HttpClient);
   private fail(e: any) { const m = e.error?.message; this.err.set((Array.isArray(m) ? m.join(', ') : m) || 'Something went wrong. Please try again.'); this.busy.set(false); }
   saveName(name: string) {

@@ -22,7 +22,7 @@ export const adminGuard: CanActivateFn = () => {
   const router = inject(Router);
   return inject(AuthService)
     .ensureUser()
-    .pipe(map((u) => (u?.role === 'admin' ? true : router.createUrlTree(['/']))));
+    .pipe(map((u) => (u?.role === 'admin' || u?.role === 'staff' ? true : router.createUrlTree(['/']))));
 };
 
 /** Therapist portal: the server also checks the role. */

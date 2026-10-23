@@ -6,10 +6,14 @@ import { SITE } from './site';
 
 const TOKEN_KEY = 'paniquill_token';
 
+export interface LoginResult { accessToken?: string; user?: AuthUser; mfaRequired?: boolean; mfaToken?: string }
+
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   readonly user = signal<AuthUser | null>(null);
-  readonly isAdmin = computed(() => this.user()?.role === 'admin');
+  /** Owner or staff: can open the admin area (the server checks each section). */
+  readonly isAdmin = computed(() => this.user()?.role === 'admin' || this.user()?.role === 'staff');
+  readonly isOwner = computed(() => this.user()?.role === 'admin');
   readonly isTherapist = computed(() => this.user()?.role === 'therapist');
   readonly loggedIn = computed(() => !!this.token());
   readonly token = signal<string | null>(this.readToken());
@@ -27,15 +31,34 @@ export class AuthService {
 
   googleLogin(credential: string) {
     return this.http
-      .post<{ accessToken: string; user: AuthUser }>(`${SITE.apiBase}/auth/google`, { credential })
+      .post<LoginResult>(`${SITE.apiBase}/auth/google`, { credential })
+      .pipe(tap((r) => { if (r.accessToken && r.user) this.setSession(r.accessToken, r.user); }));
+  }
+
+  /** If the account uses 2-step verification, the answer has mfaRequired + mfaToken instead of a session. */
+  login(body: { email: string; password: string }) {
+    return this.http
+      .post<LoginResult>(`${SITE.apiBase}/auth/login`, body)
+      .pipe(tap((r) => { if (r.accessToken && r.user) this.setSession(r.accessToken, r.user); }));
+  }
+
+  /** Second step: the 6-digit code from the authenticator app (or a backup code). */
+  mfa(mfaToken: string, code: string) {
+    return this.http
+      .post<{ accessToken: string; user: AuthUser }>(`${SITE.apiBase}/auth/mfa`, { mfaToken, code })
       .pipe(tap((r) => this.setSession(r.accessToken, r.user)));
   }
 
-  login(body: { email: string; password: string }) {
-    return this.http
-      .post<{ accessToken: string; user: AuthUser }>(`${SITE.apiBase}/auth/login`, body)
-      .pipe(tap((r) => this.setSession(r.accessToken, r.user)));
+  /** Can this person use an admin area? Mirrors the server rule (common/perms.ts). */
+  can(area: 'orders' | 'content' | 'support' | 'full' | 'any' | 'owner') {
+    const u = this.user();
+    if (!u) return false;
+    if (u.role === 'admin') return true;
+    if (u.role !== 'staff' || !u.staffRole || area === 'owner') return false;
+    return area === 'any' || u.staffRole === 'full' || u.staffRole === area;
   }
+
+  refresh() { this.user.set(null); return this.ensureUser(); }
 
   logout() {
     try { localStorage.removeItem(TOKEN_KEY); } catch { /* storage unavailable */ }

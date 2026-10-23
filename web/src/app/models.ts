@@ -10,7 +10,10 @@ export interface AuthUser {
   id: string;
   email: string;
   name: string;
-  role: 'user' | 'admin' | 'therapist';
+  role: 'user' | 'admin' | 'therapist' | 'staff';
+  /** Staff only: full, orders, content or support. */
+  staffRole?: 'full' | 'orders' | 'content' | 'support' | null;
+  twoFactor?: boolean;
   access: Access;
 }
 

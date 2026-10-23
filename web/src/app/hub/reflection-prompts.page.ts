@@ -1,5 +1,5 @@
 import { Component, OnDestroy, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { HttpErrorResponse } from '@angular/common/http';
 import { HubApi, apiMessage } from './hub-api';
@@ -9,7 +9,7 @@ interface Entry { id: string; createdAt: string; category: string; prompt: strin
 
 @Component({
   standalone: true,
-  imports: [RouterLink, FormsModule, HubHero, HubNext],
+  imports: [FormsModule, HubHero, HubNext],
   template: `
     <pq-hub-hero eyebrow="Daily habit" title="One question a day" text="Pick a category, get a gentle prompt, and write for five minutes. Your words are saved privately to your account." [chips]="['5 minutes', 'Private']" />
 

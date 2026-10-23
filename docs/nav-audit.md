@@ -81,3 +81,25 @@ Link check: every link on 35 pages opened (38 unique internal links): none broke
 | Hub tool pages: "Where to go from here" and "More free tools" | tested | |
 | Phone Hub tab bar (Hub, Meter, Prompts, Mood, Progress) | tested at 390 | chat button sits above it |
 | Laptop scaling 1024–1439 px | tested at 1024 and 1280 | no sideways scroll |
+
+## Step 2 features (23 Oct 2026)
+Width check: 51 screens (public, account, Hub, every admin section) at 360, 390, 768, 1024, 1440 and 1920 px: no sideways scrolling.
+(Bug found and fixed: hidden screen-reader labels inside admin tables made phone pages scroll sideways.) Link check: 35 pages, 38 links, none broken, no page errors.
+| Route / button | Status | Notes |
+|---|---|---|
+| /admin/staff: Add to team, change role, Remove (with confirm) | tested in browser + API | owner only; staff get 403 |
+| /admin/activity: Newer / Older pages | tested | owner only |
+| Staff login: only allowed admin tabs shown; other sections refused by the server | tested (orders, content, support, full) | friendly message instead of "Forbidden" |
+| My profile: Set up 2-step verification, Turn on, backup codes, Turn off | tested in browser + API | login then asks for the code; ticket cannot be used as a session |
+| Login: code step, Start again | tested in browser | |
+| /shop/:slug: Write a review (stars, text, city), Send review | tested in browser | only after the order is Delivered; one per product |
+| /admin/reviews: Waiting / Approved / Rejected filters, Approve, Reject, Delete | tested in browser | |
+| /shop: customer quotes | tested | only appear once a review is approved |
+| /admin/orders: status "delivered", Packing slip (PDF) | tested | no prices when the gift buyer asked |
+| /checkout: Buying for a loved one?, Hide prices, Send to someone else's address, Country (when more than India is on), Bag link | tested in browser | payment window needs Razorpay keys |
+| /admin/settings: Shipping countries, Save | tested + API | server refuses countries that are off |
+| /careers: View role / Hide role, Apply, Send application | tested in browser | |
+| /admin/careers: Add a role, Edit, Delete | tested | |
+| /admin/messages: Job applications: Mark handled, Delete | tested | |
+| /admin/hub-prompts: filters, Approve, Back to draft, Edit, Archive, Approve all, Add your own | tested + API | members see only approved prompts |
+| /hub/reflection-prompts with no approved prompts | tested | friendly "being prepared" message, free writing still works |

@@ -156,3 +156,29 @@ Not built yet from the brief's admin list: reviews approval, newsletter export s
 - **Newsletter screen** (Admin > Newsletter): counts, recent sign-ups, and a CSV download of confirmed subscribers only.
 - New database columns come with a migration (`OrderRefunds`).
 - Still not built: customer reviews (and verified-buyer reviews), staff roles beyond admin, an approval screen for Hub prompts, gift options on the Care in a Box, choosing shipping countries, 2-step verification. Reviews need your rules first (who may review, moderation) and must only ever show real customer reviews.
+
+## Step 2 (23 Oct 2026): the "Not built yet" list
+
+**Staff roles** (Admin > Staff, only you can see it). Add someone by email and give them one role:
+- *Full access*: everything except managing staff and the activity log.
+- *Orders*: orders, shipping, tracking, refunds, packing slips.
+- *Content*: products, blog, therapists, reviews, careers, Hub prompts.
+- *Support*: messages, job applications, newsletter list, therapy bookings.
+
+The server checks every request, so hiding a button is never the only protection. Every change made in Admin is listed in **Admin > Activity log** (who, when, what kind of change, never the content).
+
+**2-step verification**: open My profile and choose *Set up 2-step verification*. Scan the QR code with Google Authenticator (or similar) and save the 8 backup codes. After that, logging in asks for the 6-digit code. Strongly recommended for you and all staff.
+
+**Reviews**: only customers whose order is marked **Delivered** (a new status in Admin > Orders) can review that product, once. Nothing shows until you approve it in Admin > Reviews. Stars, the average and quotes then appear on the product page and the Shop.
+
+**Careers**: add roles in Admin > Careers. People apply on the Careers page, the applications appear in Admin > Messages, and you get an email alert.
+
+**Hub prompts**: the 20 reflection prompts I drafted are stored as *drafts*. Members see none until you approve them in Admin > Hub prompts (approve one by one or all at once, edit, archive or add your own). Please have a licensed therapist read them first.
+
+**Gifts (Care in a Box)**: checkout has "Buying for a loved one?", with a gift note, a different delivery address, and "hide prices on the packing slip". Admin > Orders shows the gift details and has a *Packing slip (PDF)* button.
+
+**Shipping countries**: Admin > Settings. India only (as now) until you tick more. Indian pincodes must be 6 digits.
+
+**Database**: production runs the new migration `1792754918948-StaffReviewsCareersGifts` automatically on start (tested on a fresh database).
+
+**Not testable here**: real emails (staff invites, application alerts) until Brevo is set up, and live payments. Gift orders were tested up to the payment window.

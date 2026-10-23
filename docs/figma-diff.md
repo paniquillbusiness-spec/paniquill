@@ -31,11 +31,12 @@ Method: a screenshot of each page placed next to its Figma frame, then fixed unt
 | Privacy / Terms / Shipping, 404 | Layout | matches |
 
 ## Left different on purpose (your rules: never invent facts)
-- **Reviews and ratings** ("4.8 (324 reviews)", "Loved by hundreds of journalers", "100+", customer quotes) are not shown. They come back automatically once real verified-buyer reviews exist.
+- **Reviews and ratings**: the Figma numbers ("4.8 (324 reviews)", "Loved by hundreds", "100+") are not shown. The real review system is now built: stars, the average and customer quotes appear automatically once you approve real reviews from customers with delivered orders.
 - **Sale prices** (₹1,700 instead of ₹2,500, "32% off", bundle ₹2,499) are not shown. The site uses the prices in your database. Set a sale price in Admin > Products and the crossed-out price and "% off" pill appear exactly as in Figma.
 - **"Therapist approved" and "Loved by 100+ journalers"** promise badges are hidden until you confirm they are true.
 - **Monthly / Yearly plan prices** (₹199, ₹1,999) are Figma samples. Upgrade shows "Plans are being set up" until you create plans in Admin.
 - **Grey photo boxes** on the Hub tool pages and Careers are where your photos will go.
-- **Careers**: Figma shows open roles and an application form. Not built, because the brief does not list it. Ask me if you want it.
+- **Careers**: now built as in Figma (you chose this): roles from Admin > Careers, application form, applications in Admin > Messages.
 - **"Cancel plan" button**: not shown, because plans do not renew automatically, so there is nothing to cancel. The page says so.
 - Admin and therapist-portal screens were checked for working buttons and layout, but not yet compared pixel by pixel with their Figma frames.
+- **Checkout payment choice**: Figma shows UPI / Cards / Netbanking / Wallets as on-page options. Razorpay's secure window asks for that choice, so the page describes the options instead of showing buttons that would do nothing.

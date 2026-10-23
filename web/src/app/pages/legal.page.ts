@@ -1,33 +1,49 @@
 import { Component, inject } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 
-interface Doc { title: string; sections: string[] }
+interface Doc { title: string; sections: { h: string; p?: string }[] }
 
+const TODO = 'Placeholder text. A lawyer must review the real policy before launch.';
+
+/** Privacy, Terms, Shipping & Returns (Figma Final Version "New / Policy and Terms" 3004:718). All text is placeholder until a lawyer reviews it. */
 @Component({
   standalone: true,
-  imports: [RouterLink],
   template: `
-    <section class="section">
-      <div class="container container--narrow stack">
-        <nav class="row" aria-label="Legal pages">
-          <a routerLink="/privacy" class="chip" [class.active]="kind === 'privacy'">Privacy Policy</a>
-          <a routerLink="/terms" class="chip" [class.active]="kind === 'terms'">Terms of Service</a>
-          <a routerLink="/shipping-returns" class="chip" [class.active]="kind === 'shipping-returns'">Shipping &amp; Returns</a>
-        </nav>
+    <section class="legal">
+      <div class="col">
         <h1>{{ doc.title }}</h1>
-        <p class="notice notice--warn">Placeholder text. The final wording must be written and reviewed by a legal professional before launch. Paniquill handles personal writing and health-related information, so the final policy must cover India's DPDP Act 2023, consent, retention and deletion.</p>
-        @for (s of doc.sections; track s) { <h2 class="h">{{ s }}</h2><p class="muted">Final text to be added by the owner.</p> }
+        <p class="updated">Last updated: to be set when the final text is approved</p>
+        @for (s of doc.sections; track s.h; let i = $index) {
+          <h2>{{ i + 1 }}. {{ s.h }}</h2>
+          <p>{{ s.p || todo }}</p>
+        }
+        <p class="note">Privacy Policy, Terms of Service and Shipping &amp; Returns use the same layout.</p>
       </div>
     </section>
   `,
-  styles: [`.h { font-size: 1.5rem; margin: .8em 0 0; }`],
+  styles: [`
+    .legal { padding-block: 40px 70px; }
+    .col { max-width: 840px; margin-inline: auto; padding-inline: var(--gutter); box-sizing: content-box; }
+    h1 { font-size: clamp(2rem, 2.5vw, 2.25rem); margin: 0 0 6px; }
+    .updated { margin: 0 0 22px; font-size: .8rem; color: var(--muted); }
+    h2 { font-size: 1.375rem; margin: 26px 0 10px; }
+    p { margin: 0; color: var(--navy); font-size: 1rem; line-height: 1.6; }
+    .note { margin-top: 22px; font-size: .8rem; color: var(--muted); }
+  `],
 })
 export class LegalPage {
   readonly kind = inject(ActivatedRoute).snapshot.data['kind'] as string;
+  readonly todo = TODO;
   private readonly docs: Record<string, Doc> = {
-    privacy: { title: 'Privacy Policy', sections: ['What we collect', 'How we use it', 'How your journal and chats are protected', 'Sharing and storage', 'Your choices: export and delete your data', 'Contact us'] },
-    terms: { title: 'Terms of Service', sections: ['Using Paniquill', 'Not a medical service or diagnosis', 'Accounts, free trial and plans', 'Payments', 'Therapy sessions', 'Contact us'] },
-    'shipping-returns': { title: 'Shipping & Returns', sections: ['Shipping within India (free)', 'Delivery times', 'Returns and refunds', 'Cancelling an order', 'Contact us'] },
+    privacy: { title: 'Privacy Policy', sections: [{ h: 'What we collect' }, { h: 'How we use it' }, { h: 'Your rights (access, export, delete)', p: 'You can download all your data or delete your account and everything in it from the My Data page in your account. ' + TODO }, { h: 'Contact' }] },
+    terms: { title: 'Terms of Service', sections: [{ h: 'Using Paniquill' }, { h: 'Not a medical service or diagnosis', p: 'Paniquill tools, including the Anxiety Meter and the Paniquill Companion, are for self-reflection. They are not a diagnosis or medical advice. ' + TODO }, { h: 'Accounts, free trial and plans' }, { h: 'Payments' }, { h: 'Therapy sessions' }, { h: 'Contact' }] },
+    'shipping-returns': { title: 'Shipping & Returns', sections: [
+      { h: 'Shipping', p: 'We ship within India only, and shipping is free on every order. ' + TODO },
+      { h: 'Delivery times', p: 'Delivery times will be shown at checkout once confirmed. ' + TODO },
+      { h: 'Returns', p: 'We accept returns only if your order arrived damaged or you received the wrong item. Please write to us within 7 days of delivery and include a photo. We will then arrange a refund or a replacement. ' + TODO },
+      { h: 'Cancelling an order' },
+      { h: 'Contact' },
+    ] },
   };
   readonly doc = this.docs[this.kind] ?? this.docs['privacy'];
 }

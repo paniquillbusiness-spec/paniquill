@@ -11,18 +11,16 @@ import { SITE, rupees } from '../site';
   standalone: true,
   imports: [RouterLink, RouterLinkActive, MySessions],
   template: `
-    <section class="section section--peach head">
-      <div class="container"><h1>My account</h1><p class="muted">{{ auth.user()?.name }} · {{ auth.user()?.email }}</p></div>
-    </section>
-    <section class="section">
+    <section class="acct-sec">
       <div class="container acct">
-        <nav class="side" aria-label="Account">
-          <a routerLink="/account/orders" routerLinkActive="on">My Orders</a>
-          <a routerLink="/account/sessions" routerLinkActive="on">My Sessions</a>
-          <a routerLink="/account/plan" routerLinkActive="on">My Plan</a>
-          <a routerLink="/account/profile" routerLinkActive="on">My Profile</a>
-          <a routerLink="/account/data" routerLinkActive="on">My Data</a>
-          <button type="button" class="link-btn" (click)="logout()">Log out</button>
+        <h1>{{ titles[tab] }}</h1>
+        <nav class="tabs" aria-label="Account">
+          <a routerLink="/account/orders" routerLinkActive="on">My orders</a>
+          <a routerLink="/account/sessions" routerLinkActive="on">My sessions</a>
+          <a routerLink="/account/plan" routerLinkActive="on">My plan</a>
+          <a routerLink="/account/profile" routerLinkActive="on">My profile</a>
+          <a routerLink="/account/data" routerLinkActive="on">My data</a>
+          <button type="button" (click)="logout()">Log out</button>
         </nav>
         <div class="main stack stack--lg">
           @switch (tab) {
@@ -55,6 +53,7 @@ import { SITE, rupees } from '../site';
                   @else if (a.status === 'active') { <h3>Plan active</h3><p>{{ a.daysLeft }} day{{ a.daysLeft === 1 ? '' : 's' }} left in this period.</p> }
                   @else { <h3>Your free trial has ended</h3><p>Choose a plan to keep using the Journal Hub tools.</p> }
                   <a routerLink="/upgrade" class="btn" style="justify-self:start">{{ a.status === 'active' ? 'Extend my plan' : 'Upgrade' }}</a>
+                  <p class="muted small m0">Plans do not renew automatically, so there is nothing to cancel: your access simply ends when the time runs out.</p>
                 </div>
               }
             }
@@ -102,11 +101,18 @@ import { SITE, rupees } from '../site';
     </section>
   `,
   styles: [`
-    .acct { display: grid; grid-template-columns: 220px 1fr; gap: clamp(20px, 4vw, 56px); align-items: start; }
-    .side { display: grid; gap: 6px; } .side a, .side button { padding: 10px 16px; border-radius: 999px; text-decoration: none; min-height: 44px; display: flex; align-items: center; text-align: left; }
-    .side a.on { background: var(--navy); color: #fff; } .side a:hover:not(.on) { background: var(--peach); }
-    .between { justify-content: space-between; } .m0 { margin: 0; } h2 { margin: 0; font-size: 1.8rem; } .head h1, .head p { margin: 0; }
-    @media (max-width: 860px) { .acct { grid-template-columns: 1fr; } .side { grid-auto-flow: column; overflow-x: auto; grid-auto-columns: max-content; } }
+    .acct-sec { padding-block: clamp(32px, 4vw, 56px) clamp(40px, 4vw, 60px); }
+    .acct { max-width: 1440px; padding-inline: clamp(20px, 8.3vw, 120px); }
+    .acct h1 { margin: 0 0 22px; font-size: clamp(2rem, 2.5vw, 2.25rem); }
+    .tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 28px; }
+    .tabs a, .tabs button { background: #f2ece8; border: 0; font: inherit; color: var(--navy); font-weight: 500; font-size: .85rem; padding: 0 18px; border-radius: 999px; min-height: 44px; display: inline-flex; align-items: center; text-decoration: none; cursor: pointer; }
+    .tabs a.on { background: var(--sand); }
+    .tabs a:hover:not(.on), .tabs button:hover { background: var(--rose); }
+    .main { max-width: 1200px; }
+    .main > h2 { display: none; }
+    .main ::ng-deep .card--white, .main .card--white { background: var(--peach); border: 0; box-shadow: none; border-radius: 24px; }
+    .between { justify-content: space-between; } .m0 { margin: 0; } h2 { margin: 0; font-size: 1.8rem; }
+    @media (max-width: 860px) { .tabs { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; } .tabs a, .tabs button { flex: none; } }
   `],
 })
 export class AccountPage {
@@ -115,6 +121,7 @@ export class AccountPage {
   private readonly router = inject(Router);
   readonly site = SITE; readonly rupees = rupees;
   readonly tab = inject(ActivatedRoute).snapshot.data['tab'] as string;
+  readonly titles: Record<string, string> = { orders: 'My orders', sessions: 'My sessions', plan: 'My plan', profile: 'My profile', data: 'My data' };
   readonly orders = signal<Order[] | null>(null);
   constructor() {
     this.auth.ensureUser().subscribe();

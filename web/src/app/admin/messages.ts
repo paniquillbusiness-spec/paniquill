@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { AdminApi } from './admin-api';
 
@@ -6,12 +6,15 @@ import { AdminApi } from './admin-api';
   standalone: true,
   imports: [DatePipe],
   template: `
-    <div class="adm-head"><h2>Messages</h2></div>
+    <div class="adm-head"><div><h2>Messages</h2><p class="muted sub">Messages from the 4 contact paths</p></div></div>
+    <div class="row filters" role="group" aria-label="Filter messages">
+      @for (f of topics; track f) { <button type="button" class="chip" [class.active]="topic() === f" (click)="topic.set(f)">{{ f === 'all' ? 'All' : f }} ({{ countTopic(f) }})</button> }
+    </div>
     <div class="table-wrap">
       <table class="adm-table">
         <thead><tr><th>Date</th><th>Topic</th><th>From</th><th>Message</th><th>Done?</th></tr></thead>
         <tbody>
-        @for (m of items(); track m.id) {
+        @for (m of shownItems(); track m.id) {
           <tr>
             <td>{{ m.createdAt | date: 'medium' }}</td><td>{{ m.topic }}</td>
             <td>{{ m.name }}<br><a [href]="'mailto:' + m.email">{{ m.email }}</a>@if (m.phone) { <br>{{ m.phone }} }</td>
@@ -41,11 +44,15 @@ import { AdminApi } from './admin-api';
       </table>
     </div>
   `,
-  styles: [`.apps-h { margin-top: 36px; }`],
+  styles: [`.apps-h { margin-top: 36px; } .sub { margin: 4px 0 0; font-size: .85rem; } .filters { margin-bottom: 14px; } .filters .chip { text-transform: capitalize; }`],
 })
 export class MessagesAdmin {
   private readonly api = inject(AdminApi);
   readonly items = signal<any[]>([]);
+  readonly topics = ['all', 'general', 'therapy', 'orders', 'collaboration'];
+  readonly topic = signal('all');
+  readonly shownItems = computed(() => this.items().filter((m) => this.topic() === 'all' || m.topic === this.topic()));
+  countTopic(t: string) { return t === 'all' ? this.items().length : this.items().filter((m) => m.topic === t).length; }
   readonly apps = signal<any[]>([]); readonly confirmId = signal('');
   constructor() {
     this.api.get<any[]>('messages').subscribe({ next: (r) => this.items.set(r), error: (e) => this.api.fail(e) });

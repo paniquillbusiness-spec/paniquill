@@ -30,7 +30,7 @@ const tm = (iso: string) => new Date(iso).toLocaleTimeString('en-IN', { timeZone
       <p class="muted small m0">You see the client's first name, time and session type only. Journal, mood and chat data stay private to the client.</p>
     </div>
   `,
-  styles: [`.m0 { margin: 0; } .small { font-size: .85rem; } .grow { flex: 1; min-width: 160px; } .t { min-width: 56px; font-family: var(--font-heading); }
+  styles: [`.m0 { margin: 0; } .small { font-size: .85rem; } .grow { flex: 1; min-width: 160px; } .t { min-width: 56px; font-family: var(--font-head); }
     .row-s { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; background: var(--peach); border-radius: 14px; padding: 12px 16px; }`],
 })
 export class TodayPage {

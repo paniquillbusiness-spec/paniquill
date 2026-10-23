@@ -163,7 +163,7 @@ textarea { min-height: 130px; resize: vertical; }
 .dots button.on { width: 28px; background: var(--navy); }
 
 /* Tables (admin) scroll inside their own container */
-.table-wrap { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--radius-sm); border: 1px solid var(--rose); }
+.table-wrap { position: relative; background: #fff; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: var(--radius-sm); border: 1px solid var(--rose); }
 table { width: 100%; border-collapse: collapse; font-size: .92rem; min-width: 560px; }
 th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--rose); vertical-align: top; }
 th { font-weight: 500; background: var(--peach); white-space: nowrap; }

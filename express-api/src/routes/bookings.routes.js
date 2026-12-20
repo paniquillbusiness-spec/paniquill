@@ -1,0 +1,676 @@
+'use strict';
+const router = require('express').Router();
+const prisma = require('../prisma');
+const { authenticate } = require('../middleware/auth');
+const { requireRole } = require('../middleware/rbac');
+const { paginate } = require('../lib/utils');
+const { FROM_NOREPLY, sendMail, sendTemplatedEmail, sendBookingConfirmation } = require('../lib/mail');
+const { sendWhatsAppMessage } = require('../lib/whatsapp');
+const { acquireLock, releaseLock } = require('../lib/redis');
+const { enqueue } = require('../lib/queues');
+const {
+  getBusyWindows,
+  createCalendarEvent,
+  buildAddToCalendarUrl,
+} = require('../lib/googleCalendar');
+const { isSlotAllowedBySchedule, invalidateTherapistSlotsCache } = require('../lib/therapistSlots');
+const { formatSessionId } = require('../lib/payouts');
+const {
+  isDailyConfigured,
+  isDailyUrl,
+  extractDailyRoomName,
+  createDailyRoom,
+  createDailyMeetingToken,
+  deleteDailyRoom,
+} = require('../lib/dailyVideo');
+
+async function enrichWithTherapists(bookings) {
+  if (!bookings || !bookings.length) return [];
+  const therapistIds = [...new Set(bookings.map((b) => b.therapistId).filter(Boolean))];
+  if (!therapistIds.length) return bookings;
+
+  const therapists = await prisma.therapist.findMany({
+    where: { id: { in: therapistIds } },
+    select: { id: true, name: true, slug: true, photoUrl: true, credentials: true },
+  });
+  const map = new Map(therapists.map((t) => [t.id, t]));
+
+  return bookings.map((b) => ({
+    ...b,
+    therapist: map.get(b.therapistId) || null,
+  }));
+}
+
+// ─── Create booking (Redis mutex + PostgreSQL unique partial index = zero double-booking) ─
+router.post('/', authenticate, async (req, res, next) => {
+  try {
+    const { therapistSlug, startsAt, type, customerPhone } = req.body;
+    if (!therapistSlug || !startsAt) return res.status(400).json({ message: 'therapistSlug and startsAt required.' });
+
+    const therapist = await prisma.therapist.findUnique({ where: { slug: therapistSlug } });
+    if (!therapist || !therapist.active) return res.status(404).json({ message: 'Therapist not found.' });
+
+    const isDiscovery = type === 'discovery';
+    const durationMins = isDiscovery ? 15 : (therapist.sessionMinutes || 50);
+    const start = new Date(startsAt);
+    if (Number.isNaN(start.getTime()) || start.getTime() < Date.now() + 30 * 60_000) {
+      return res.status(400).json({ code: 'PAST_SLOT', message: 'This date or time has already passed. Please select a valid future slot.' });
+    }
+    const end = new Date(start.getTime() + durationMins * 60000);
+    const amountPaise = isDiscovery
+      ? (therapist.discoveryFeePaise || 0)
+      : (therapist.feePaise || 0);
+
+    // Atomic distributed lock on this therapist + slot prevents concurrent double-booking
+    const slotLockKey = `lock:slot:${therapist.id}:${start.toISOString()}`;
+    const lockToken = await acquireLock(slotLockKey, 15);
+    if (!lockToken) {
+      return res.status(409).json({
+        code: 'SLOT_ALREADY_BOOKED',
+        message: 'This slot is currently being booked by another customer. Please choose another available time.',
+      });
+    }
+
+    try {
+      // Verify slot is still in therapist's live weekly availability and not on a Day Off
+      const schedCheck = await isSlotAllowedBySchedule(therapist.id, start);
+      if (!schedCheck.allowed) {
+        return res.status(409).json({
+          code: 'SLOT_UNAVAILABLE',
+          message: schedCheck.reason,
+        });
+      }
+
+      // Auto-release stale unpaid pending holds older than 10 minutes
+      const holdCutoff = new Date(Date.now() - 10 * 60_000);
+      await prisma.booking.updateMany({
+        where: {
+          therapistId: therapist.id,
+          status: { in: ['PENDING', 'pending'] },
+          paidAt: null,
+          createdAt: { lt: holdCutoff },
+        },
+        data: { status: 'expired' },
+      });
+
+      // Conflict check in DB
+      const conflict = await prisma.booking.findFirst({
+        where: {
+          therapistId: therapist.id,
+          status: { in: ['PENDING', 'CONFIRMED', 'pending', 'confirmed'] },
+          startsAt: { lt: end },
+          endsAt: { gt: start },
+        },
+      });
+      if (conflict) {
+        return res.status(409).json({
+          code: 'SLOT_ALREADY_BOOKED',
+          message: 'This slot is already booked. Please choose another available time.',
+        });
+      }
+
+      // Live Google Calendar FreeBusy conflict check (if configured)
+      const gcalCheck = await getBusyWindows(therapist.googleCalendarId, start, end);
+      if (gcalCheck.synced && gcalCheck.busy.some((b) => start.getTime() < b.end && end.getTime() > b.start)) {
+        return res.status(409).json({
+          code: 'SLOT_ALREADY_BOOKED',
+          message: 'This slot was just taken on the therapist’s Google Calendar.',
+        });
+      }
+
+      const summary = isDiscovery
+        ? `Paniquill 15-min Discovery Call with ${therapist.name}`
+        : `Paniquill Therapy Session with ${therapist.name}`;
+      const initialStatus = amountPaise === 0 ? 'confirmed' : 'pending';
+
+      // Create private Daily.co room (preferred: therapist=Host, client=Guest) or fallback to Google Calendar
+      // ONLY for free (confirmed) bookings. Paid sessions create their room after payment verifies.
+      let calEvent = null;
+      let dailyRoom = null;
+      if (initialStatus === 'confirmed') {
+        if (isDailyConfigured()) {
+          dailyRoom = await createDailyRoom({ startsAt: start, endsAt: end, isDiscovery });
+        }
+        if (!dailyRoom) {
+          calEvent = await createCalendarEvent({
+            calendarId: therapist.googleCalendarId,
+            summary,
+            description: `Private Paniquill session (${isDiscovery ? 'Free Discovery Call' : `${durationMins}-min Session`}). Restricted to therapist and booked client.`,
+            startsAt: start,
+            endsAt: end,
+            attendeeEmails: [req.user?.email, therapist.email],
+          });
+        }
+      }
+
+      const meetingLink = initialStatus === 'confirmed'
+        ? (dailyRoom?.roomUrl || calEvent?.meetingLink || therapist.meetingLink || null)
+        : null;
+
+      let booking;
+      try {
+        booking = await prisma.booking.create({
+          data: {
+            userId: req.user.id,
+            therapistId: therapist.id,
+            type: isDiscovery ? 'discovery' : 'session',
+            startsAt: start,
+            endsAt: end,
+            amountPaise,
+            status: initialStatus,
+            meetingLink,
+            customerPhone: customerPhone ? String(customerPhone).trim().slice(0, 32) : null,
+          },
+        });
+      } catch (dbErr) {
+        if (dbErr.code === 'P2002') {
+          return res.status(409).json({
+            code: 'SLOT_ALREADY_BOOKED',
+            message: 'This slot was just booked by another customer. Please choose another available time.',
+          });
+        }
+        throw dbErr;
+      }
+
+      // Notify customer (Email from noreply@ + WhatsApp) & therapist when booking is confirmed immediately
+      if (initialStatus === 'confirmed') {
+        const whenIst = start.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
+        if (req.user?.email) {
+          sendBookingConfirmation({ to: req.user.email, booking: { ...booking, therapist }, therapistName: therapist.name }).catch(() => {});
+        }
+        if (booking.customerPhone) {
+          sendWhatsAppMessage(
+            booking.customerPhone,
+            `Paniquill: Your session with ${therapist.name} is confirmed for ${whenIst} IST.${meetingLink ? ` Join link: ${meetingLink}` : ''}`
+          ).catch(() => {});
+        }
+        if (therapist.email) {
+          sendMail({
+            to: therapist.email,
+            subject: `New Session Booked — ${whenIst} IST`,
+            text: `Hi ${therapist.name},\n\nA new ${booking.type} session has been booked for ${whenIst} IST.\nClient: ${req.user?.email || 'Paniquill Member'}\n${meetingLink ? `Google Meet: ${meetingLink}\n` : ''}\nView in your Therapist Portal.`,
+          }).catch(() => {});
+        }
+        enqueue('alerts', 'booking_confirmed', {
+          channel: 'orders',
+          title: `Therapy Slot Booked — ${therapist.name}`,
+          message: `${req.user?.email || 'Customer'} booked ${whenIst} IST`,
+        }).catch(() => {});
+      }
+
+      const googleCalendarUrl = buildAddToCalendarUrl({
+        title: summary,
+        details: meetingLink ? `Join video call: ${meetingLink}` : 'Join the video call from your Paniquill account once payment is completed.',
+        startsAt: start,
+        endsAt: end,
+        location: meetingLink || 'Online Video Session (Paniquill)',
+      });
+
+      await invalidateTherapistSlotsCache(therapist.slug);
+      res.status(201).json({
+        ...booking,
+        calendarEventId: calEvent?.eventId || null,
+        googleCalendarUrl,
+      });
+    } finally {
+      await releaseLock(slotLockKey, lockToken).catch(() => {});
+    }
+  } catch (err) { next(err); }
+});
+
+// ─── Get user's bookings ──────────────────────────────────────────────────────
+router.get('/mine', authenticate, async (req, res, next) => {
+  try {
+    const bookings = await prisma.booking.findMany({
+      where: { userId: req.user.id },
+      orderBy: { startsAt: 'desc' },
+    });
+    const enriched = await enrichWithTherapists(bookings);
+    res.json(enriched.map((b) => ({
+      ...b,
+      canCancel: ['confirmed', 'CONFIRMED'].includes(b.status) && new Date(b.startsAt) > new Date(Date.now() + 24 * 60 * 60 * 1000),
+      freeCancel: ['confirmed', 'CONFIRMED'].includes(b.status) && new Date(b.startsAt) > new Date(Date.now() + 48 * 60 * 60 * 1000),
+      canReschedule: ['confirmed', 'CONFIRMED'].includes(b.status) && new Date(b.startsAt) > new Date(Date.now() + 60 * 60 * 1000),
+    })));
+  } catch (err) { next(err); }
+});
+
+// ─── Customer / Admin Reschedule (blocks completed & past slots, updates Daily room, sends branded emails) ─
+router.post('/:id/reschedule', authenticate, async (req, res, next) => {
+  try {
+    const { newStartsAt } = req.body || {};
+    if (!newStartsAt) return res.status(400).json({ message: 'newStartsAt is required.' });
+
+    const booking = await prisma.booking.findUnique({
+      where: { id: req.params.id },
+      include: { user: { select: { id: true, name: true, email: true } } },
+    });
+    if (!booking) return res.status(404).json({ message: 'Booking not found.' });
+
+    const role = String(req.user.role || '').toUpperCase();
+    const isOwner = booking.userId === req.user.id;
+    const isAdmin = ['ADMIN', 'OWNER', 'STAFF'].includes(role);
+    if (!isOwner && !isAdmin) return res.status(403).json({ message: 'Access denied.' });
+
+    const curStatus = String(booking.status || '').toLowerCase();
+    if (curStatus === 'completed') {
+      return res.status(400).json({ code: 'SESSION_COMPLETED', message: 'Completed sessions cannot be rescheduled.' });
+    }
+    if (!['confirmed', 'pending', 'paid_needs_reschedule'].includes(curStatus)) {
+      return res.status(400).json({ message: 'Only active bookings can be rescheduled.' });
+    }
+
+    const ONE_HOUR_MS = 60 * 60 * 1000;
+    if (!isAdmin && curStatus !== 'paid_needs_reschedule' && new Date(booking.startsAt).getTime() - Date.now() < ONE_HOUR_MS) {
+      return res.status(400).json({
+        code: 'RESCHEDULE_WINDOW_CLOSED',
+        message: 'Sessions can only be rescheduled at least 1 hour before the scheduled start time.',
+      });
+    }
+
+    const nextStart = new Date(newStartsAt);
+    if (Number.isNaN(nextStart.getTime()) || nextStart.getTime() < Date.now() + 30 * 60 * 1000) {
+      return res.status(400).json({ code: 'PAST_SLOT', message: 'This date or time has already passed. Please choose a valid future time slot.' });
+    }
+    const durationMs = Math.max(15 * 60_000, new Date(booking.endsAt).getTime() - new Date(booking.startsAt).getTime());
+    const nextEnd = new Date(nextStart.getTime() + durationMs);
+
+    // Strictly check therapist's real availability & days off
+    const schedCheck = await isSlotAllowedBySchedule(booking.therapistId, nextStart);
+    if (!schedCheck.allowed) {
+      return res.status(409).json({ code: 'SLOT_UNAVAILABLE', message: schedCheck.reason });
+    }
+
+    const slotLockKey = `lock:slot:${booking.therapistId}:${nextStart.toISOString()}`;
+    const locked = await acquireLock(slotLockKey, 15);
+    if (!locked) {
+      return res.status(409).json({ code: 'SLOT_ALREADY_BOOKED', message: 'The selected new slot is currently being booked.' });
+    }
+
+    let updated;
+    let therapist;
+    try {
+      const conflict = await prisma.booking.findFirst({
+        where: {
+          id: { not: booking.id },
+          therapistId: booking.therapistId,
+          status: { in: ['PENDING', 'CONFIRMED', 'pending', 'confirmed'] },
+          startsAt: { lt: nextEnd },
+          endsAt: { gt: nextStart },
+        },
+      });
+      if (conflict) {
+        return res.status(409).json({ code: 'SLOT_ALREADY_BOOKED', message: 'This slot is already booked. Please pick another time.' });
+      }
+
+      // Refresh Daily.co room with new start/end window if Daily is configured
+      let nextMeetingLink = booking.meetingLink || null;
+      if (isDailyConfigured()) {
+        const freshRoom = await createDailyRoom({
+          bookingId: booking.id,
+          startsAt: nextStart,
+          endsAt: nextEnd,
+          isDiscovery: booking.type === 'discovery',
+        });
+        if (freshRoom?.roomUrl) {
+          if (isDailyUrl(booking.meetingLink)) deleteDailyRoom(booking.meetingLink).catch(() => {});
+          nextMeetingLink = freshRoom.roomUrl;
+        }
+      }
+
+      try {
+        updated = await prisma.booking.update({
+          where: { id: booking.id },
+          data: {
+            startsAt: nextStart,
+            endsAt: nextEnd,
+            status: curStatus === 'paid_needs_reschedule' ? 'confirmed' : booking.status,
+            meetingLink: nextMeetingLink,
+            rescheduleCount: { increment: 1 },
+            rescheduledAt: new Date(),
+            remind24Sent: false,
+            remind1Sent: false,
+            remind15mSent: false,
+          },
+        });
+      } catch (dbErr) {
+        if (dbErr.code === 'P2002') {
+          return res.status(409).json({ code: 'SLOT_ALREADY_BOOKED', message: 'This slot was just booked. Please pick another time.' });
+        }
+        throw dbErr;
+      }
+
+      therapist = await prisma.therapist.findUnique({ where: { id: booking.therapistId } });
+      // Immediately release old slot & reserve new slot in Redis cache
+      await invalidateTherapistSlotsCache(therapist?.slug);
+    } finally {
+      await releaseLock(slotLockKey, locked).catch(() => {});
+    }
+
+    const oldWhenIst = new Date(booking.startsAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
+    const whenIst = nextStart.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
+    const sessionCode = formatSessionId(booking.id);
+    const siteUrl = (process.env.WEBSITE_URL || 'http://localhost:3000').replace(/\/$/, '');
+    const portalUrl = (process.env.THERAPIST_PORTAL_URL || 'http://localhost:3002').replace(/\/$/, '');
+    const joinUrl = `${siteUrl}/account/orders#sessions`;
+    const customerEmail = booking.user?.email || (isOwner ? req.user?.email : null);
+    const customerName = booking.user?.name || 'there';
+
+    // Branded professional HTML email to Customer
+    if (customerEmail) {
+      sendTemplatedEmail('booking_rescheduled', {
+        from: FROM_NOREPLY,
+        to: customerEmail,
+        vars: {
+          name: customerName,
+          therapistName: therapist?.name || 'your Paniquill therapist',
+          dateTimeIst: whenIst,
+          joinUrl,
+        },
+      }).catch(() => {});
+    }
+    if (updated.customerPhone) {
+      sendWhatsAppMessage(
+        updated.customerPhone,
+        `Paniquill (${sessionCode}): Your session with ${therapist?.name || 'your therapist'} has been rescheduled to ${whenIst} IST. Join from: ${joinUrl}`
+      ).catch(() => {});
+    }
+    // Notify Therapist of exact schedule change (old -> new time)
+    if (therapist?.email) {
+      sendMail({
+        from: FROM_NOREPLY,
+        to: therapist.email,
+        subject: `Session ${sessionCode} Rescheduled — ${whenIst} IST`,
+        text: `Hi ${therapist.name},\n\nSession ${sessionCode} with ${customerName} has been rescheduled.\nPrevious Time: ${oldWhenIst} IST (now released & available)\nNew Time: ${whenIst} IST\n\nManage your schedule & start as Host in your Therapist Portal: ${portalUrl}/sessions\n\nWarm regards,\nPaniquill Therapy Care`,
+      }).catch(() => {});
+    }
+
+    res.json({ ok: true, booking: updated, sessionCode, message: `Session ${sessionCode} rescheduled to ${whenIst} IST. Previous slot is now available again.` });
+  } catch (err) { next(err); }
+});
+
+// ─── Cancel booking ───────────────────────────────────────────────────────────
+router.post('/:id/cancel', authenticate, async (req, res, next) => {
+  try {
+    const booking = await prisma.booking.findUnique({ where: { id: req.params.id } });
+    if (!booking) return res.status(404).json({ message: 'Booking not found.' });
+    const role = String(req.user.role || '').toUpperCase();
+    const isOwner = booking.userId === req.user.id;
+    const isAdmin = ['ADMIN', 'OWNER', 'STAFF'].includes(role);
+    if (!isOwner && !isAdmin) return res.status(403).json({ message: 'Access denied.' });
+
+    await prisma.booking.update({
+      where: { id: booking.id },
+      data: {
+        status: 'cancelled',
+        cancelledAt: new Date(),
+        cancelledBy: role === 'USER' ? 'user' : 'admin',
+      },
+    });
+    const t = await prisma.therapist.findUnique({ where: { id: booking.therapistId }, select: { slug: true } });
+    if (isDailyUrl(booking.meetingLink)) deleteDailyRoom(booking.meetingLink).catch(() => {});
+    await invalidateTherapistSlotsCache(t?.slug);
+    res.json({ ok: true });
+  } catch (err) { next(err); }
+});
+
+// ─── Customer: Join Video Session (mints signed Daily.co Guest token; therapist is Host) ─
+router.get('/:id/join', authenticate, async (req, res, next) => {
+  try {
+    const booking = await prisma.booking.findUnique({ where: { id: req.params.id } });
+    if (!booking) return res.status(404).json({ message: 'Booking not found.' });
+
+    const role = String(req.user.role || '').toUpperCase();
+    const isOwner = booking.userId === req.user.id;
+    const isAdmin = ['ADMIN', 'OWNER', 'STAFF'].includes(role);
+    if (!isOwner && !isAdmin) return res.status(403).json({ message: 'Access denied.' });
+
+    const st = String(booking.status || '').toLowerCase();
+    if (['cancelled', 'expired'].includes(st)) {
+      return res.status(400).json({ message: 'This session is no longer active.' });
+    }
+
+    // Record first customer join timestamp for session attendance & duration audit
+    await prisma.$executeRaw`
+      UPDATE bookings
+      SET "customerJoinedAt" = COALESCE("customerJoinedAt", NOW())
+      WHERE id = ${booking.id}::uuid
+    `.catch(() => {});
+
+    const therapist = await prisma.therapist.findUnique({
+      where: { id: booking.therapistId },
+      select: { name: true, meetingLink: true },
+    });
+
+    let roomUrl = booking.meetingLink || null;
+    // Upgrade legacy or link-less bookings to a private Daily room on-the-fly once DAILY_API_KEY is active
+    if (isDailyConfigured() && !isDailyUrl(roomUrl)) {
+      const created = await createDailyRoom({
+        bookingId: booking.id,
+        startsAt: booking.startsAt,
+        endsAt: booking.endsAt,
+        isDiscovery: booking.type === 'discovery',
+      });
+      if (created?.roomUrl) {
+        roomUrl = created.roomUrl;
+        await prisma.booking.update({ where: { id: booking.id }, data: { meetingLink: roomUrl } });
+      }
+    }
+
+    if (isDailyConfigured() && isDailyUrl(roomUrl)) {
+      const roomName = extractDailyRoomName(roomUrl);
+      const user = await prisma.user.findUnique({ where: { id: req.user.id }, select: { name: true, email: true } });
+      const tok = await createDailyMeetingToken({
+        roomName,
+        roomUrl,
+        userName: user?.name || user?.email || 'Paniquill Client',
+        isOwner: false,
+        endsAt: booking.endsAt,
+      });
+      if (!tok) return res.status(502).json({ message: 'Could not generate session join token. Please try again.' });
+      return res.json({
+        provider: 'daily',
+        role: 'guest',
+        joinUrl: tok.joinUrl,
+        roomUrl,
+        startsAt: booking.startsAt,
+        endsAt: booking.endsAt,
+        therapistName: therapist?.name || 'Therapist',
+      });
+    }
+
+    const fallback = roomUrl || therapist?.meetingLink || null;
+    if (!fallback) return res.status(404).json({ message: 'Video link is not ready yet. Please check back shortly.' });
+    res.json({
+      provider: 'external',
+      role: 'guest',
+      joinUrl: fallback,
+      startsAt: booking.startsAt,
+      endsAt: booking.endsAt,
+      therapistName: therapist?.name || 'Therapist',
+    });
+  } catch (err) { next(err); }
+});
+
+// ─── Update booking (Meeting link, status, notes) ─────────────────────────────
+router.patch('/:id', authenticate, requireRole('ADMIN', 'OWNER', 'STAFF', 'THERAPIST'), async (req, res, next) => {
+  try {
+    const role = String(req.user.role || '').toUpperCase();
+    if (role === 'THERAPIST') {
+      const myTherapist = await prisma.therapist.findFirst({ where: { userId: req.user.id } });
+      const existing = await prisma.booking.findUnique({ where: { id: req.params.id } });
+      if (!existing) return res.status(404).json({ message: 'Booking not found.' });
+      if (!myTherapist || existing.therapistId !== myTherapist.id) {
+        return res.status(403).json({ message: 'Therapists can only update their own bookings.' });
+      }
+    }
+
+    const { meetingLink, status } = req.body;
+    const data = {};
+    if (meetingLink !== undefined) data.meetingLink = meetingLink;
+    if (status !== undefined) data.status = String(status).toLowerCase();
+
+    const booking = await prisma.booking.update({
+      where: { id: req.params.id },
+      data,
+    });
+    res.json(booking);
+  } catch (err) {
+    if (err.code === 'P2025') return res.status(404).json({ message: 'Booking not found.' });
+    next(err);
+  }
+});
+
+// ─── Admin: all bookings ──────────────────────────────────────────────────────
+router.get('/', authenticate, requireRole('ADMIN', 'OWNER', 'STAFF'), async (req, res, next) => {
+  try {
+    const { skip, take, page, limit } = paginate(req.query.page, req.query.limit || 50);
+    const where = {};
+    if (req.query.status && req.query.status !== 'ALL') {
+      const s = req.query.status.toLowerCase();
+      where.status = { in: [s, s.toUpperCase()] };
+    }
+
+    const [items, total] = await prisma.$transaction([
+      prisma.booking.findMany({
+        where,
+        include: { user: { select: { id: true, name: true, email: true } } },
+        skip,
+        take,
+        orderBy: { startsAt: 'desc' },
+      }),
+      prisma.booking.count({ where }),
+    ]);
+
+    const enriched = await enrichWithTherapists(items);
+    const ids = enriched.map((b) => b.id);
+    const extraMap = new Map();
+    if (ids.length) {
+      const extraRows = await prisma.$queryRaw`
+        SELECT b.id::text AS id, b."therapistJoinedAt", b."customerJoinedAt", b."sessionEndedAt",
+               b."actualDurationMins", b."attendanceStatus", b."resolutionType", b."resolutionNote",
+               tp.status AS "payoutStatus", tp."payoutCycle", tp."netPaise" AS "payoutNetPaise",
+               tp."scheduledReleaseAt", tp."releasedAt", tp.utr AS "payoutUtr"
+        FROM bookings b
+        LEFT JOIN therapist_payouts tp ON tp."bookingId" = b.id
+        WHERE b.id::text = ANY(${ids}::text[])
+      `.catch(() => []);
+      for (const r of extraRows || []) extraMap.set(r.id, r);
+    }
+
+    res.json({
+      items: enriched.map((b) => ({
+        ...b,
+        sessionCode: formatSessionId(b.id),
+        ...(extraMap.get(b.id) || {}),
+      })),
+      total,
+      page,
+      pages: Math.ceil(total / limit),
+    });
+  } catch (err) { next(err); }
+});
+
+// ─── Rebook a PAID booking whose original slot was taken during checkout (zero extra charge) ─
+router.post('/:id/rebook-paid', authenticate, async (req, res, next) => {
+  try {
+    const { startsAt } = req.body;
+    if (!startsAt) return res.status(400).json({ message: 'Please select a new time slot (startsAt).' });
+
+    const booking = await prisma.booking.findUnique({ where: { id: req.params.id } });
+    if (!booking) return res.status(404).json({ message: 'Booking not found.' });
+    if (booking.userId && booking.userId !== req.user.id) return res.status(403).json({ message: 'Access denied.' });
+    if (!booking.paidAt || String(booking.status).toLowerCase() !== 'paid_needs_reschedule') {
+      return res.status(400).json({ message: 'Only paid bookings awaiting a new slot can use this recovery flow.' });
+    }
+
+    const therapist = await prisma.therapist.findUnique({ where: { id: booking.therapistId } });
+    if (!therapist || !therapist.active) return res.status(404).json({ message: 'Therapist not found.' });
+
+    const nextStart = new Date(startsAt);
+    if (Number.isNaN(nextStart.getTime()) || nextStart.getTime() < Date.now() + 5 * 60_000) {
+      return res.status(400).json({ message: 'Please select a valid future slot.' });
+    }
+    const durationMs = Math.max(15 * 60_000, new Date(booking.endsAt).getTime() - new Date(booking.startsAt).getTime());
+    const nextEnd = new Date(nextStart.getTime() + durationMs);
+
+    const lockKey = `lock:slot:${booking.therapistId}:${nextStart.toISOString()}`;
+    const lockToken = await acquireLock(lockKey, 15);
+    if (!lockToken) {
+      return res.status(409).json({ code: 'SLOT_ALREADY_BOOKED', message: 'This slot is currently being reserved. Please choose another time.' });
+    }
+
+    try {
+      const clash = await prisma.booking.findFirst({
+        where: {
+          id: { not: booking.id },
+          therapistId: booking.therapistId,
+          status: { in: ['PENDING', 'CONFIRMED', 'pending', 'confirmed'] },
+          startsAt: { lt: nextEnd },
+          endsAt: { gt: nextStart },
+        },
+      });
+      if (clash) {
+        return res.status(409).json({ code: 'SLOT_ALREADY_BOOKED', message: 'That slot is already booked. Please choose another available time.' });
+      }
+
+      const gcalCheck = await getBusyWindows(therapist.googleCalendarId, nextStart, nextEnd);
+      if (gcalCheck.synced && gcalCheck.busy.some((b) => nextStart.getTime() < b.end && nextEnd.getTime() > b.start)) {
+        return res.status(409).json({ code: 'SLOT_ALREADY_BOOKED', message: 'That slot is busy on the therapist’s Google Calendar.' });
+      }
+
+      const summary = `Paniquill Therapy Session with ${therapist.name}`;
+      let meetingLink = null;
+      if (isDailyConfigured()) {
+        const room = await createDailyRoom({
+          bookingId: booking.id,
+          startsAt: nextStart,
+          endsAt: nextEnd,
+          isDiscovery: booking.type === 'discovery',
+        });
+        meetingLink = room?.roomUrl || null;
+      }
+      if (!meetingLink) {
+        const calEvent = await createCalendarEvent({
+          calendarId: therapist.googleCalendarId,
+          summary,
+          description: `Private Paniquill session (Recovered paid booking ${booking.paymentRef || booking.id}). Restricted to therapist and booked client.`,
+          startsAt: nextStart,
+          endsAt: nextEnd,
+          attendeeEmails: [req.user?.email, therapist.email],
+        });
+        meetingLink = calEvent?.meetingLink || therapist.meetingLink || null;
+      }
+
+      const updated = await prisma.booking.update({
+        where: { id: booking.id },
+        data: {
+          startsAt: nextStart,
+          endsAt: nextEnd,
+          status: 'confirmed',
+          meetingLink,
+          rescheduledAt: new Date(),
+        },
+      });
+
+      await invalidateTherapistSlotsCache(therapist.slug);
+      const whenIst = nextStart.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
+      if (req.user?.email) {
+        sendBookingConfirmation({ to: req.user.email, booking: { ...updated, therapist }, therapistName: therapist.name }).catch(() => {});
+      }
+      if (therapist.email) {
+        sendMail({
+          to: therapist.email,
+          subject: `New Session Booked — ${whenIst} IST`,
+          text: `Hi ${therapist.name},\n\nA paid therapy session has been confirmed for ${whenIst} IST.\nClient: ${req.user?.email || 'Paniquill Member'}\n${meetingLink ? `Google Meet: ${meetingLink}\n` : ''}\nView in your Therapist Portal.`,
+        }).catch(() => {});
+      }
+
+      res.json({ ok: true, booking: updated, calendarEventId: calEvent?.eventId || null });
+    } finally {
+      await releaseLock(lockKey, lockToken).catch(() => {});
+    }
+  } catch (err) { next(err); }
+});
+
+module.exports = router;

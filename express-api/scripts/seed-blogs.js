@@ -1,0 +1,178 @@
+'use strict';
+const prisma = require('../src/prisma');
+
+const POSTS = [
+  {
+    title: 'How to Quiet Overthinking at Night',
+    slug: 'how-to-quiet-overthinking-at-night',
+    category: 'Anxiety & Overthinking',
+    excerpt: 'Simple, science-backed ways to calm your mind, release the noise, and finally get the rest you deserve.',
+    coverImage: '/images/blog/ui/post-1-featured-night.jpg',
+    coverAlt: 'Woman sitting quietly on a couch at night',
+    authorName: 'Paniquill Team',
+    readMinutes: 6,
+    publishedAt: new Date('2025-06-22T08:00:00Z'),
+    bodyMarkdown: '## Why Nighttime Amplifies Overthinking\n\nWhen the world goes quiet, the mind often turns up the volume. Without daytime distractions, unprocessed worries surface.\n\n### 1. Perform a Brain Dump Before Bed\nWrite down every lingering thought in your journal 30 minutes before sleep so your mind knows it does not have to hold onto them overnight.\n\n### 2. The 4-7-8 Physiological Sigh\nSlow exhalations activate your parasympathetic nervous system, signaling safety to your body.\n\n### 3. Name the Story\nGently remind yourself: *Thoughts are mental events, not emergencies.*',
+  },
+  {
+    title: '15 Gentle Reminders for Hard Days',
+    slug: '15-gentle-reminders-for-hard-days',
+    category: 'Self-Love',
+    excerpt: 'Compassionate truths to hold onto when your energy is low and everything feels heavy.',
+    coverImage: '/images/blog/ui/post-2-reminders.png',
+    coverAlt: 'One small positive thought in the morning sign with glasses',
+    authorName: 'Paniquill Team',
+    readMinutes: 6,
+    publishedAt: new Date('2025-06-22T12:00:00Z'),
+    bodyMarkdown: '## Gentle Reminders When You Feel Overwhelmed\n\n1. You do not have to earn your rest.\n2. Feeling exhausted does not mean you are failing.\n3. Small steps still move you forward.\n4. You are allowed to take up space and ask for support.\n5. Today’s heaviness is not permanent.',
+  },
+  {
+    title: 'The Power of Slowing Down',
+    slug: 'the-power-of-slowing-down',
+    category: 'Mindfulness',
+    excerpt: 'How stepping out of constant urgency restores emotional clarity and nervous system balance.',
+    coverImage: '/images/blog/ui/post-3-slow-down.png',
+    coverAlt: 'Notebook saying Slow Down & Enjoy Life next to a cup of coffee',
+    authorName: 'Paniquill Team',
+    readMinutes: 5,
+    publishedAt: new Date('2025-06-25T12:00:00Z'),
+    bodyMarkdown: '## Stepping Out of Urgency Culture\n\nUrgency tricks us into treating every moment like a crisis. When we intentionally slow our pace—sipping tea without a screen, pausing for three breaths, or writing one honest paragraph—we return home to ourselves.',
+  },
+  {
+    title: 'What Overthinking Is Trying to Tell You',
+    slug: 'what-overthinking-is-trying-to-tell-you',
+    category: 'Anxiety & Overthinking',
+    excerpt: 'Overthinking is often a protective part of you trying to create certainty in an uncertain world.',
+    coverImage: '/images/blog/ui/post-4-what-to-know.png',
+    coverAlt: 'Chalkboard reading What You Need To Know',
+    authorName: 'Paniquill Team',
+    readMinutes: 7,
+    publishedAt: new Date('2025-07-10T12:00:00Z'),
+    bodyMarkdown: '## Listening Beneath the Loop\n\nInstead of fighting your racing thoughts, ask gently: *What is this part of me afraid might happen?* Naming the underlying need transforms rumination into self-understanding.',
+  },
+  {
+    title: 'Healing Is Not Linear: And That’s Okay',
+    slug: 'healing-is-not-linear-and-thats-okay',
+    category: 'Healing & Growth',
+    excerpt: 'Why setbacks are a natural part of emotional growth rather than proof that you are back at square one.',
+    coverImage: '/images/blog/ui/post-5-not-linear.png',
+    coverAlt: 'Supportive group smiling and talking together',
+    authorName: 'Paniquill Team',
+    readMinutes: 7,
+    publishedAt: new Date('2025-07-15T12:00:00Z'),
+    bodyMarkdown: '## The Spiral of Growth\n\nHealing looks less like a straight staircase and more like a spiral. Even when you revisit familiar emotions, you meet them with deeper awareness and kinder tools than before.',
+  },
+  {
+    title: 'How to Set Boundaries Without Guilt',
+    slug: 'how-to-set-boundaries-without-guilt',
+    category: 'Relationships',
+    excerpt: 'Practical scripts and mindset shifts for protecting your peace while staying connected to the people you love.',
+    coverImage: '/images/blog/ui/post-6-boundaries.png',
+    coverAlt: 'Two women having a supportive conversation on a couch',
+    authorName: 'Paniquill Team',
+    readMinutes: 5,
+    publishedAt: new Date('2025-07-20T12:00:00Z'),
+    bodyMarkdown: '## Boundaries Are Bridges, Not Walls\n\nA clear boundary protects the relationship from quiet resentment. Start small: *I want to give this my full attention, so let’s talk tomorrow afternoon.*',
+  },
+  {
+    title: 'A Letter to You on the Hard Days',
+    slug: 'a-letter-to-you-on-the-hard-days',
+    category: 'Stories',
+    excerpt: 'A quiet note for the moments when you feel like you are carrying too much all by yourself.',
+    coverImage: '/images/blog/ui/post-7-letter.png',
+    coverAlt: 'Handwritten letter beside a warm cup of tea',
+    authorName: 'Paniquill Team',
+    readMinutes: 4,
+    publishedAt: new Date('2025-08-10T12:00:00Z'),
+    bodyMarkdown: '## Dear Reader,\n\nIf today feels heavier than usual, let this page be a place where you do not have to pretend. Breathe. Let your shoulders drop an inch. You are not alone in this.',
+  },
+  {
+    title: '20 Journal Prompts for Anxiety Relief',
+    slug: '20-journal-prompts-for-anxiety-relief',
+    category: 'Journal Prompts',
+    excerpt: 'Twenty grounding questions to help you untangle anxious thoughts and return to the present moment.',
+    coverImage: '/images/blog/ui/post-8-prompts.png',
+    coverAlt: 'Woman with hands resting peacefully over her heart',
+    authorName: 'Paniquill Team',
+    readMinutes: 8,
+    publishedAt: new Date('2025-08-18T12:00:00Z'),
+    bodyMarkdown: '## 20 Grounding Prompts\n\n1. What is the loudest thought in my mind right now?\n2. What is one thing within my control today?\n3. What would I say to a dear friend feeling this exact way?',
+  },
+  {
+    title: 'How Journaling Can Rewire Your Mind',
+    slug: 'how-journaling-can-rewire-your-mind',
+    category: 'Tools & Tips',
+    excerpt: 'The neuroscience of expressive writing and how daily reflection builds calmer neural pathways.',
+    coverImage: '/images/blog/ui/post-9-rewire.png',
+    coverAlt: 'Person writing in a journal outdoors on green grass',
+    authorName: 'Paniquill Team',
+    readMinutes: 6,
+    publishedAt: new Date('2025-08-25T12:00:00Z'),
+    bodyMarkdown: '## Expressive Writing & Neuroplasticity\n\nPutting feelings into words—affect labeling—reduces amygdala reactivity and engages the prefrontal cortex, helping your brain process stress with greater resilience.',
+  },
+  {
+    title: 'Mindful Productivity Without Burnout',
+    slug: 'mindful-productivity-without-burnout',
+    category: 'Productivity',
+    excerpt: 'How to align your daily tasks with your energy levels instead of forcing relentless output.',
+    coverImage: '/images/blog/ui/post-3-slow-down.png',
+    coverAlt: 'Notebook and coffee cup on warm desk',
+    authorName: 'Paniquill Team',
+    readMinutes: 5,
+    publishedAt: new Date('2025-09-02T12:00:00Z'),
+    bodyMarkdown: '## Gentle Focus\n\nTrue productivity honors your human rhythms. Choose three meaningful intentions each morning and release the rest.',
+  },
+  {
+    title: 'Practicing Self-Compassion When You Make Mistakes',
+    slug: 'practicing-self-compassion-when-you-make-mistakes',
+    category: 'Self-Love',
+    excerpt: 'Replacing harsh inner criticism with a voice that actually helps you learn and heal.',
+    coverImage: '/images/blog/ui/post-2-reminders.png',
+    coverAlt: 'Positive morning thought sign',
+    authorName: 'Paniquill Team',
+    readMinutes: 6,
+    publishedAt: new Date('2025-09-08T12:00:00Z'),
+    bodyMarkdown: '## Softening the Inner Critic\n\nSelf-compassion is not making excuses—it is offering yourself the safety required to grow honestly.',
+  },
+  {
+    title: 'Building Daily Rituals That Anchor Your Nervous System',
+    slug: 'building-daily-rituals-that-anchor-your-nervous-system',
+    category: 'Healing & Growth',
+    excerpt: 'Tiny morning and evening anchors that create a sense of safety even during busy weeks.',
+    coverImage: '/images/blog/ui/post-5-not-linear.png',
+    coverAlt: 'People connecting in a warm setting',
+    authorName: 'Paniquill Team',
+    readMinutes: 7,
+    publishedAt: new Date('2025-09-14T12:00:00Z'),
+    bodyMarkdown: '## Small Anchors, Deep Calm\n\nFive minutes of morning sunlight and three lines of evening gratitude can steadily reshape how your body meets stress.',
+  },
+];
+
+async function main() {
+  await prisma.blogPost.deleteMany({});
+  for (const p of POSTS) {
+    await prisma.blogPost.create({
+      data: {
+        title: p.title,
+        slug: p.slug,
+        category: p.category,
+        excerpt: p.excerpt,
+        bodyMarkdown: p.bodyMarkdown,
+        bodyHtml: '<p>' + p.bodyMarkdown.replace(/\n\n/g, '</p><p>') + '</p>',
+        coverImage: p.coverImage,
+        coverAlt: p.coverAlt,
+        authorName: p.authorName,
+        readMinutes: p.readMinutes,
+        publishedAt: p.publishedAt,
+      },
+    });
+  }
+  const total = await prisma.blogPost.count();
+  console.log('Successfully seeded blog posts in database:', total);
+  await prisma.$disconnect();
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});

@@ -1,6 +1,21 @@
-node_modules
-dist
+node_modules/
+dist/
+.next/
+out/
+.vercel/
+.angular/
+.agents/
+
+# Environment & secrets (never commit)
 .env
+.env.*
+!.env.example
+
+# Runtime uploads, local data, logs & build caches
+api/uploads/
+express-api/uploads/
+express-api/data/
 *.log
-.angular
-api/uploads
+*.tsbuildinfo
+.DS_Store
+Thumbs.db

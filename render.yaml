@@ -1,73 +1,117 @@
-# Render Blueprint for Paniquill. In Render: New > Blueprint > pick this repository.
-# NOT tested on a live Render account from here: follow docs/deploy-render.md and tell me what you see if anything differs.
-databases:
-  - name: paniquill-db
-    plan: basic-256mb          # you can change the size later in the Render dashboard
-    databaseName: paniquill
-    user: paniquill
-
-envVarGroups:
-  - name: paniquill-shared
-    envVars:
-      - key: SSR_SECRET        # shared by the website server and the API; Render generates it once
-        generateValue: true
-
+# Render.com Blueprint — deploys all 4 Paniquill apps on Render Free Tier
+# Connect your GitHub repo in Render -> Blueprints -> New Blueprint Instance
 services:
-  # The API is private: only the website server can reach it.
-  - type: pserv
-    name: paniquill-api
-    runtime: docker
-    dockerfilePath: ./api/Dockerfile
-    dockerContext: ./api
-    plan: starter
-    disk:
-      name: uploads            # product, blog and therapist photos uploaded in the admin
-      mountPath: /data/uploads
-      sizeGB: 1
-    envVars:
-      - fromGroup: paniquill-shared
-      - { key: NODE_ENV, value: production }
-      - { key: PORT, value: "3000" }
-      - { key: UPLOADS_DIR, value: /data/uploads }
-      - { key: TRUST_PROXY, value: "2" }
-      - { key: DB_SYNC, value: "false" }
-      - { key: DATABASE_URL, fromDatabase: { name: paniquill-db, property: connectionString } }
-      - { key: JWT_SECRET, generateValue: true }
-      # Generated ONCE. Copy it somewhere safe (password manager): without it, backups of private journal data cannot be read.
-      - { key: DATA_ENCRYPTION_KEY, generateValue: true }
-      - { key: ADMIN_EMAIL, sync: false }
-      - { key: ADMIN_PASSWORD, sync: false }
-      - { key: PUBLIC_URL, sync: false }       # for example https://www.yourdomain.com
-      - { key: API_PUBLIC_URL, sync: false }   # same as PUBLIC_URL
-      - { key: SITE_URL, sync: false }         # same as PUBLIC_URL
-      - { key: CORS_ORIGIN, sync: false }      # same as PUBLIC_URL
-      - { key: SELLER_NAME, value: Paniquill }
-      - { key: SELLER_ADDRESS, sync: false }
-      - { key: SELLER_GSTIN, sync: false }
-      - { key: RAZORPAY_KEY_ID, sync: false }
-      - { key: RAZORPAY_KEY_SECRET, sync: false }
-      - { key: RAZORPAY_WEBHOOK_SECRET, sync: false }
-      - { key: BREVO_API_KEY, sync: false }
-      - { key: MAIL_FROM_EMAIL, sync: false }
-      - { key: MAIL_FROM_NAME, value: Paniquill }
-      - { key: GOOGLE_CLIENT_ID, sync: false }
-      - { key: ANTHROPIC_API_KEY, sync: false }
-
-  # The public website (also builds pages for search engines and passes /api requests to the private API).
+  # 1. Express API Backend (includes BullMQ queues)
   - type: web
-    name: paniquill-web
-    runtime: docker
-    dockerfilePath: ./web/Dockerfile
-    dockerContext: ./web
-    plan: starter
-    healthCheckPath: /healthz
+    name: paniquill-api
+    runtime: node
+    plan: free
+    rootDir: express-api
+    buildCommand: npm install && npx prisma generate
+    startCommand: node src/server.js
+    healthCheckPath: /api/health
     envVars:
-      - fromGroup: paniquill-shared
-      - { key: PORT, value: "4000" }
-      - { key: TRUST_PROXY, value: "1" }
-      - { key: API_URL, fromService: { type: pserv, name: paniquill-api, property: hostport } }
-      - { key: ALLOWED_HOSTS, sync: false }    # your domain(s), comma separated, for example www.yourdomain.com,yourdomain.com,paniquill-web.onrender.com
-      - { key: SITE_URL, sync: false }
-      - { key: ANALYTICS_PROVIDER, sync: false }
-      - { key: ANALYTICS_ID, sync: false }
-      - { key: ANALYTICS_SRC, sync: false }
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        generateValue: true
+      - key: JWT_REFRESH_SECRET
+        generateValue: true
+      - key: DATA_ENCRYPTION_KEY
+        generateValue: true
+      - key: CORS_ORIGINS
+        sync: false
+      - key: WEBSITE_URL
+        sync: false
+      - key: THERAPIST_PORTAL_URL
+        sync: false
+      - key: SMTP_HOST
+        value: smtp.zoho.in
+      - key: SMTP_PORT
+        value: 465
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: EMAIL_FROM_NOREPLY
+        value: noreply@paniquill.com
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-3.5-flash-lite
+      - key: DAILY_API_KEY
+        sync: false
+      - key: R2_ACCOUNT_ID
+        sync: false
+      - key: R2_ENDPOINT
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_PUBLIC_BUCKET
+        value: paniquill-public
+      - key: R2_PRIVATE_BUCKET
+        value: paniquill-private
+      - key: R2_PUBLIC_URL
+        value: https://pub-fef4f1a5444d4222b1f5480f9dd0f105.r2.dev
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+
+  # 2. Main Customer Website (Next.js)
+  - type: web
+    name: paniquill-website
+    runtime: node
+    plan: free
+    rootDir: website
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_URL
+        sync: false # Set to https://paniquill-api.onrender.com
+      - key: NEXT_PUBLIC_API_URL
+        sync: false # Set to https://paniquill-api.onrender.com
+
+  # 3. Admin Panel (Next.js)
+  - type: web
+    name: paniquill-admin
+    runtime: node
+    plan: free
+    rootDir: admin-panel
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_URL
+        sync: false
+
+  # 4. Therapist Portal (Next.js)
+  - type: web
+    name: paniquill-therapist
+    runtime: node
+    plan: free
+    rootDir: therapist-portal
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_URL
+        sync: false

@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <g id="document-group" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+    <path id="doc-frame" d="M 49 22 H 50.5 A 9.5 9.5 0 0 1 60 31.5 V 50.5 A 9.5 9.5 0 0 1 50.5 60 H 31.5 A 9.5 9.5 0 0 1 22 50.5 V 49" />
+    <path id="doc-line-1" d="M 34 37 H 51" />
+    <path id="doc-line-2" d="M 34 46 H 45" />
+  </g>
+  <g id="star-group" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round">
+    <path id="star-main" d="M 22 3 Q 23.5 20.5 42 22 Q 23.5 23.5 22 41 Q 20.5 23.5 3 22 Q 20.5 20.5 22 3 Z" />
+  </g>
+  <g id="sparkles-group" stroke="currentColor" stroke-width="4.2" stroke-linecap="round">
+    <g id="plus-top">
+      <path d="M 55.5 2 V 11" />
+      <path d="M 51 6.5 H 60" />
+    </g>
+    <g id="plus-bottom">
+      <path d="M 6.5 51 V 60" />
+      <path d="M 2 55.5 H 11" />
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,820 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                      String                    @id(map: "PK_a3ffb1c0c8416b9fc6f907b7433") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  email                   String                    @unique(map: "UQ_97672ac88f789774dd47f7c8be3") @db.VarChar
+  name                    String                    @db.VarChar
+  passwordHash            String                    @db.VarChar
+  resetTokenHash          String?                   @db.VarChar
+  resetExpiresAt          DateTime?                 @db.Timestamptz(6)
+  consentAt               DateTime?                 @db.Timestamptz(6)
+  role                    String                    @default("user") @db.VarChar
+  staffRole               String?                   @db.VarChar
+  totpSecretEnc           String?
+  totpEnabled             Boolean                   @default(false)
+  mustChangePassword      Boolean                   @default(false)
+  backupCodeHashes        Json?
+  trialEndsAt             DateTime                  @db.Timestamptz(6)
+  planActiveUntil         DateTime?                 @db.Timestamptz(6)
+  lastTrialReminder       String?                   @db.VarChar(32)
+  createdAt               DateTime                  @default(now()) @db.Timestamptz(6)
+  bookings                Booking[]
+  companion_memories      companion_memories[]
+  companion_messages      companion_messages[]
+  companion_safety_events companion_safety_events[]
+  hub_meter_results       hub_meter_results[]
+  hub_mood_entries        hub_mood_entries[]
+  hub_prompt_entries      hub_prompt_entries[]
+  hub_reminders           hub_reminders[]
+  orders                  Order[]
+  plan_orders             plan_orders[]
+  reviews                 Review[]
+  refreshTokens           RefreshToken[]
+  addresses               Address[]
+  returnRequests          ReturnRequest[]
+  supportTickets          SupportTicket[]
+  crmProfile              CrmCustomer?
+  crmActivities           CrmActivity[]
+  attributions            MarketingAttribution[]
+
+  @@map("users")
+}
+
+model Product {
+  id          String           @id(map: "PK_0806c755e0aca124e67c0cf6d7d") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  slug        String           @unique(map: "UQ_464f927ae360106b783ed0b4106") @db.VarChar
+  name        String           @db.VarChar
+  tagline     String           @db.VarChar
+  description String
+  sku         String?          @unique @db.VarChar(64)
+  hsn         String?          @db.VarChar(20)
+  category    String           @default("Journal") @db.VarChar(64)
+  weightGrams Int              @default(350)
+  gstPercent  Int              @default(18)
+  highlights  String[]         @default([])
+  pricePaise  Int
+  mrpPaise    Int
+  stock       Int              @default(0)
+  images      String           @default("")
+  videos      String[]         @default([])
+  active      Boolean          @default(true)
+  createdAt   DateTime         @default(now()) @db.Timestamptz(6)
+  variants    ProductVariant[]
+
+  @@map("products")
+}
+
+model Order {
+  id             String    @id(map: "PK_710e2d4957aa5878dfe94e4ac2f") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  items          Json
+  address        Json
+  gift           Json?
+  totalPaise     Int
+  subtotalPaise  Int       @default(0)
+  discountPaise  Int       @default(0)
+  gstPaise       Int       @default(0)
+  couponCode     String?   @db.VarChar
+  carrier        String?   @db.VarChar
+  trackingId     String?   @db.VarChar
+  status         String    @default("pending") @db.VarChar
+  paymentRef     String?   @db.VarChar
+  gatewayOrderId String?   @db.VarChar
+  paidAt         DateTime? @db.Timestamptz(6)
+  deliveredAt    DateTime? @db.Timestamptz(6)
+  refundedPaise  Int       @default(0)
+  refundRef      String?   @db.VarChar
+  refundedAt     DateTime? @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+  userId         String?         @db.Uuid
+  user           User?           @relation(fields: [userId], references: [id], onUpdate: NoAction, map: "FK_151b79a83ba240b0cb31b2302d1")
+  orderItems     OrderItem[]
+  shipments      Shipment[]
+  returnRequests ReturnRequest[]
+  refunds        Refund[]
+  events         OrderEvent[]
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([gatewayOrderId])
+  @@map("orders")
+}
+
+model Therapist {
+  id               String   @id(map: "PK_9d6f686b5fb481d1b9d513f3421") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name             String   @db.VarChar
+  slug             String   @unique(map: "UQ_0e1aed65139ebecbff520c9aee6") @db.VarChar
+  photoUrl         String?  @db.VarChar
+  photoAlt         String?  @db.VarChar
+  credentials      String   @default("") @db.VarChar
+  yearsExperience  Int?
+  expertise        String[] @default([])
+  languages        String[] @default([])
+  sessionMode      String   @default("Online") @db.VarChar
+  feePaise         Int?
+  sessionMinutes   Int?
+  shortBio         String   @default("")
+  fullBio          String   @default("")
+  qualifications   String   @default("")
+  userId           String?  @db.Uuid
+  meetingLink      String?  @db.VarChar
+  discoveryEnabled Boolean  @default(true)
+  active           Boolean  @default(true)
+  sortOrder        Int      @default(0)
+  createdAt        DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+  bankName         String?  @map("bankname") @db.VarChar(100)
+  bankAccountNo    String?  @map("bankaccountno") @db.VarChar(50)
+  bankIfsc         String?   @map("bankifsc") @db.VarChar(20)
+  panNumber        String?   @map("pannumber") @db.VarChar(20)
+  commissionPct    Int?      @map("commissionpct") @default(20)
+  email            String?   @db.VarChar(160)
+  phone            String?   @db.VarChar(32)
+  designation      String?   @db.VarChar(120)
+  gender           String?   @db.VarChar(32)
+  city             String?   @db.VarChar(80)
+  licenseNumber    String?   @db.VarChar(100)
+  licensingBody    String?   @db.VarChar(120)
+  licenseDocUrl    String?   @db.VarChar(500)
+  agreementDocUrl  String?   @db.VarChar(500)
+  agreementSignedAt DateTime? @db.Timestamptz(6)
+
+  @@map("therapists")
+}
+
+model TherapistAvailability {
+  id          String   @id(map: "PK_d95cf4b63c7f341821b19df8add") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  therapistId String   @db.Uuid
+  weekday     Int
+  times       String[] @default([])
+
+  @@unique([therapistId, weekday], map: "UQ_924dd5cf20bd412de6e928991dc")
+  @@map("therapist_availability")
+}
+
+model TherapistDayOff {
+  id          String @id(map: "PK_6ded4cc17adaab18aec0ed6901c") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  therapistId String @db.Uuid
+  date        String @db.VarChar
+
+  @@unique([therapistId, date], map: "UQ_ee23f191acd02065011a3cc1009")
+  @@map("therapist_days_off")
+}
+
+model Booking {
+  id              String    @id(map: "PK_bee6805982cc1e248e94ce94957") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  therapistId     String    @db.Uuid
+  type            String    @db.VarChar
+  startsAt        DateTime  @db.Timestamptz(6)
+  endsAt          DateTime  @db.Timestamptz(6)
+  status          String    @default("pending") @db.VarChar
+  amountPaise     Int       @default(0)
+  gatewayOrderId  String?   @db.VarChar
+  paymentRef      String?   @db.VarChar
+  paidAt          DateTime? @db.Timestamptz(6)
+  refundedPaise   Int       @default(0)
+  refundRef       String?   @db.VarChar
+  meetingLink     String?   @db.VarChar
+  customerPhone   String?   @db.VarChar(32)
+  rescheduleCount Int       @default(0)
+  rescheduledAt   DateTime? @db.Timestamptz(6)
+  remind24Sent    Boolean   @default(false)
+  remind1Sent     Boolean   @default(false)
+  remind15mSent   Boolean   @default(false)
+  cancelledAt     DateTime? @db.Timestamptz(6)
+  cancelledBy     String?   @db.VarChar
+  createdAt       DateTime  @default(now()) @db.Timestamptz(6)
+  userId          String?   @db.Uuid
+  user            User?     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_38a69a58a323647f2e75eb994de")
+
+  @@index([therapistId, startsAt])
+  @@index([userId, startsAt(sort: Desc)])
+  @@index([status, startsAt])
+  @@map("bookings")
+}
+
+model Plan {
+  id          String   @id(map: "PK_3720521a81c7c24fe9b7202ba61") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  slug        String?  @unique @db.VarChar(80)
+  name        String   @db.VarChar
+  description String   @default("") @db.VarChar
+  features    String[] @default([])
+  badge       String?  @db.VarChar(40)
+  periodDays  Int
+  pricePaise  Int
+  mrpPaise    Int      @default(0)
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
+
+  @@map("plans")
+}
+
+model HubPrompt {
+  id        String   @id(map: "PK_14116ee30ddffa12694d35ea3c8") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  category  String   @db.VarChar(40)
+  text      String   @db.VarChar(400)
+  status    String   @default("draft") @db.VarChar
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([status], map: "IDX_ae964199c28250ba75cbe10fb7")
+  @@index([category], map: "IDX_f284dc02303d2a98ebb4ea77d6")
+  @@map("hub_prompts")
+}
+
+model BlogPost {
+  id             String    @id(map: "PK_dd2add25eac93daefc93da9d387") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  title          String    @db.VarChar
+  slug           String    @unique(map: "UQ_5b2818a2c45c3edb9991b1c7a51") @db.VarChar
+  category       String    @default("General") @db.VarChar
+  coverImage     String?   @db.VarChar
+  coverAlt       String?   @db.VarChar
+  excerpt        String    @default("")
+  body           String    @default("")
+  bodyHtml       String    @default("")
+  status         String    @default("draft") @db.VarChar
+  publishedAt    DateTime? @db.Timestamptz(6)
+  readMinutes    Int       @default(1)
+  authorName     String    @default("Paniquill Team") @db.VarChar
+  seoTitle       String?   @db.VarChar
+  seoDescription String?   @db.VarChar
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt      DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([status, category, publishedAt(sort: Desc)])
+  @@map("blog_posts")
+}
+
+model Review {
+  id               String    @id(map: "PK_231ae565c273ee700b283f15c1d") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  productId        String    @db.Uuid
+  orderId          String    @db.Uuid
+  rating           Int
+  text             String
+  textEnc          String?
+  images           String[]  @default([])
+  verifiedPurchase Boolean   @default(true)
+  displayName      String    @db.VarChar(120)
+  status           String    @default("pending") @db.VarChar
+  moderatedById    String?   @db.Uuid
+  createdAt        DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  reviewedAt       DateTime? @db.Timestamptz(6)
+  userId           String?   @db.Uuid
+  user             User?     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_7ed5659e7139fc8bc039198cc1f")
+
+  @@unique([userId, productId], map: "UQ_9007ffba411fd471dfe233dabfb")
+  @@index([status], map: "IDX_7b06c23cf52ca8aea0dcaf0ee2")
+  @@index([productId], map: "IDX_a6b3c434392f5d10ec17104366")
+  @@map("reviews")
+}
+
+model ContactMessage {
+  id        String   @id(map: "PK_b74f96eb2edd977ccfba6533293") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  handled   Boolean  @default(false)
+  topic     String   @db.VarChar
+  name      String   @db.VarChar
+  email     String   @db.VarChar
+  phone     String?  @db.VarChar
+  message   String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@map("contact_messages")
+}
+
+model NewsletterSubscriber {
+  id          String    @id(map: "PK_38f9333e9961b2fdb589128d19b") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  email       String    @unique(map: "UQ_0dc48416511f011f7de7b2a8f83") @db.VarChar
+  status      String    @default("pending") @db.VarChar
+  token       String    @db.VarChar
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  confirmedAt DateTime? @db.Timestamptz(6)
+
+  @@map("newsletter_subscribers")
+}
+
+model Setting {
+  key   String @id(map: "PK_c8639b7626fa94ba8265628f214") @db.VarChar
+  value String
+
+  @@map("settings")
+}
+
+model audit_log {
+  id         String   @id(map: "PK_07fefa57f7f5ab8fc3f52b3ed0b") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  at         DateTime @default(now()) @db.Timestamptz(6)
+  actorId    String?  @db.VarChar
+  actorEmail String   @db.VarChar
+  actorRole  String   @db.VarChar
+  method     String   @db.VarChar(8)
+  path       String   @db.VarChar(300)
+  status     Int
+
+  @@index([at], map: "IDX_ba27cef5b8b2b1a756e06ebcc5")
+}
+
+model companion_memories {
+  id        String   @id(map: "PK_bec983917ec09dcad749718f528") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  kind      String   @db.VarChar
+  enc       String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  userId    String?  @db.Uuid
+  users     User?    @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_893dd47c5fbaa00b704f7f90410")
+
+  @@index([userId], map: "IDX_893dd47c5fbaa00b704f7f9041")
+}
+
+model companion_messages {
+  id        String   @id(map: "PK_09fc7ff9584c0cf0b22c5ada7ae") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  role      String   @db.VarChar
+  enc       String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  userId    String?  @db.Uuid
+  users     User?    @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_d11679ab48dbee0e9b60268b281")
+
+  @@index([userId], map: "IDX_d11679ab48dbee0e9b60268b28")
+  @@index([createdAt], map: "IDX_eeda660cd9d0eb6c6a50add820")
+}
+
+model companion_safety_events {
+  id        String   @id(map: "PK_3f226cb7dd7881efa075bf9c631") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  source    String   @db.VarChar
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  userId    String?  @db.Uuid
+  users     User?    @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_ce09630f96bc4734df50a82c6bb")
+
+  @@index([userId], map: "IDX_ce09630f96bc4734df50a82c6b")
+}
+
+model companion_usage {
+  id     String @id(map: "PK_9fe82b3217fc4c9ba187064e3c9") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  month  String @unique(map: "IDX_c0265e2ef78c1c5d411451dd57") @db.VarChar
+  tokens Int    @default(0)
+}
+
+model coupons {
+  id             String    @id(map: "PK_d7ea8864a0150183770f3e9a8cb") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  code           String    @unique(map: "UQ_e025109230e82925843f2a14c48") @db.VarChar
+  percentOff     Int       @default(0)
+  amountOffPaise Int       @default(0)
+  active         Boolean   @default(true)
+  maxUses        Int?
+  used           Int       @default(0)
+  expiresAt      DateTime? @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+}
+
+model hub_meter_results {
+  id        String   @id(map: "PK_6b0f7e1073a542ef88f5cee5dfc") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  enc       String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  userId    String?  @db.Uuid
+  users     User?    @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_0d8461010ccc7808ad8b87b9775")
+
+  @@index([userId], map: "IDX_0d8461010ccc7808ad8b87b977")
+}
+
+model hub_mood_entries {
+  id        String   @id(map: "PK_61f4e0e0db539dd5425076c6261") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  enc       String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  userId    String?  @db.Uuid
+  users     User?    @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_4675d974632924f2ba7ae05d4aa")
+
+  @@index([userId], map: "IDX_4675d974632924f2ba7ae05d4a")
+}
+
+model hub_prompt_entries {
+  id        String   @id(map: "PK_f8c27574db3c99b52c310ad08a5") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  enc       String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  userId    String?  @db.Uuid
+  users     User?    @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_b5eadf25af68fad67f64e9cb862")
+
+  @@index([userId], map: "IDX_b5eadf25af68fad67f64e9cb86")
+}
+
+model hub_reminders {
+  id         String  @id(map: "PK_5600a1c5fd763d8282abcf8ed54") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  enabled    Boolean @default(false)
+  time       String  @default("20:00") @db.VarChar
+  timezone   String  @default("Asia/Kolkata") @db.VarChar
+  lastSentOn String? @db.VarChar
+  userId     String? @db.Uuid
+  users      User?   @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_b9ddb0fada5a43ee45313b80fb0")
+
+  @@index([userId], map: "IDX_b9ddb0fada5a43ee45313b80fb")
+}
+
+model job_applications {
+  id        String   @id(map: "PK_c56a5e86707d0f0df18fa111280") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  roleId    String?  @db.Uuid
+  roleTitle String   @db.VarChar(120)
+  name      String   @db.VarChar(80)
+  email     String   @db.VarChar(160)
+  link      String?  @db.VarChar(300)
+  note      String
+  handled   Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model job_roles {
+  id          String   @id(map: "PK_2010ead772199469bfe54ea513b") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  title       String   @db.VarChar(120)
+  team        String   @default("") @db.VarChar(80)
+  location    String   @default("") @db.VarChar(80)
+  type        String   @default("") @db.VarChar(60)
+  description String   @default("")
+  active      Boolean  @default(true)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+}
+
+model plan_orders {
+  id             String    @id(map: "PK_a77338bf87e337a781456535d44") @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  planName       String    @db.VarChar
+  periodDays     Int
+  amountPaise    Int
+  status         String    @default("pending") @db.VarChar
+  gatewayOrderId String?   @db.VarChar
+  paymentRef     String?   @db.VarChar
+  paidAt         DateTime? @db.Timestamptz(6)
+  createdAt      DateTime  @default(now()) @db.Timestamptz(6)
+  userId         String?   @db.Uuid
+  users          User?     @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "FK_55ef3e220a637d86994e3d84111")
+}
+
+// ─── Phase 2: Security, Commerce Operations, CRM, Support & Marketing Tables ──
+
+model AdminUser {
+  id               String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  email            String    @unique @db.VarChar(160)
+  name             String    @db.VarChar(120)
+  passwordHash     String    @db.VarChar
+  role             String    @default("STAFF") @db.VarChar(32)
+  staffRole        String?   @db.VarChar(40)
+  active           Boolean   @default(true)
+  totpSecretEnc    String?
+  totpEnabled      Boolean   @default(false)
+  backupCodeHashes Json?
+  sessionVersion   Int       @default(1)
+  resetTokenHash   String?   @db.VarChar(128)
+  resetExpiresAt   DateTime? @db.Timestamptz(6)
+  lastLoginAt      DateTime? @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([role, active])
+  @@map("admin_users")
+}
+
+model RefreshToken {
+  id        String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId    String    @db.Uuid
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique @db.VarChar(128)
+  familyId  String    @db.Uuid
+  ip        String?   @db.VarChar(64)
+  userAgent String?   @db.VarChar(300)
+  expiresAt DateTime  @db.Timestamptz(6)
+  revokedAt DateTime? @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([userId, familyId])
+  @@map("refresh_tokens")
+}
+
+model SecurityEvent {
+  id        String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId    String?  @db.Uuid
+  type      String   @db.VarChar(64)
+  ip        String?  @db.VarChar(64)
+  meta      Json?
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([type, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("security_events")
+}
+
+model StaffInvite {
+  id          String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  email       String    @db.VarChar(160)
+  role        String    @default("STAFF") @db.VarChar(32)
+  staffRole   String    @db.VarChar(40)
+  permissions Json?
+  tokenHash   String    @unique @db.VarChar(128)
+  invitedById String?   @db.Uuid
+  expiresAt   DateTime  @db.Timestamptz(6)
+  acceptedAt  DateTime? @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+
+  @@index([email])
+  @@map("staff_invites")
+}
+
+model Address {
+  id        String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label     String   @default("Home") @db.VarChar(40)
+  fullName  String   @db.VarChar(120)
+  phone     String   @db.VarChar(20)
+  line1     String   @db.VarChar(200)
+  line2     String?  @db.VarChar(200)
+  city      String   @db.VarChar(80)
+  state     String   @db.VarChar(80)
+  pincode   String   @db.VarChar(12)
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([userId])
+  @@map("addresses")
+}
+
+model ProductVariant {
+  id                String            @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  productId         String            @db.Uuid
+  product           Product           @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku               String            @unique @db.VarChar(64)
+  title             String            @db.VarChar(120)
+  pricePaise        Int
+  mrpPaise          Int
+  weightGrams       Int               @default(450)
+  dimensionsCm      Json?
+  stock             Int               @default(0)
+  lowStockThreshold Int               @default(5)
+  active            Boolean           @default(true)
+  createdAt         DateTime          @default(now()) @db.Timestamptz(6)
+  ledger            InventoryLedger[]
+
+  @@index([productId])
+  @@map("product_variants")
+}
+
+model InventoryLedger {
+  id        String         @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  variantId String         @db.Uuid
+  variant   ProductVariant @relation(fields: [variantId], references: [id], onDelete: Cascade)
+  delta     Int
+  reason    String         @db.VarChar(48)
+  refId     String?        @db.VarChar(120)
+  actorId   String?        @db.Uuid
+  createdAt DateTime       @default(now()) @db.Timestamptz(6)
+
+  @@index([variantId, createdAt(sort: Desc)])
+  @@map("inventory_ledger")
+}
+
+model OrderItem {
+  id             String  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  orderId        String  @db.Uuid
+  order          Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String? @db.Uuid
+  variantId      String? @db.Uuid
+  sku            String? @db.VarChar(64)
+  title          String  @db.VarChar(160)
+  qty            Int
+  unitPricePaise Int
+  taxPaise       Int     @default(0)
+  fulfilledQty   Int     @default(0)
+  returnedQty    Int     @default(0)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model Shipment {
+  id                String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  orderId           String    @db.Uuid
+  order             Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider          String    @default("shiprocket") @db.VarChar(32)
+  shiprocketOrderId String?   @db.VarChar(80)
+  shipmentId        String?   @db.VarChar(80)
+  awbCode           String?   @db.VarChar(80)
+  courierName       String?   @db.VarChar(80)
+  labelUrl          String?
+  manifestUrl       String?
+  trackingUrl       String?
+  status            String    @default("created") @db.VarChar(40)
+  checkpoints       Json?
+  shippedAt         DateTime? @db.Timestamptz(6)
+  deliveredAt       DateTime? @db.Timestamptz(6)
+  createdAt         DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([orderId])
+  @@index([awbCode])
+  @@map("shipments")
+}
+
+model ReturnRequest {
+  id            String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  orderId       String    @db.Uuid
+  order         Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  userId        String?   @db.Uuid
+  user          User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  rmaNumber     String    @unique @db.VarChar(40)
+  items         Json
+  reason        String    @db.VarChar(120)
+  customerNotes String    @default("")
+  evidenceUrls  String[]  @default([])
+  status        String    @default("requested") @db.VarChar(32)
+  resolution    String    @default("refund") @db.VarChar(32)
+  reverseAwb    String?   @db.VarChar(80)
+  restocked     Boolean   @default(false)
+  reviewedById  String?   @db.Uuid
+  createdAt     DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([orderId])
+  @@index([status, createdAt(sort: Desc)])
+  @@map("return_requests")
+}
+
+model Refund {
+  id              String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  orderId         String?   @db.Uuid
+  order           Order?    @relation(fields: [orderId], references: [id], onDelete: SetNull)
+  bookingId       String?   @db.Uuid
+  returnRequestId String?   @db.Uuid
+  amountPaise     Int
+  reason          String    @default("") @db.VarChar(200)
+  gatewayRefundId String?   @db.VarChar(80)
+  status          String    @default("pending") @db.VarChar(32)
+  actorId         String?   @db.Uuid
+  createdAt       DateTime  @default(now()) @db.Timestamptz(6)
+  processedAt     DateTime? @db.Timestamptz(6)
+
+  @@index([orderId])
+  @@index([status, createdAt(sort: Desc)])
+  @@map("refunds")
+}
+
+model OrderEvent {
+  id        String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  orderId   String   @db.Uuid
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type      String   @db.VarChar(48)
+  message   String
+  meta      Json?
+  actorId   String?  @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([orderId, createdAt(sort: Desc)])
+  @@map("order_events")
+}
+
+model SupportTicket {
+  id            String          @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  ticketNumber  String          @unique @db.VarChar(32)
+  userId        String?         @db.Uuid
+  user          User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  customerEmail String          @db.VarChar(160)
+  customerName  String          @db.VarChar(120)
+  customerPhone String?         @db.VarChar(32)
+  channel       String          @default("contact_form") @db.VarChar(32)
+  subject       String          @db.VarChar(200)
+  category      String          @default("general") @db.VarChar(48)
+  priority      String          @default("normal") @db.VarChar(20)
+  status        String          @default("open") @db.VarChar(32)
+  tags          String[]        @default([])
+  issueType     String?         @db.VarChar(120)
+  reason        String?         @db.VarChar(160)
+  resolution    String?         @db.VarChar(200)
+  orderId       String?         @db.Uuid
+  assignedToId  String?         @db.Uuid
+  slaDueAt      DateTime?       @db.Timestamptz(6)
+  createdAt     DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
+  messages      TicketMessage[]
+
+  @@index([status, priority, updatedAt(sort: Desc)])
+  @@index([assignedToId, status])
+  @@map("support_tickets")
+}
+
+model TicketMessage {
+  id             String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  ticketId       String        @db.Uuid
+  ticket         SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  senderType     String        @db.VarChar(24)
+  senderId       String?       @db.Uuid
+  body           String
+  attachments    Json?
+  emailMessageId String?       @db.VarChar(200)
+  createdAt      DateTime      @default(now()) @db.Timestamptz(6)
+
+  @@index([ticketId, createdAt])
+  @@map("ticket_messages")
+}
+
+model CrmCustomer {
+  id             String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId         String   @unique @db.Uuid
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tags           String[] @default([])
+  lifecycleStage String   @default("lead") @db.VarChar(32)
+  ltvPaise       Int      @default(0)
+  ordersCount    Int      @default(0)
+  sessionsCount  Int      @default(0)
+  notes          String   @default("")
+  marketingOptIn Boolean  @default(true)
+  updatedAt      DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([lifecycleStage])
+  @@map("crm_customers")
+}
+
+model CrmActivity {
+  id        String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId    String   @db.Uuid
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String   @db.VarChar(40)
+  summary   String   @db.VarChar(300)
+  meta      Json?
+  actorId   String?  @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("crm_activities")
+}
+
+model MarketingAttribution {
+  id          String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId      String?  @db.Uuid
+  user        User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  orderId     String?  @db.Uuid
+  bookingId   String?  @db.Uuid
+  sessionId   String?  @db.VarChar(80)
+  utmSource   String?  @db.VarChar(80)
+  utmMedium   String?  @db.VarChar(80)
+  utmCampaign String?  @db.VarChar(120)
+  utmTerm     String?  @db.VarChar(120)
+  utmContent  String?  @db.VarChar(120)
+  gclid       String?  @db.VarChar(160)
+  fbclid      String?  @db.VarChar(160)
+  landingPath String?  @db.VarChar(300)
+  referrer    String?  @db.VarChar(300)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  @@index([utmCampaign, createdAt(sort: Desc)])
+  @@index([orderId])
+  @@map("marketing_attributions")
+}
+
+model PaymentAttempt {
+  id               String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId           String?  @db.Uuid
+  orderId          String?  @db.Uuid
+  bookingId        String?  @db.Uuid
+  planOrderId      String?  @db.Uuid
+  gateway          String   @default("razorpay") @db.VarChar(32)
+  gatewayOrderId   String?  @db.VarChar(120)
+  gatewayPaymentId String?  @db.VarChar(120)
+  amountPaise      Int
+  currency         String   @default("INR") @db.VarChar(8)
+  status           String   @default("initiated") @db.VarChar(32)
+  method           String?  @db.VarChar(40)
+  errorCode        String?  @db.VarChar(80)
+  errorDescription String?  @db.VarChar(300)
+  meta             Json?
+  createdAt        DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([orderId, createdAt(sort: Desc)])
+  @@index([bookingId])
+  @@index([userId, createdAt(sort: Desc)])
+  @@map("payment_attempts")
+}
+
+model Collaboration {
+  id               String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  fullName         String   @db.VarChar(120)
+  email            String   @db.VarChar(160)
+  phone            String   @db.VarChar(32)
+  city             String?  @db.VarChar(80)
+  portfolioUrl     String?  @db.VarChar(300)
+  collabType       String   @db.VarChar(64)
+  organization     String?  @db.VarChar(160)
+  designation      String?  @db.VarChar(120)
+  yearsExperience  Int?
+  expertise        String[] @default([])
+  proposal         String
+  expectedTimeline String?  @db.VarChar(80)
+  attachmentUrl    String?  @db.VarChar(500)
+  status           String   @default("new") @db.VarChar(32)
+  adminNotes       String   @default("")
+  createdAt        DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([collabType])
+  @@map("collaborations")
+}

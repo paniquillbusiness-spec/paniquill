@@ -1,0 +1,6 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Needle">
+<rect id="Needle bar" x="97.5" y="10" width="5" height="92" rx="2.5" fill="#FAF6F0"/>
+<circle id="Hub" cx="100" cy="100" r="9" fill="#F2CE9E"/>
+</g>
+</svg>

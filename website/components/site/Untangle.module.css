@@ -1,0 +1,58 @@
+.hero { position: relative; height: 860px; max-height: 100svh; min-height: 640px; overflow: hidden; display: flex; align-items: center; isolation: isolate; transition: background 1.6s var(--ease); }
+.hero.pages { height: auto; max-height: none; min-height: max(100svh, 860px); align-items: flex-start; }
+.mood { object-fit: cover; z-index: -3; transition: opacity 1.6s var(--ease); }
+.panic { background: var(--plum); color: var(--plum-text); }
+.panic :global(.display), .panic :global(.h2) { color: var(--ivory); }
+.panic :global(.eyebrow) { color: var(--apricot); }
+.panic :global(.it) { color: var(--apricot); }
+.panic :global(.btn-text) { color: var(--apricot); }
+.panic .mood { opacity: .22; }
+.breathe { background: var(--plum-soft); color: var(--plum-text); }
+.breathe :global(.h2) { color: var(--ivory); } .breathe :global(.eyebrow) { color: var(--apricot); } .breathe :global(.soft) { color: var(--plum-text); }
+.breathe .mood { opacity: .2; }
+.pages { background: var(--ivory); }
+.pages .mood { opacity: 0; }
+
+.copy { position: relative; z-index: 2; padding-top: 80px; padding-bottom: 80px; }
+.panic .copy { max-width: var(--max); }
+.breathe .copy, .pages .copy { display: flex; justify-content: center; }
+.pages .copy { padding-top: 500px; padding-bottom: 72px; width: 100%; }
+.fade { animation: fadeUp .9s var(--ease) both; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+.orb { position: absolute; left: 50%; top: 50%; width: min(70vw, 760px); aspect-ratio: 1; margin: calc(min(70vw, 760px) / -2) 0 0 calc(min(70vw, 760px) / -2); border-radius: 50%; background: radial-gradient(circle, rgba(242, 206, 158, .55), rgba(242, 206, 158, 0) 70%); z-index: -1; opacity: 0; transition: opacity 1.2s; }
+.breathe .orb { opacity: 1; animation: breathe 10s ease-in-out infinite; }
+.pages .orb { opacity: 1; background: radial-gradient(circle, #f4e7d4 0, #f4e7d4 60%, rgba(244, 231, 212, 0) 61%); animation: none; transform: scale(1.1); }
+
+.page { position: absolute; left: 50%; top: 104px; width: min(640px, 86vw); height: 368px; transform: translateX(-50%) translateY(30px); background: var(--paper); border-radius: 10px; box-shadow: 0 24px 60px rgba(36, 23, 43, .1); opacity: 0; transition: opacity 1s .2s var(--ease), transform 1.2s var(--ease); z-index: 0; }
+.pages .page { opacity: 1; transform: translateX(-50%); }
+
+.thoughts { list-style: none; margin: 0; padding: 0; position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.thoughts li { position: absolute; left: var(--x); top: var(--y); font: italic 500 clamp(18px, calc(var(--n) * 100vw / 1440), var(--f))/1.2 var(--serif); color: var(--plum-text); white-space: nowrap; transform: rotate(var(--r)); opacity: .75;
+  transition: left 1.6s var(--ease), top 1.6s var(--ease), transform 1.6s var(--ease), color 1s, opacity 1s, font-size 1.2s; transition-delay: calc(var(--i) * 60ms); animation: drift 6s ease-in-out infinite; animation-delay: calc(var(--i) * -0.7s); }
+.panic .thoughts li:nth-child(odd) { --dx: -8px; --dy: 6px; }
+.breathe .thoughts li { opacity: .35; animation-duration: 12s; }
+.pages .thoughts li { left: calc(50% - min(640px, 86vw) / 2 + 40px); top: calc(130px + var(--i) * 40px); transform: none; color: var(--ink); opacity: 1; animation: none; font-size: 19px;
+  border-bottom: 1px solid var(--line); width: calc(min(640px, 86vw) - 80px); padding-bottom: 6px; }
+.pages .thoughts li.warm { color: var(--terracotta); opacity: .78; }
+@media (max-width: 640px) {
+  .thoughts li { font-size: 17px; white-space: normal; max-width: 70%; }
+  .panic .thoughts li { opacity: .45; }
+  .pages .thoughts li { font-size: 15.5px; top: calc(114px + var(--i) * 34px); left: calc(50% - min(640px, 86vw) / 2 + 24px); width: calc(min(640px, 86vw) - 48px); }
+  .page { top: 92px; height: 318px; }
+  .pages .copy { padding-top: 432px; padding-bottom: 56px; }
+}
+.replay { margin-top: 4px; font-size: 14px; text-decoration: underline; background: none; border: none; cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .thoughts li { transition: none; } }
+
+
+.thoughts li.warm { color: var(--apricot); }
+.scribble { position: absolute; left: 4.17%; right: 6.1%; top: calc(90px + 560px * .1498); height: calc(560px * .856); width: 89.73%; opacity: .6; z-index: 0; pointer-events: none; transition: opacity 1.2s; }
+.breathe .scribble { opacity: .15; } .pages .scribble { opacity: 0; }
+.panic .copy { align-self: flex-end; display: flex; justify-content: center; padding-bottom: 64px; padding-top: 0; }
+.panicCopy { display: flex; flex-direction: column; align-items: center; gap: 18px; text-align: center; }
+.panicCopy :global(.display) { color: var(--ivory); }
+.panicCopy :global(.body-l) { color: var(--ivory); max-width: 600px; }
+.actions { display: flex; gap: 16px; align-items: center; padding-top: 8px; }
+.skip { background: none; border: 0; padding: 0; cursor: pointer; font: 600 15px/1.2 var(--sans); letter-spacing: .3px; color: var(--plum-text); text-decoration: underline; text-underline-offset: 3px; }
+@media (max-width: 640px) { .scribble { display: none; } .panic .copy { padding-bottom: 40px; } }

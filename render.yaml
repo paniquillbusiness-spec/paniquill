@@ -45,3 +45,19 @@ services:
         value: paniquill-private
       - key: R2_PUBLIC_URL
         value: https://pub-fef4f1a5444d4222b1f5480f9dd0f105.r2.dev
+
+  - type: web
+    name: paniquill-website
+    runtime: node
+    plan: free
+    rootDir: website
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_URL
+        fromService:
+          type: web
+          name: paniquill-api
+          property: host

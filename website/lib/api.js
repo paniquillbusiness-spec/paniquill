@@ -1,5 +1,6 @@
 // Server side: call the Express API directly under /api. Browser side: call /api, which Next.js proxies.
-const SERVER_API = process.env.API_URL || 'http://localhost:4000';
+const RAW_API = process.env.API_URL || 'http://localhost:4000';
+const SERVER_API = /^https?:\/\//.test(RAW_API) ? RAW_API : `https://${RAW_API}`;
 
 function withApiPrefix(path) {
   if (!path) return '/api';

@@ -1,6 +1,7 @@
 import { R2_IMAGE_REWRITES } from './lib/r2Rewrites.mjs';
 
-const API_URL = process.env.API_URL || 'http://localhost:4000';
+const RAW_API = process.env.API_URL || 'http://localhost:4000';
+const API_URL = /^https?:\/\//.test(RAW_API) ? RAW_API : `https://${RAW_API}`;
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {

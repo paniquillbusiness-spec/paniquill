@@ -34,6 +34,8 @@ services:
         value: https://paniquill-website.onrender.com
       - key: WEBSITE_URL
         value: https://paniquill-website.onrender.com
+      - key: GOOGLE_REDIRECT_URI
+        value: https://paniquill-api-f8im.onrender.com/api/auth/google/callback
       - key: SMTP_HOST
         value: smtp.zoho.in
       - key: SMTP_PORT
@@ -60,4 +62,4 @@ services:
       - key: NODE_ENV
         value: production
       - key: API_URL
-        value: https://paniquill-api.onrender.com
+        value: https://paniquill-api-f8im.onrender.com

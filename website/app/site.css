@@ -103,12 +103,12 @@
 
 /* Shop hero arch, from the design */
 .shop-hero-arch { position: relative; width: 100%; max-width: 696px; aspect-ratio: 696 / 548; justify-self: end; border: 1.5px solid var(--clay); border-radius: 348px 348px 40px 40px; padding: 14px; box-shadow: 0 30px 60px rgba(36, 23, 43, .08); }
-.shop-hero-arch > div { position: relative; width: 100%; height: 100%; border-radius: 334px 334px 28px 28px; overflow: hidden; }
+.shop-hero-arch > div:first-child { position: relative; width: 100%; height: 100%; border-radius: 334px 334px 28px 28px; overflow: hidden; }
 .shop-hero-arch img { object-fit: cover; }
 .shop-hero-arch .tag-wrap { position: absolute; left: 50%; top: 24%; transform: translateX(-44%); display: inline-flex; align-items: center; gap: 12px; z-index: 1; }
 .shop-hero-arch .tag { position: relative; left: auto; top: auto; background: var(--paper); border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; gap: 2px; font-size: 15px; color: var(--ink); box-shadow: 0 12px 30px rgba(36, 23, 43, .12); z-index: 1; white-space: nowrap; }
 .shop-hero-arch .tag b { font-weight: 500; }
-.shop-hero-arch .tag span { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-soft); font-size: 14px; }
+.shop-hero-arch .tag span { display: inline-flex; align-items: center; gap: 6px; color: var(--clay); font-size: 14px; }
 .shop-hero-arch .tag span svg { width: 16px; height: 16px; color: var(--navy); }
 .shop-hero-arch .dot { position: relative; left: auto; top: auto; width: 40px; height: 40px; flex: none; border-radius: 99px; background: var(--paper); display: flex; align-items: center; justify-content: center; z-index: 1; box-shadow: 0 12px 30px rgba(36, 23, 43, .12); }
 .shop-hero-arch .dot::after { content: ''; width: 18px; height: 18px; border-radius: 99px; background: var(--apricot); }

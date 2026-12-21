@@ -35,7 +35,7 @@ services:
       - key: WEBSITE_URL
         value: https://paniquill-website.onrender.com
       - key: ADMIN_URL
-        value: https://paniquill-admin.onrender.com
+        value: https://paniquill-admin-0vhc.onrender.com
       - key: THERAPIST_PORTAL_URL
         value: https://paniquill-therapist.onrender.com
       - key: GOOGLE_REDIRECT_URI
@@ -67,6 +67,10 @@ services:
         value: production
       - key: API_URL
         value: https://paniquill-api-f8im.onrender.com
+      - key: NEXT_PUBLIC_ADMIN_URL
+        value: https://paniquill-admin-0vhc.onrender.com
+      - key: NEXT_PUBLIC_THERAPIST_URL
+        value: https://paniquill-therapist.onrender.com
 
   - type: web
     name: paniquill-admin

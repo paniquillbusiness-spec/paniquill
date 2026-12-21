@@ -1,5 +1,11 @@
-# Render.com Blueprint — deploys the Paniquill Express API backend
+# Render.com Blueprint — deploys the Paniquill Express API backend + PostgreSQL
 # Connect your GitHub repo in Render -> Blueprints -> New Blueprint Instance
+databases:
+  - name: paniquill-db
+    databaseName: paniquilldb
+    user: paniquill
+    plan: free
+
 services:
   - type: web
     name: paniquill-api
@@ -7,66 +13,35 @@ services:
     plan: free
     rootDir: express-api
     buildCommand: npm ci --include=dev && npx prisma generate
-    startCommand: node src/server.js
+    startCommand: echo 'CREATE EXTENSION IF NOT EXISTS "uuid-ossp";' | npx prisma db execute --stdin --schema prisma/schema.prisma && npx prisma db push --skip-generate && node src/server.js
     healthCheckPath: /api/health
     envVars:
+      - fromGroup: paniquill-env
       - key: NODE_ENV
         value: production
       - key: PORT
         value: 4000
       - key: DATABASE_URL
-        sync: false
-      - key: REDIS_URL
-        sync: false
+        fromDatabase:
+          name: paniquill-db
+          property: connectionString
       - key: JWT_SECRET
         generateValue: true
       - key: JWT_REFRESH_SECRET
         generateValue: true
       - key: DATA_ENCRYPTION_KEY
         generateValue: true
-      - key: CORS_ORIGINS
-        sync: false
-      - key: WEBSITE_URL
-        sync: false
-      - key: ADMIN_URL
-        sync: false
-      - key: THERAPIST_PORTAL_URL
-        sync: false
       - key: SMTP_HOST
         value: smtp.zoho.in
       - key: SMTP_PORT
         value: 465
-      - key: SMTP_USER
-        sync: false
-      - key: SMTP_PASS
-        sync: false
       - key: EMAIL_FROM_NOREPLY
         value: noreply@paniquill.com
-      - key: GEMINI_API_KEY
-        sync: false
       - key: GEMINI_MODEL
         value: gemini-3.5-flash-lite
-      - key: DAILY_API_KEY
-        sync: false
-      - key: R2_ENDPOINT
-        sync: false
-      - key: R2_ACCESS_KEY_ID
-        sync: false
-      - key: R2_SECRET_ACCESS_KEY
-        sync: false
       - key: R2_PUBLIC_BUCKET
         value: paniquill-public
       - key: R2_PRIVATE_BUCKET
         value: paniquill-private
       - key: R2_PUBLIC_URL
         value: https://pub-fef4f1a5444d4222b1f5480f9dd0f105.r2.dev
-      - key: GOOGLE_CLIENT_ID
-        sync: false
-      - key: GOOGLE_CLIENT_SECRET
-        sync: false
-      - key: RAZORPAY_KEY_ID
-        sync: false
-      - key: RAZORPAY_KEY_SECRET
-        sync: false
-      - key: RAZORPAY_WEBHOOK_SECRET
-        sync: false

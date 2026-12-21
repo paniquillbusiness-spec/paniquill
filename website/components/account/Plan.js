@@ -33,16 +33,54 @@ export default function Plan() {
     setErr('');
     try {
       const res = await call('/plans/checkout', { method: 'POST', body: { planId: plan.id } });
-      if (res.testMode || !res.razorpayOrderId) {
-        await call('/plans/verify', {
-          method: 'POST',
-          body: { planOrderId: res.planOrderId, testMode: true },
-        });
-        await refreshUser();
-        setMsg(`${plan.name} is now active on your account!`);
-      } else {
-        setMsg(`Order ${res.razorpayOrderId} created. Complete payment in Razorpay to activate ${plan.name}.`);
+      if (res.testMode || !res.keyId || !res.gatewayOrderId) {
+        try {
+          await call('/plans/verify', { method: 'POST', body: { planOrderId: res.planOrderId, testConfirm: true } });
+          await refreshUser();
+          setMsg(`${plan.name} is now active on your account!`);
+        } catch {
+          setErr('Online payments are not connected yet. Add Razorpay Test/Live keys in Render to complete checkout.');
+        }
+        return;
       }
+      if (!window.Razorpay) {
+        await new Promise((resolve) => {
+          const s = document.createElement('script');
+          s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+          s.onload = () => resolve(true);
+          s.onerror = () => resolve(false);
+          document.body.appendChild(s);
+        });
+      }
+      if (!window.Razorpay) { setErr('Could not load Razorpay Checkout. Please try again.'); return; }
+      const rz = new window.Razorpay({
+        key: res.keyId,
+        amount: res.amountPaise,
+        currency: res.currency || 'INR',
+        name: 'Paniquill',
+        description: plan.name,
+        order_id: res.gatewayOrderId,
+        prefill: { name: user?.name || '', email: user?.email || '' },
+        theme: { color: '#1b3556' },
+        handler: async (rzpRes) => {
+          try {
+            await call('/plans/verify', {
+              method: 'POST',
+              body: {
+                planOrderId: res.planOrderId,
+                razorpay_order_id: rzpRes.razorpay_order_id,
+                razorpay_payment_id: rzpRes.razorpay_payment_id,
+                razorpay_signature: rzpRes.razorpay_signature,
+              },
+            });
+            await refreshUser();
+            setMsg(`${plan.name} is now active on your account!`);
+          } catch (e) {
+            setErr(e.message || 'Payment verification failed.');
+          }
+        },
+      });
+      rz.open();
     } catch (e) {
       setErr(e.message || 'Could not activate plan.');
     } finally {

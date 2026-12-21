@@ -6,6 +6,15 @@ import { call, rupees } from '@/lib/api';
 
 const DEFAULT_FEATURES = ['Anxiety Meter and Mood Mirror', 'Reflection Prompts and Breathe', 'AI Companion and gentle reminders'];
 
+const loadRazorpay = () => new Promise((resolve) => {
+  if (typeof window !== 'undefined' && window.Razorpay) return resolve(true);
+  const s = document.createElement('script');
+  s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+  s.onload = () => resolve(true);
+  s.onerror = () => resolve(false);
+  document.body.appendChild(s);
+});
+
 export default function Upgrade() {
   const { user, refreshUser } = useAuth();
   const [plans, setPlans] = useState([]);
@@ -27,16 +36,46 @@ export default function Upgrade() {
     setErr('');
     try {
       const res = await call('/plans/checkout', { method: 'POST', body: { planId: plan.id } });
-      if (res.testMode || !res.razorpayOrderId) {
-        await call('/plans/verify', {
-          method: 'POST',
-          body: { planOrderId: res.planOrderId, testMode: true },
-        });
-        await refreshUser();
-        setMsg(`${plan.name} is now active! Welcome to Journal Hub Plus.`);
-      } else {
-        setMsg(`Order ${res.razorpayOrderId} initiated for ${plan.name}.`);
+      if (res.testMode || !res.keyId || !res.gatewayOrderId) {
+        try {
+          await call('/plans/verify', { method: 'POST', body: { planOrderId: res.planOrderId, testConfirm: true } });
+          await refreshUser();
+          setMsg(`${plan.name} is now active! Welcome to Journal Hub Plus.`);
+        } catch {
+          setErr('Online payments are not connected yet. Add Razorpay Test/Live keys in Render to complete checkout.');
+        }
+        return;
       }
+      const ok = await loadRazorpay();
+      if (!ok) { setErr('Could not load Razorpay Checkout. Please check your connection and try again.'); return; }
+      const rz = new window.Razorpay({
+        key: res.keyId,
+        amount: res.amountPaise,
+        currency: res.currency || 'INR',
+        name: 'Paniquill',
+        description: plan.name,
+        order_id: res.gatewayOrderId,
+        prefill: { name: user?.name || '', email: user?.email || '' },
+        theme: { color: '#1b3556' },
+        handler: async (rzpRes) => {
+          try {
+            await call('/plans/verify', {
+              method: 'POST',
+              body: {
+                planOrderId: res.planOrderId,
+                razorpay_order_id: rzpRes.razorpay_order_id,
+                razorpay_payment_id: rzpRes.razorpay_payment_id,
+                razorpay_signature: rzpRes.razorpay_signature,
+              },
+            });
+            await refreshUser();
+            setMsg(`${plan.name} is now active! Welcome to Journal Hub Plus.`);
+          } catch (e) {
+            setErr(e.message || 'Payment verification failed.');
+          }
+        },
+      });
+      rz.open();
     } catch (e) {
       setErr(e.message || 'Could not start plan checkout.');
     } finally {

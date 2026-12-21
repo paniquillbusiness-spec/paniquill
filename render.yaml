@@ -16,7 +16,6 @@ services:
     startCommand: echo 'CREATE EXTENSION IF NOT EXISTS "uuid-ossp";' | npx prisma db execute --stdin --schema prisma/schema.prisma && npx prisma db push --skip-generate && node src/server.js
     healthCheckPath: /api/health
     envVars:
-      - fromGroup: paniquill-env
       - key: NODE_ENV
         value: production
       - key: PORT

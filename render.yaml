@@ -31,6 +31,10 @@ services:
         generateValue: true
       - key: DATA_ENCRYPTION_KEY
         generateValue: true
+      - key: CORS_ORIGINS
+        value: https://paniquill-website.onrender.com
+      - key: WEBSITE_URL
+        value: https://paniquill-website.onrender.com
       - key: SMTP_HOST
         value: smtp.zoho.in
       - key: SMTP_PORT

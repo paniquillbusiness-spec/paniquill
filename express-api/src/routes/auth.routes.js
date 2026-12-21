@@ -683,4 +683,19 @@ router.get('/google/callback', async (req, res) => {
   }
 });
 
+// Exchange a verified access token from the Google OAuth redirect hash for first-party HttpOnly cookies on the website host
+router.post('/google/exchange', authRateLimit, authenticate, async (req, res, next) => {
+  try {
+    const user = await authStore.findUserById(req.user.id);
+    if (!user) return res.status(401).json({ message: 'User not found.' });
+    const accessToken = issueAccess(user);
+    const refreshToken = await issueRefresh(user.id, user.sessionVersion || 1);
+    setAccessCookie(res, accessToken);
+    setRefreshCookie(res, refreshToken);
+    return res.json({ user: formatSafeUser(user) });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;

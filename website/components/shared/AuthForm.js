@@ -85,13 +85,31 @@ export function LoginForm() {
     if (googleAuth !== '1') return;
     let live = true;
     (async () => {
-      await refreshUser();
+      const hash = typeof window !== 'undefined' ? window.location.hash : '';
+      const m = hash.match(/token=([^&]+)/);
+      const token = m ? decodeURIComponent(m[1]) : '';
+      if (token && typeof window !== 'undefined') {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        try {
+          const r = await fetch('/api/auth/google/exchange', {
+            method: 'POST',
+            credentials: 'include',
+            headers: { Authorization: `Bearer ${token}` },
+          });
+          if (r.ok) {
+            const d = await r.json();
+            if (live && d.user) setUser(d.user);
+          }
+        } catch {}
+      } else {
+        await refreshUser();
+      }
       if (!live) return;
       router.replace(safeNextPath(next));
       router.refresh();
     })();
     return () => { live = false; };
-  }, [googleAuth, next, refreshUser, router]);
+  }, [googleAuth, next, refreshUser, router, setUser]);
 
   const finishConsent = async (e) => {
     e.preventDefault();
@@ -145,7 +163,7 @@ export function LoginForm() {
       <div className="row between small"><label className="check"><input type="checkbox" checked={f.remember} onChange={(e) => setF({ ...f, remember: e.target.checked })} /> Keep me logged in</label><Link href="/forgot" className="link">Forgot password?</Link></div>
       {st.error && <p className="err" role="alert">{st.error}</p>}
       <button className="btn btn-primary btn-block" disabled={st.busy}>{st.busy ? 'Logging in…' : 'Log in'}<Icon name="arrow" /></button>
-      <p className="small soft center">New to Paniquill? <Link href="/signup" className="link">Create an account</Link></p>
+      <p className="small soft center">New to Paniquill? <Link href={next ? `/signup?next=${encodeURIComponent(next)}` : '/signup'} className="link">Create an account</Link></p>
     </form>
   );
 }
@@ -155,7 +173,9 @@ export function SignupForm() {
   const [st, setSt] = useState({ busy: false, error: '' });
   const { user, setUser } = useAuth();
   const router = useRouter();
-  useEffect(() => { if (user) router.replace('/hub'); }, [user, router]);
+  const params = useSearchParams();
+  const next = params.get('next') || params.get('redirect');
+  useEffect(() => { if (user) router.replace(safeNextPath(next)); }, [user, next, router]);
   const go = async (e) => {
     e.preventDefault(); setSt({ busy: true, error: '' });
     try {
@@ -171,7 +191,7 @@ export function SignupForm() {
         },
       });
       setUser(d.user);
-      router.push('/hub');
+      router.push(safeNextPath(next));
       router.refresh();
     }
     catch (err) { setSt({ busy: false, error: err.message }); }
@@ -180,7 +200,7 @@ export function SignupForm() {
     <form onSubmit={go} className="auth-card">
       <h1 className="h1">Create your <em className="it">account.</em></h1>
       <p className="soft">Start with a free week of every Hub tool.</p>
-      <GoogleButton next="/hub" label="Sign up with Google" />
+      <GoogleButton next={next || '/hub'} label="Sign up with Google" />
       <IconInput id="sn" label="Full name" icon="user" required autoComplete="name" placeholder="Your name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
       <IconInput id="se" label="Email address" icon="mail" type="email" required autoComplete="email" placeholder="you@example.com" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
       <IconInput id="sp" label="Password" icon="lock" type="password" minLength={8} required autoComplete="new-password" placeholder="At least 8 characters" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />

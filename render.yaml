@@ -13,7 +13,7 @@ services:
     plan: free
     rootDir: express-api
     buildCommand: npm ci --include=dev && npx prisma generate
-    startCommand: echo 'CREATE EXTENSION IF NOT EXISTS "uuid-ossp";' | npx prisma db execute --stdin --schema prisma/schema.prisma && npx prisma db push --skip-generate && node src/server.js
+    startCommand: node scripts/init-db.js && node src/server.js
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV

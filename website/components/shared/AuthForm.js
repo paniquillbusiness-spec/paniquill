@@ -59,7 +59,7 @@ export function LoginForm() {
   const [f, setF] = useState({ email: '', password: '', remember: true });
   const [st, setSt] = useState({ busy: false, error: '' });
   const [consentOk, setConsentOk] = useState(false);
-  const { setUser, refreshUser } = useAuth();
+  const { user, setUser, refreshUser } = useAuth();
   const router = useRouter();
   const params = useSearchParams();
   const next = params.get('next') || params.get('redirect');
@@ -67,6 +67,13 @@ export function LoginForm() {
   const googleAuth = params.get('googleAuth');
   const googleConsent = params.get('googleConsent');
   const consentEmail = params.get('email') || '';
+
+  useEffect(() => {
+    if (!user || googleConsent || oauthError || googleAuth === '1') return;
+    const to = home(user, next);
+    if (to.startsWith('http')) window.location.href = to;
+    else router.replace(to);
+  }, [user, googleConsent, oauthError, googleAuth, next, router]);
 
   useEffect(() => {
     if (oauthError && GOOGLE_ERRORS[oauthError]) {
@@ -146,8 +153,9 @@ export function LoginForm() {
 export function SignupForm() {
   const [f, setF] = useState({ name: '', email: '', password: '', ok: false, prompts: true });
   const [st, setSt] = useState({ busy: false, error: '' });
-  const { setUser } = useAuth();
+  const { user, setUser } = useAuth();
   const router = useRouter();
+  useEffect(() => { if (user) router.replace('/hub'); }, [user, router]);
   const go = async (e) => {
     e.preventDefault(); setSt({ busy: true, error: '' });
     try {

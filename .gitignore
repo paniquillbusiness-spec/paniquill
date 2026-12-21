@@ -19,3 +19,14 @@ express-api/data/
 *.tsbuildinfo
 .DS_Store
 Thumbs.db
+
+# Local backups, legacy code & internal trackers (kept locally, not pushed)
+website-backup/
+/api/
+/docs/
+/*.docx
+/*.xlsx
+/Paniquill_Client_Master_Project_Plan.md
+/CLAUDE.md
+/skills-lock.json
+/package-lock.json

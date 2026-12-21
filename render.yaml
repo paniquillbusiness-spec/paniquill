@@ -34,6 +34,8 @@ services:
         value: https://paniquill-website.onrender.com
       - key: WEBSITE_URL
         value: https://paniquill-website.onrender.com
+      - key: ADMIN_URL
+        value: https://paniquill-admin.onrender.com
       - key: GOOGLE_REDIRECT_URI
         value: https://paniquill-api-f8im.onrender.com/api/auth/google/callback
       - key: SMTP_HOST
@@ -63,3 +65,18 @@ services:
         value: production
       - key: API_URL
         value: https://paniquill-api-f8im.onrender.com
+
+  - type: web
+    name: paniquill-admin
+    runtime: node
+    plan: free
+    rootDir: admin-panel
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: API_URL
+        value: https://paniquill-api-f8im.onrender.com
+      - key: WEBSITE_URL
+        value: https://paniquill-website.onrender.com

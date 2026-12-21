@@ -15,10 +15,27 @@ out/
 api/uploads/
 express-api/uploads/
 express-api/data/
+coverage/
 *.log
 *.tsbuildinfo
+*.tmp
+*.bak
+*.orig
+*.sqlite
+*.db
+*.pem
+*.key
 .DS_Store
 Thumbs.db
+
+# Editors & local AI tools
+.vscode/
+.idea/
+.claude/
+.cursor/
+*.swp
+*.swo
+*~
 
 # Local backups, legacy code & internal trackers (kept locally, not pushed)
 website-backup/

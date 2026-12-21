@@ -1,13 +1,12 @@
-# Render.com Blueprint — deploys all 4 Paniquill apps on Render Free Tier
+# Render.com Blueprint — deploys the Paniquill Express API backend
 # Connect your GitHub repo in Render -> Blueprints -> New Blueprint Instance
 services:
-  # 1. Express API Backend (includes BullMQ queues)
   - type: web
     name: paniquill-api
     runtime: node
     plan: free
     rootDir: express-api
-    buildCommand: npm install && npx prisma generate
+    buildCommand: npm ci --include=dev && npx prisma generate
     startCommand: node src/server.js
     healthCheckPath: /api/health
     envVars:
@@ -19,7 +18,7 @@ services:
         sync: false
       - key: REDIS_URL
         sync: false
-      - key: JWT_ACCESS_SECRET
+      - key: JWT_SECRET
         generateValue: true
       - key: JWT_REFRESH_SECRET
         generateValue: true
@@ -28,6 +27,8 @@ services:
       - key: CORS_ORIGINS
         sync: false
       - key: WEBSITE_URL
+        sync: false
+      - key: ADMIN_URL
         sync: false
       - key: THERAPIST_PORTAL_URL
         sync: false
@@ -46,8 +47,6 @@ services:
       - key: GEMINI_MODEL
         value: gemini-3.5-flash-lite
       - key: DAILY_API_KEY
-        sync: false
-      - key: R2_ACCOUNT_ID
         sync: false
       - key: R2_ENDPOINT
         sync: false
@@ -70,48 +69,4 @@ services:
       - key: RAZORPAY_KEY_SECRET
         sync: false
       - key: RAZORPAY_WEBHOOK_SECRET
-        sync: false
-
-  # 2. Main Customer Website (Next.js)
-  - type: web
-    name: paniquill-website
-    runtime: node
-    plan: free
-    rootDir: website
-    buildCommand: npm install && npm run build
-    startCommand: npm run start
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: API_URL
-        sync: false # Set to https://paniquill-api.onrender.com
-      - key: NEXT_PUBLIC_API_URL
-        sync: false # Set to https://paniquill-api.onrender.com
-
-  # 3. Admin Panel (Next.js)
-  - type: web
-    name: paniquill-admin
-    runtime: node
-    plan: free
-    rootDir: admin-panel
-    buildCommand: npm install && npm run build
-    startCommand: npm run start
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: API_URL
-        sync: false
-
-  # 4. Therapist Portal (Next.js)
-  - type: web
-    name: paniquill-therapist
-    runtime: node
-    plan: free
-    rootDir: therapist-portal
-    buildCommand: npm install && npm run build
-    startCommand: npm run start
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: API_URL
         sync: false

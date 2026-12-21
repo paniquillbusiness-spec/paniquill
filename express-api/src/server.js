@@ -60,10 +60,17 @@ app.use(helmet({
 }));
 
 // ─── CORS ─────────────────────────────────────────────────────────────────────
-const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:3000')
-  .split(',')
-  .map((s) => s.trim())
-  .filter((o) => Boolean(o) && (!IS_PROD || o !== '*'));
+const rawOrigins = [
+  ...(process.env.CORS_ORIGINS || 'http://localhost:3000').split(','),
+  process.env.WEBSITE_URL,
+  process.env.ADMIN_URL,
+  process.env.THERAPIST_PORTAL_URL,
+];
+const allowedOrigins = [...new Set(
+  rawOrigins
+    .map((s) => (s || '').trim().replace(/\/+$/, ''))
+    .filter((o) => Boolean(o) && (!IS_PROD || o !== '*'))
+)];
 app.use(cors({
   origin: (origin, cb) => {
     if (!origin || allowedOrigins.includes(origin)) return cb(null, true);

@@ -10,8 +10,8 @@ const { slugify } = require('../lib/utils');
 const { sendMail } = require('../lib/mail');
 
 function getRazorpay() {
-  const keyId = process.env.RAZORPAY_KEY_ID || '';
-  const keySecret = process.env.RAZORPAY_KEY_SECRET || '';
+  const keyId = (process.env.RAZORPAY_KEY_ID || '').trim();
+  const keySecret = (process.env.RAZORPAY_KEY_SECRET || '').trim();
   if (
     process.env.RAZORPAY_TEST_MODE === 'true' ||
     !keyId || !keySecret ||
@@ -72,13 +72,19 @@ router.post('/checkout', authenticate, paymentRateLimit, async (req, res, next) 
     let testMode = !rzp;
 
     if (rzp) {
-      const rzpOrder = await rzp.orders.create({
-        amount: plan.pricePaise,
-        currency: 'INR',
-        receipt: `plan_${req.user.id.slice(0, 8)}_${Date.now()}`,
-        notes: { planId: plan.id, userId: req.user.id },
-      });
-      gatewayOrderId = rzpOrder.id;
+      try {
+        const rzpOrder = await rzp.orders.create({
+          amount: plan.pricePaise,
+          currency: 'INR',
+          receipt: `plan_${req.user.id.slice(0, 8)}_${Date.now()}`,
+          notes: { planId: plan.id, userId: req.user.id },
+        });
+        gatewayOrderId = rzpOrder.id;
+      } catch (rzpErr) {
+        const desc = rzpErr?.error?.description || rzpErr?.message || 'Razorpay order creation failed.';
+        console.error('[Plans Razorpay Error]', rzpErr?.statusCode || 500, desc);
+        return res.status(502).json({ message: `Payment gateway error: ${desc}` });
+      }
     }
 
     const planOrder = await prisma.plan_orders.create({

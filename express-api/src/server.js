@@ -100,6 +100,23 @@ if (process.env.NODE_ENV !== 'test') {
   app.use(morgan(IS_PROD ? 'combined' : 'dev'));
 }
 
+// ─── Health check (registered before rate-limit so Render/Uptime probes never 429) ──
+app.get('/api/health', async (_req, res) => {
+  let dbOk = false;
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    dbOk = true;
+  } catch {
+    dbOk = false;
+  }
+  res.json({
+    ok: true,
+    db: dbOk ? 'connected' : 'fallback',
+    redis: isRedisConnected() ? 'connected' : 'memory-fallback',
+    ts: new Date().toISOString(),
+  });
+});
+
 // ─── Global rate limit + Input Protection + Admin Audit Trail ─────────────────
 app.use('/api', globalRateLimit);
 app.use('/api', sanitizeInput);
@@ -144,23 +161,6 @@ app.use('/api/support', require('./routes/support.routes'));
 app.use('/api/collaborations', require('./routes/collaborations.routes'));
 app.use('/api/marketing', require('./routes/marketing.routes'));
 app.use('/api/sf', require('./routes/storefrontCompat.routes'));
-
-// ─── Health check ─────────────────────────────────────────────────────────────
-app.get('/api/health', async (_req, res) => {
-  let dbOk = false;
-  try {
-    await prisma.$queryRaw`SELECT 1`;
-    dbOk = true;
-  } catch {
-    dbOk = false;
-  }
-  res.json({
-    ok: true,
-    db: dbOk ? 'connected' : 'fallback',
-    redis: isRedisConnected() ? 'connected' : 'memory-fallback',
-    ts: new Date().toISOString(),
-  });
-});
 
 // ─── 404 handler ─────────────────────────────────────────────────────────────
 app.use((_req, res) => res.status(404).json({ message: 'Route not found' }));

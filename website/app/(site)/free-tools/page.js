@@ -25,11 +25,11 @@ export default function FreeTools() {
             <p className="body-l soft max-560">Four gentle check ins you can use any time. Each takes a few minutes, and nothing is saved unless you choose to.</p>
             <div className="wrap-row" style={{ gap: 16 }}><Btn href="/free-tools/anxiety-meter">Take the Anxiety Meter</Btn><a href="#all" className="link">See all four <Icon name="arrow" /></a></div>
           </div>
-          <div className="grid g2" style={{ gap: 14 }}>
-            <Link href="/free-tools/anxiety-meter" className="tile stack gap-8 center" style={{ background: 'var(--plum)', color: 'var(--apricot)' }}><p className="eyebrow">Anxiety Meter</p><Gauge score={6} label="Low" size={170} /></Link>
-            <Link href="/free-tools/mood-mirror" className="tile stack gap-8" style={{ background: 'var(--paper)' }}><p className="eyebrow">Mood Mirror</p><div style={{ background: 'var(--plum)', borderRadius: 16, padding: '4px 12px' }}><MoodPreview height={80} /></div></Link>
-            <Link href="/free-tools/reflection-prompts" className="tile stack gap-8 bg-rose"><p className="eyebrow">One question a day</p><p className="quote" style={{ fontSize: 24 }}>What can wait until tomorrow?</p></Link>
-            <Link href="/free-tools/sample-pages" className="tile stack gap-8 bg-apricot"><p className="eyebrow" style={{ color: 'var(--plum)' }}>Peek inside</p><Photo src="/img/spread.webp" alt="" ratio="16 / 10" radius="14px" sizes="240px" /></Link>
+          <div className="grid g2 keep2" style={{ gap: 12 }}>
+            <Link href="/free-tools/anxiety-meter" className="tile stack gap-8 center" style={{ background: 'var(--plum)', color: 'var(--apricot)', padding: 16 }}><p className="eyebrow" style={{ fontSize: 11 }}>Anxiety Meter</p><Gauge score={6} label="Low" size={126} /></Link>
+            <Link href="/free-tools/mood-mirror" className="tile stack gap-8" style={{ background: 'var(--paper)', padding: 16 }}><p className="eyebrow" style={{ fontSize: 11 }}>Mood Mirror</p><div style={{ background: 'var(--plum)', borderRadius: 14, padding: '4px 10px' }}><MoodPreview height={72} /></div></Link>
+            <Link href="/free-tools/reflection-prompts" className="tile stack gap-8 bg-rose" style={{ padding: 16 }}><p className="eyebrow" style={{ fontSize: 11 }}>One question a day</p><p className="quote" style={{ fontSize: 20 }}>What can wait until tomorrow?</p></Link>
+            <Link href="/free-tools/sample-pages" className="tile stack gap-8 bg-apricot" style={{ padding: 16 }}><p className="eyebrow" style={{ color: 'var(--plum)', fontSize: 11 }}>Peek inside</p><Photo src="/img/spread.webp" alt="" ratio="16 / 10" radius="12px" sizes="240px" /></Link>
           </div>
         </div>
       </Banner>
@@ -47,7 +47,7 @@ export default function FreeTools() {
         <div className="wrap stack gap-64">
           <SectionHead eyebrow="The tools" title="Pick what you need today." it="today." />
           {TOOLS.map(([t, d, l, h, img, tm], i) => (
-            <div key={t} className={`split reveal ${i % 2 ? 'rev' : ''}`}>
+            <div key={t} className={`split tool-split reveal ${i % 2 ? 'rev' : ''}`}>
               <div className="stack gap-16"><p className="eyebrow">0{i + 1} · {tm}</p><h2 className="h2">{t}</h2><p className="body-l soft">{d}</p><Btn href={h} style={{ alignSelf: 'flex-start' }}>{l}</Btn></div>
               <Photo src={img} alt="" ratio="16 / 10" />
             </div>
@@ -58,7 +58,7 @@ export default function FreeTools() {
       <section className="section bg-plum on-dark craft">
         <div className="wrap split">
           <div className="stack gap-16"><p className="eyebrow">Journal Hub · 7 days free</p><Title text="Keep everything in one private place." it="one private place." /><p className="body-l">Save your check ins and entries, and let gentle AI help you notice what works for you.</p><Btn href="/signup" kind="dark">Start my free week</Btn></div>
-          <div className="grid g2">{[['sparkle', 'Prompts picked for your mood'], ['chat', 'Voice journaling'], ['heart', 'Weekly AI insights'], ['users', 'Companion, any time']].map(([k, t]) => <div key={t} className="tile row gap-12" style={{ background: 'var(--plum-soft)' }}><Icon name={k} /><span>{t}</span></div>)}</div>
+          <div className="grid g2 keep2" style={{ gap: 12 }}>{[['sparkle', 'Prompts picked for your mood'], ['chat', 'Voice journaling'], ['heart', 'Weekly AI insights'], ['users', 'Companion, any time']].map(([k, t]) => <div key={t} className="tile row gap-12" style={{ background: 'var(--plum-soft)', padding: '16px 14px' }}><Icon name={k} /><span>{t}</span></div>)}</div>
         </div>
       </section>
       <section className="section tight bg-ivory"><div className="wrap"><SafetyNote>These tools are self checks, not a diagnosis. If you feel unsafe, please contact someone you trust or a helpline right away. Tele-MANAS: 14416 / 1800-891-4416 (24×7 India)</SafetyNote></div></section>

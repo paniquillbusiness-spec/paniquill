@@ -173,28 +173,160 @@ router.post('/webhook', async (req, res, next) => {
     }
 
     const event = typeof req.body === 'object' ? req.body : JSON.parse(raw.toString('utf8'));
-    if (event.event === 'payment.captured') {
-      const entity = event.payload?.payment?.entity;
-      const orderId = entity?.notes?.orderId;
+    const evtName = String(event.event || '');
+    const pay = event.payload?.payment?.entity || null;
+    const ref = event.payload?.refund?.entity || null;
+    const dispute = event.payload?.dispute?.entity || null;
+
+    if (evtName === 'payment.captured' && pay) {
+      const orderId = pay.notes?.orderId || null;
+      const bookingId = pay.notes?.bookingId || null;
+      const planOrderId = pay.notes?.planOrderId || null;
+
+      await prisma.paymentAttempt.create({
+        data: {
+          orderId,
+          bookingId,
+          planOrderId,
+          gateway: 'razorpay',
+          gatewayOrderId: pay.order_id || null,
+          gatewayPaymentId: pay.id || null,
+          amountPaise: Number(pay.amount || 0),
+          currency: pay.currency || 'INR',
+          status: 'captured',
+          method: pay.method || null,
+          meta: {
+            email: pay.email || null,
+            contact: pay.contact || null,
+            bank: pay.bank || null,
+            wallet: pay.wallet || null,
+            vpa: pay.vpa || null,
+            acquirer: pay.acquirer_data || null,
+          },
+        },
+      }).catch(() => {});
+
       if (orderId) {
         const order = await prisma.order.findUnique({ where: { id: orderId } });
         if (order && !order.paidAt) {
           await prisma.$transaction([
             prisma.order.update({
               where: { id: orderId },
-              data: { status: 'paid', paymentRef: entity.id, paidAt: new Date() },
+              data: { status: 'paid', paymentRef: pay.id, paidAt: new Date() },
             }),
             prisma.orderEvent.create({
               data: {
                 orderId,
                 type: 'webhook_payment_captured',
-                message: `Webhook confirmed payment (${entity.id})`,
+                message: `Webhook confirmed payment (${pay.id}) via ${pay.method || 'razorpay'} — ₹${(Number(pay.amount || 0) / 100).toFixed(2)}`,
+                meta: { paymentId: pay.id, method: pay.method, orderId: pay.order_id },
               },
             }),
           ]);
         }
+      } else if (bookingId) {
+        const bk = await prisma.booking.findUnique({ where: { id: bookingId } });
+        if (bk && !bk.paidAt) {
+          await prisma.booking.update({
+            where: { id: bookingId },
+            data: { status: 'confirmed', paymentRef: pay.id, paidAt: new Date() },
+          }).catch(() => {});
+        }
       }
+    } else if (evtName === 'payment.failed' && pay) {
+      const orderId = pay.notes?.orderId || null;
+      const bookingId = pay.notes?.bookingId || null;
+      const planOrderId = pay.notes?.planOrderId || null;
+      const errCode = String(pay.error_code || 'PAYMENT_FAILED').slice(0, 80);
+      const errDesc = String(pay.error_description || pay.error_reason || 'Transaction failed at payment gateway.').slice(0, 300);
+      const errMeta = {
+        errorCode: pay.error_code || null,
+        errorDescription: pay.error_description || null,
+        errorReason: pay.error_reason || null,
+        errorSource: pay.error_source || null,
+        errorStep: pay.error_step || null,
+        method: pay.method || null,
+        bank: pay.bank || null,
+        wallet: pay.wallet || null,
+        vpa: pay.vpa || null,
+        email: pay.email || null,
+        contact: pay.contact || null,
+      };
+
+      await prisma.paymentAttempt.create({
+        data: {
+          orderId,
+          bookingId,
+          planOrderId,
+          gateway: 'razorpay',
+          gatewayOrderId: pay.order_id || null,
+          gatewayPaymentId: pay.id || null,
+          amountPaise: Number(pay.amount || 0),
+          currency: pay.currency || 'INR',
+          status: 'failed',
+          method: pay.method || null,
+          errorCode: errCode,
+          errorDescription: errDesc,
+          meta: errMeta,
+        },
+      }).catch(() => {});
+
+      if (orderId) {
+        await prisma.orderEvent.create({
+          data: {
+            orderId,
+            type: 'webhook_payment_failed',
+            message: `Payment failed (${pay.method || 'razorpay'}): [${errCode}] ${errDesc}${pay.error_step ? ` (step: ${pay.error_step}, source: ${pay.error_source || 'bank'})` : ''}`,
+            meta: errMeta,
+          },
+        }).catch(() => {});
+      }
+      if (bookingId) {
+        await prisma.booking.updateMany({
+          where: { id: bookingId, paidAt: null },
+          data: { status: 'payment_failed' },
+        }).catch(() => {});
+      }
+
+      enqueue('alerts', 'payment_failed', {
+        channel: 'orders',
+        title: `Payment Failed (${pay.method || 'Razorpay'})`,
+        message: `Ref: ${pay.id || 'n/a'} | ₹${(Number(pay.amount || 0) / 100).toFixed(2)} | [${errCode}] ${errDesc} (${pay.error_source || 'gateway'} / ${pay.error_step || 'n/a'})`,
+      }).catch(() => {});
+    } else if ((evtName === 'refund.processed' || evtName === 'refund.failed') && ref) {
+      const failed = evtName === 'refund.failed';
+      const orderId = ref.notes?.orderId || null;
+      await prisma.refund.updateMany({
+        where: { gatewayRefundId: ref.id },
+        data: { status: failed ? 'failed' : 'processed', processedAt: failed ? undefined : new Date() },
+      }).catch(() => {});
+      if (orderId) {
+        await prisma.orderEvent.create({
+          data: {
+            orderId,
+            type: failed ? 'webhook_refund_failed' : 'webhook_refund_processed',
+            message: failed
+              ? `Refund FAILED (${ref.id}): ${ref.status || 'failed'} — ₹${(Number(ref.amount || 0) / 100).toFixed(2)}`
+              : `Refund processed by bank (${ref.id}) — ₹${(Number(ref.amount || 0) / 100).toFixed(2)}`,
+            meta: { refundId: ref.id, status: ref.status, speed: ref.speed_processed || ref.speed_requested || null },
+          },
+        }).catch(() => {});
+      }
+      if (failed) {
+        enqueue('alerts', 'refund_failed', {
+          channel: 'orders',
+          title: `Refund Failed (${ref.id})`,
+          message: `Order: ${orderId || 'n/a'} | ₹${(Number(ref.amount || 0) / 100).toFixed(2)} | Status: ${ref.status}`,
+        }).catch(() => {});
+      }
+    } else if (evtName.startsWith('payment.dispute.') && dispute) {
+      enqueue('alerts', 'payment_dispute', {
+        channel: 'orders',
+        title: `Razorpay Dispute (${evtName})`,
+        message: `Dispute ${dispute.id} | Payment ${dispute.payment_id} | ₹${(Number(dispute.amount || 0) / 100).toFixed(2)} | Reason: ${dispute.reason_code || 'n/a'} | Status: ${dispute.status || 'open'}`,
+      }).catch(() => {});
     }
+
     res.json({ ok: true });
   } catch (err) { next(err); }
 });

@@ -15,17 +15,19 @@ router.get('/status', authenticate, (_req, res) => {
 
 router.get('/history', authenticate, requireHubAccess, async (req, res, next) => {
   try {
-    const session = await prisma.chatSession.findFirst({
+    const rows = await prisma.companion_messages.findMany({
       where: { userId: req.user.id },
-      orderBy: { updatedAt: 'desc' },
+      orderBy: { createdAt: 'asc' },
+      take: 60,
     });
-    if (!session) return res.json({ messages: [] });
-    try {
-      const messages = JSON.parse(decrypt(session.messagesEnc));
-      res.json({ messages });
-    } catch {
-      res.json({ messages: [] });
-    }
+    const messages = rows.map((r) => {
+      try {
+        return { role: r.role, content: decrypt(r.enc), timestamp: r.createdAt };
+      } catch {
+        return null;
+      }
+    }).filter(Boolean);
+    res.json({ messages });
   } catch (err) { next(err); }
 });
 
@@ -34,17 +36,16 @@ router.post('/chat', authenticate, requireHubAccess, async (req, res, next) => {
     const { message } = req.body;
     if (!message || !message.trim()) return res.status(400).json({ message: 'Message required.' });
 
-    let session = await prisma.chatSession.findFirst({
+    const trimmed = message.trim().slice(0, 2000);
+    const recentRows = await prisma.companion_messages.findMany({
       where: { userId: req.user.id },
-      orderBy: { updatedAt: 'desc' },
+      orderBy: { createdAt: 'desc' },
+      take: 6,
     });
-
-    let history = [];
-    if (session) {
-      try { history = JSON.parse(decrypt(session.messagesEnc)); } catch { history = []; }
-    }
-
-    history.push({ role: 'user', content: message.trim(), timestamp: new Date().toISOString() });
+    const history = recentRows.reverse().map((r) => {
+      try { return { role: r.role, content: decrypt(r.enc) }; } catch { return null; }
+    }).filter(Boolean);
+    history.push({ role: 'user', content: trimmed });
 
     let userMoodContext = null;
     try {
@@ -62,7 +63,7 @@ Your goal is to be a safe, non-judgmental haven for the user.
 - Tone: Gentle, warm, comforting, and validating.
 - Keep responses concise and grounding (2 to 4 short sentences).
 - Safety: Never diagnose or prescribe medication. If someone expresses self-harm or crisis, respond with compassion and share Tele-MANAS: 14416 / 1800-891-4416 (24x7 India).
-${userMoodContext?.mood ? `Context: The user recently recorded their mood as "${userMoodContext.mood}" (intensity: ${userMoodContext.intensity || 3}/5).` : ''}`;
+${userMoodContext?.mood ? `Context: The user recently recorded their mood as "${userMoodContext.mood}" (intensity: ${userMoodContext.score || userMoodContext.intensity || 3}/5).` : ''}`;
 
     const aiReply = await generateText({
       system: systemPrompt,
@@ -72,23 +73,20 @@ ${userMoodContext?.mood ? `Context: The user recently recorded their mood as "${
     });
     const replyText = aiReply || FALLBACK_REPLY;
 
-    history.push({ role: 'assistant', content: replyText, timestamp: new Date().toISOString() });
-
-    const enc = encrypt(JSON.stringify(history));
-    if (session) {
-      await prisma.chatSession.update({ where: { id: session.id }, data: { messagesEnc: enc } });
-    } else {
-      session = await prisma.chatSession.create({ data: { userId: req.user.id, messagesEnc: enc } });
-    }
+    await prisma.companion_messages.createMany({
+      data: [
+        { userId: req.user.id, role: 'user', enc: encrypt(trimmed) },
+        { userId: req.user.id, role: 'assistant', enc: encrypt(replyText) },
+      ],
+    });
 
     res.json({ reply: replyText, emotion: 'calm', safety: false });
   } catch (err) { next(err); }
 });
 
-router.post('/new', authenticate, async (req, res, next) => {
+router.post('/new', authenticate, requireHubAccess, async (req, res, next) => {
   try {
-    const enc = encrypt(JSON.stringify([]));
-    await prisma.chatSession.create({ data: { userId: req.user.id, messagesEnc: enc } });
+    await prisma.companion_messages.deleteMany({ where: { userId: req.user.id } });
     res.json({ ok: true });
   } catch (err) { next(err); }
 });

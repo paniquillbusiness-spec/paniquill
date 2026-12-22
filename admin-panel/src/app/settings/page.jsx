@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useAdminAuth } from '../../lib/auth';
 import { parseApiError } from '../../lib/apiError';
+import PasswordInput from '../../components/PasswordInput';
 
 export default function AdminSettingsPage() {
   const { token } = useAdminAuth();
@@ -242,8 +243,7 @@ export default function AdminSettingsPage() {
 
               <label className="field">
                 <span>Shiprocket Password / Secret</span>
-                <input
-                  type="password"
+                <PasswordInput
                   value={settings.shiprocket_password || ''}
                   onChange={(e) => setSettings({ ...settings, shiprocket_password: e.target.value })}
                   placeholder="••••••••••••"
@@ -306,8 +306,7 @@ export default function AdminSettingsPage() {
             {error && <div className="alert-error" role="alert"><span>{error}</span></div>}
             <label className="field">
               <span>Admin Password *</span>
-              <input
-                type="password"
+              <PasswordInput
                 required
                 autoFocus
                 autoComplete="current-password"

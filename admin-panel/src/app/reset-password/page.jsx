@@ -2,6 +2,7 @@
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams, useRouter } from 'next/navigation';
+import PasswordInput from '../../components/PasswordInput';
 
 function ResetForm() {
   const params = useSearchParams();
@@ -62,11 +63,11 @@ function ResetForm() {
           <form onSubmit={submit} className="stack">
             <label className="field">
               <span>New Password</span>
-              <input type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <PasswordInput required minLength={8} maxLength={72} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
             </label>
             <label className="field">
               <span>Confirm New Password</span>
-              <input type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+              <PasswordInput required minLength={8} maxLength={72} autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
             </label>
             {error && <p className="error" role="alert">{error}</p>}
             <button type="submit" className="btn btn--block" disabled={busy}>

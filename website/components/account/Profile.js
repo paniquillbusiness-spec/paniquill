@@ -16,7 +16,7 @@ export default function Profile() {
   const [msg, setMsg] = useState({});
   const patch = async (body, key) => { try { const d = await call('/auth/me', { method: 'PATCH', body }); setUser(d.user); setMsg({ [key]: 'Saved.' }); } catch (e) { setMsg({ [key]: e.message }); } };
   const toggle = (k) => { const n = { ...rem, [k]: !rem[k] }; setRem(n); patch({ prefs: { reminders: n } }, 'rem'); };
-  const changePw = async (e) => { e.preventDefault(); try { await call('/auth/password', { method: 'POST', body: pw }); setPw({ current: '', next: '' }); setMsg({ pw: 'Password updated.' }); } catch (err) { setMsg({ pw: err.message }); } };
+  const changePw = async (e) => { e.preventDefault(); try { await call('/auth/password', { method: 'POST', body: { current: pw.current, next: pw.next } }); setPw({ current: '', next: '' }); setMsg({ pw: 'Password updated.' }); } catch (err) { setMsg({ pw: err.message }); } };
   const sendResetLink = async () => { try { const r = await call('/account/password-reset-link', { method: 'POST' }); setMsg({ pw: r.message || 'Secure reset link sent to your email.' }); } catch (err) { setMsg({ pw: err.message }); } };
   const initial = (user.name || user.email || 'Y').trim().charAt(0).toUpperCase();
   const missing = Array.isArray(user.missingFields) ? user.missingFields : [];
@@ -58,8 +58,20 @@ export default function Profile() {
       <form className="card stack gap-16" style={{ padding: 28 }} onSubmit={changePw}>
         <h2 className="h3">Password</h2>
         <div className="grid g2">
-          <div className="field"><label htmlFor="pc">Current password</label><input id="pc" className="input" type="password" required autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></div>
-          <div className="field"><label htmlFor="pnw">New password</label><input id="pnw" className="input" type="password" required minLength={8} autoComplete="new-password" placeholder="At least 8 characters" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /></div>
+          <div className="field">
+            <label htmlFor="pc">Current password</label>
+            <div className="icon-input">
+              <input id="pc" type={pw.showCur ? 'text' : 'password'} required autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
+              <button type="button" onClick={() => setPw({ ...pw, showCur: !pw.showCur })} aria-pressed={!!pw.showCur}>{pw.showCur ? 'Hide' : 'Show'}</button>
+            </div>
+          </div>
+          <div className="field">
+            <label htmlFor="pnw">New password</label>
+            <div className="icon-input">
+              <input id="pnw" type={pw.showNext ? 'text' : 'password'} required minLength={8} autoComplete="new-password" placeholder="At least 8 characters" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} />
+              <button type="button" onClick={() => setPw({ ...pw, showNext: !pw.showNext })} aria-pressed={!!pw.showNext}>{pw.showNext ? 'Hide' : 'Show'}</button>
+            </div>
+          </div>
         </div>
         <div className="wrap-row" style={{ gap: 16 }}>
           <button className="btn btn-secondary">Update password</button>

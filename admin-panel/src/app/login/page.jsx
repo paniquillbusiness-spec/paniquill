@@ -3,6 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAdminAuth } from '../../lib/auth';
+import PasswordInput from '../../components/PasswordInput';
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -106,8 +107,7 @@ export default function AdminLoginPage() {
 
             <label className="field">
               <span>Password</span>
-              <input
-                type="password"
+              <PasswordInput
                 required
                 autoComplete="current-password"
                 maxLength={72}

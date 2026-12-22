@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { useTherapistAuth } from '../lib/auth';
 import UnsavedChangesGuard from './UnsavedChangesGuard';
+import PasswordInput from './PasswordInput';
 
 function NavIcon({ name }) {
   const props = { width: 17, height: 17, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' };
@@ -136,15 +137,15 @@ export default function TherapistShell({ children }) {
           <form onSubmit={handleFirstReset} className="stack">
             <label className="field">
               <span>Temporary Password (from your welcome email)</span>
-              <input type="password" required autoComplete="current-password" value={curPwd} onChange={(e) => setCurPwd(e.target.value)} />
+              <PasswordInput required autoComplete="current-password" value={curPwd} onChange={(e) => setCurPwd(e.target.value)} />
             </label>
             <label className="field">
               <span>New Permanent Password (8+ chars, upper, lower, number &amp; symbol)</span>
-              <input type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} />
+              <PasswordInput required minLength={8} maxLength={72} autoComplete="new-password" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} />
             </label>
             <label className="field">
               <span>Confirm New Password</span>
-              <input type="password" required minLength={8} maxLength={72} autoComplete="new-password" value={confPwd} onChange={(e) => setConfPwd(e.target.value)} />
+              <PasswordInput required minLength={8} maxLength={72} autoComplete="new-password" value={confPwd} onChange={(e) => setConfPwd(e.target.value)} />
             </label>
             <button type="submit" className="btn btn--block" disabled={pwdBusy}>
               {pwdBusy ? 'Saving Password…' : 'Set Permanent Password & Enter Portal'}

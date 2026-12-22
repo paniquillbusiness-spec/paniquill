@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useTherapistAuth } from '../../lib/auth';
+import PasswordInput from '../../components/PasswordInput';
 
 export default function TherapistLoginPage() {
   const { login } = useTherapistAuth();
@@ -78,8 +79,7 @@ export default function TherapistLoginPage() {
 
             <label className="field">
               <span>Password</span>
-              <input
-                type="password"
+              <PasswordInput
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

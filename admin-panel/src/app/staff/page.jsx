@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { useAdminAuth } from '../../lib/auth';
 import { parseApiError } from '../../lib/apiError';
 import DataTable from '../../components/DataTable';
+import PasswordInput from '../../components/PasswordInput';
 
 export default function AdminStaffPage() {
   const { token, user: currentUser } = useAdminAuth();
@@ -129,7 +130,7 @@ export default function AdminStaffPage() {
           <div className="form-grid">
             <label className="field"><span>Full name</span><input required value={name} onChange={(e) => setName(e.target.value)} /></label>
             <label className="field"><span>Email</span><input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
-            <label className="field"><span>Password (min 8 chars)</span><input type="password" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></label>
+            <label className="field"><span>Password (min 8 chars)</span><PasswordInput required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} /></label>
             <label className="field">
               <span>Role</span>
               <select value={role} onChange={(e) => setRole(e.target.value)}>

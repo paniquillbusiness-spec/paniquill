@@ -173,14 +173,22 @@ router.delete('/meter/:id', authenticate, async (req, res, next) => {
 });
 
 // ─── Prompts ──────────────────────────────────────────────────────────────────
-router.get('/prompts/today', authenticate, (req, res) => {
-  const category = req.query.category || 'Mindfulness';
-  const offset = parseInt(req.query.n, 10) || 0;
-  res.json({
-    categories: PROMPT_CATEGORIES,
-    category,
-    prompt: pickPrompt(category, offset),
-  });
+router.get('/prompts/today', authenticate, async (req, res, next) => {
+  try {
+    const category = String(req.query.category || 'Mindfulness');
+    const offset = parseInt(req.query.n, 10) || 0;
+    const dbPrompts = await prisma.hubPrompt.findMany({
+      where: { active: true },
+      orderBy: [{ sortOrder: 'asc' }, { createdAt: 'desc' }],
+    }).catch(() => []);
+    const matching = dbPrompts.filter((p) => String(p.category || '').toLowerCase() === category.toLowerCase());
+    const dayIndex = Math.floor(Date.now() / 86400000);
+    const chosen = matching.length
+      ? matching[(dayIndex + Math.abs(offset)) % matching.length].text
+      : pickPrompt(category, offset);
+    const cats = [...new Set([...PROMPT_CATEGORIES, ...dbPrompts.map((p) => p.category).filter(Boolean)])];
+    res.json({ categories: cats, category, prompt: chosen });
+  } catch (err) { next(err); }
 });
 
 router.post('/prompts/entries', authenticate, async (req, res, next) => {

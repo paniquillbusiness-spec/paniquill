@@ -331,7 +331,7 @@ router.post('/tickets/:id/messages', authenticate, validate(replySchema), async 
 });
 
 // ─── Admin/Staff: update ticket status, priority, assignee, tags, issue/reason/resolution ─
-router.patch('/tickets/:id', authenticate, requirePermission('support.write'), validate(updateTicketSchema), async (req, res, next) => {
+router.patch('/tickets/:id', authenticate, requirePermission('support:write'), validate(updateTicketSchema), async (req, res, next) => {
   try {
     const existing = await prisma.supportTicket.findUnique({ where: { id: req.params.id } });
     if (!existing) return res.status(404).json({ message: 'Ticket not found.' });

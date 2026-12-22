@@ -426,8 +426,11 @@ router.get('/:id/join', authenticate, async (req, res, next) => {
     if (!isOwner && !isAdmin) return res.status(403).json({ message: 'Access denied.' });
 
     const st = String(booking.status || '').toLowerCase();
-    if (['cancelled', 'expired'].includes(st)) {
-      return res.status(400).json({ message: 'This session is no longer active.' });
+    if (['cancelled', 'expired', 'pending', 'payment_failed'].includes(st)) {
+      return res.status(400).json({ message: 'This session is not confirmed or paid yet.' });
+    }
+    if (booking.type !== 'discovery' && Number(booking.amountPaise || 0) > 0 && !booking.paidAt && !isAdmin) {
+      return res.status(402).json({ message: 'Payment is required before joining this therapy session.' });
     }
 
     // Record first customer join timestamp for session attendance & duration audit
@@ -630,6 +633,7 @@ router.post('/:id/rebook-paid', authenticate, async (req, res, next) => {
         });
         meetingLink = room?.roomUrl || null;
       }
+      let calendarEventId = null;
       if (!meetingLink) {
         const calEvent = await createCalendarEvent({
           calendarId: therapist.googleCalendarId,
@@ -640,6 +644,7 @@ router.post('/:id/rebook-paid', authenticate, async (req, res, next) => {
           attendeeEmails: [req.user?.email, therapist.email],
         });
         meetingLink = calEvent?.meetingLink || therapist.meetingLink || null;
+        calendarEventId = calEvent?.eventId || null;
       }
 
       const updated = await prisma.booking.update({
@@ -666,7 +671,7 @@ router.post('/:id/rebook-paid', authenticate, async (req, res, next) => {
         }).catch(() => {});
       }
 
-      res.json({ ok: true, booking: updated, calendarEventId: calEvent?.eventId || null });
+      res.json({ ok: true, booking: updated, calendarEventId });
     } finally {
       await releaseLock(lockKey, lockToken).catch(() => {});
     }

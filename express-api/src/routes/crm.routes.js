@@ -135,7 +135,7 @@ router.get('/customers/:userId', authenticate, requireRole('ADMIN', 'OWNER', 'ST
 });
 
 // ─── Admin: update CRM tags, stage, notes, opt-in ─────────────────────────────
-router.patch('/customers/:userId', authenticate, requirePermission('crm.write'), validate(updateCrmSchema), async (req, res, next) => {
+router.patch('/customers/:userId', authenticate, requirePermission('crm:write'), validate(updateCrmSchema), async (req, res, next) => {
   try {
     const user = await prisma.user.findUnique({ where: { id: req.params.userId } });
     if (!user) return res.status(404).json({ message: 'Customer not found.' });

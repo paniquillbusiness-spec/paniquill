@@ -14,6 +14,7 @@ const { enqueue } = require('../lib/queues');
 const { sendBookingConfirmation, sendMail } = require('../lib/mail');
 const { createCalendarEvent } = require('../lib/googleCalendar');
 const { isDailyConfigured, createDailyRoom } = require('../lib/dailyVideo');
+const { invalidateTherapistSlotsCache } = require('../lib/therapistSlots');
 
 function isRazorpayConfigured() {
   const id = process.env.RAZORPAY_KEY_ID || '';
@@ -282,10 +283,11 @@ router.post('/webhook', async (req, res, next) => {
         }).catch(() => {});
       }
       if (bookingId) {
-        await prisma.booking.updateMany({
-          where: { id: bookingId, paidAt: null },
-          data: { status: 'payment_failed' },
-        }).catch(() => {});
+        const bk = await prisma.booking.findUnique({ where: { id: bookingId }, include: { therapist: { select: { slug: true } } } });
+        if (bk && !bk.paidAt) {
+          await prisma.booking.update({ where: { id: bookingId }, data: { status: 'payment_failed' } }).catch(() => {});
+          if (bk.therapist?.slug) await invalidateTherapistSlotsCache(bk.therapist.slug).catch(() => {});
+        }
       }
 
       enqueue('alerts', 'payment_failed', {
@@ -332,7 +334,7 @@ router.post('/webhook', async (req, res, next) => {
 });
 
 // ─── Admin: partial or full refund + optional restock + Refund ledger ─────────
-router.post('/refund', authenticate, requirePermission('refunds.issue'), idempotency(), validate(refundSchema), async (req, res, next) => {
+router.post('/refund', authenticate, requirePermission('orders:refund'), idempotency(), validate(refundSchema), async (req, res, next) => {
   try {
     const { orderId, amountPaise, reason, returnRequestId, restock, manual } = req.body;
 
@@ -645,7 +647,7 @@ router.post('/booking/verify', paymentRateLimit, authenticate, idempotency(), as
 router.post('/booking/failed', paymentRateLimit, authenticate, async (req, res, next) => {
   try {
     const { bookingId, reason } = req.body;
-    const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
+    const booking = await prisma.booking.findUnique({ where: { id: bookingId }, include: { therapist: { select: { slug: true } } } });
     if (!booking) return res.status(404).json({ message: 'Booking not found.' });
     if (booking.userId && booking.userId !== req.user.id) return res.status(403).json({ message: 'Access denied.' });
     if (booking.paidAt || String(booking.status).toLowerCase() === 'confirmed') {
@@ -655,6 +657,7 @@ router.post('/booking/failed', paymentRateLimit, authenticate, async (req, res, 
       where: { id: booking.id },
       data: { status: 'payment_failed' },
     });
+    if (booking.therapist?.slug) await invalidateTherapistSlotsCache(booking.therapist.slug).catch(() => {});
     res.json({ ok: true, released: true, reason: reason || 'Payment failed — slot released.' });
   } catch (err) { next(err); }
 });

@@ -127,7 +127,7 @@ router.get('/', authenticate, requireRole('ADMIN', 'OWNER', 'STAFF'), async (req
 });
 
 // ─── Admin: approve / reject / schedule pickup / mark received & restock ──────
-router.patch('/:id', authenticate, requirePermission('orders.write'), validate(updateReturnSchema), async (req, res, next) => {
+router.patch('/:id', authenticate, requirePermission('returns:write'), validate(updateReturnSchema), async (req, res, next) => {
   try {
     const { status, reverseAwb, restock, note } = req.body;
 

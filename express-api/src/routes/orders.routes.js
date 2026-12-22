@@ -318,7 +318,7 @@ router.get('/:id', authenticate, async (req, res, next) => {
 });
 
 // ─── Admin: update order status / tracking + timeline event ───────────────────
-router.patch('/:id', authenticate, requirePermission('orders.write'), async (req, res, next) => {
+router.patch('/:id', authenticate, requirePermission('orders:write'), async (req, res, next) => {
   try {
     const data = {};
     if (req.body.status !== undefined) {
@@ -336,7 +336,7 @@ router.patch('/:id', authenticate, requirePermission('orders.write'), async (req
       const updated = await tx.order.update({
         where: { id: req.params.id },
         data,
-        include: { orderItems: true, shipments: true, events: { orderBy: { createdAt: 'desc' } } },
+        include: { user: { select: { email: true, name: true } }, orderItems: true, shipments: true, events: { orderBy: { createdAt: 'desc' } } },
       });
       await tx.orderEvent.create({
         data: {
@@ -349,6 +349,20 @@ router.patch('/:id', authenticate, requirePermission('orders.write'), async (req
       });
       return updated;
     });
+
+    if (data.status && ['shipped', 'out_for_delivery', 'delivered'].includes(data.status)) {
+      const to = order.user?.email || order.address?.email;
+      if (to) {
+        const ordersFrom = `"${process.env.EMAIL_FROM_NAME || 'Paniquill'} Orders" <${process.env.EMAIL_FROM_ORDERS || 'orders@paniquill.com'}>`;
+        const label = data.status.replace(/_/g, ' ');
+        enqueue('email', 'generic', {
+          from: ordersFrom,
+          to,
+          subject: `Paniquill Order #${order.id.slice(0, 8).toUpperCase()} — ${label}`,
+          text: `Hi ${order.user?.name || 'there'},\n\nYour Paniquill order #${order.id.slice(0, 8).toUpperCase()} status is now: ${label}.${order.trackingId ? `\nTracking ID: ${order.trackingId}${order.carrier ? ` (${order.carrier})` : ''}` : ''}\n\nWarmly,\nPaniquill`,
+        }).catch(() => {});
+      }
+    }
 
     res.json(order);
   } catch (err) {
@@ -423,6 +437,7 @@ router.post('/:id/cancel', authenticate, idempotency(), async (req, res, next) =
       const updated = await tx.order.update({
         where: { id: order.id },
         data: { status: 'cancelled' },
+        include: { user: { select: { email: true, name: true } } },
       });
 
       await tx.orderEvent.create({
@@ -438,6 +453,16 @@ router.post('/:id/cancel', authenticate, idempotency(), async (req, res, next) =
     });
 
     await cacheDelPrefix('cache:products:');
+    const cancelTo = cancelled.user?.email || cancelled.address?.email;
+    if (cancelTo) {
+      const ordersFrom = `"${process.env.EMAIL_FROM_NAME || 'Paniquill'} Orders" <${process.env.EMAIL_FROM_ORDERS || 'orders@paniquill.com'}>`;
+      enqueue('email', 'generic', {
+        from: ordersFrom,
+        to: cancelTo,
+        subject: `Paniquill Order #${cancelled.id.slice(0, 8).toUpperCase()} Cancelled`,
+        text: `Hi ${cancelled.user?.name || 'there'},\n\nYour Paniquill order #${cancelled.id.slice(0, 8).toUpperCase()} has been cancelled (${reason}).${cancelled.paidAt ? ' If you paid online, our team will process your refund shortly.' : ''}\n\nWarmly,\nPaniquill`,
+      }).catch(() => {});
+    }
     res.json({ ok: true, order: cancelled });
   } catch (err) { next(err); }
 });

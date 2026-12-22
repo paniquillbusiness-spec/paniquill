@@ -45,7 +45,7 @@ async function callGemini({ system, messages, maxTokens = 260, temperature = 0.7
           }),
         }
       );
-      if (res.status === 429 || res.status === 503) continue; // try lighter fallback model
+      if (res.status === 404 || res.status === 400 || res.status === 429 || res.status === 503) continue; // try fallback model
       if (!res.ok) return null;
       const data = await res.json();
       const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim();

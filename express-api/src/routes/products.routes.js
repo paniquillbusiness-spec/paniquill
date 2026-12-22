@@ -224,7 +224,7 @@ router.get('/:slug', async (req, res, next) => {
 });
 
 // ─── Admin: create product (with optional variants + auto-SKU) ────────────────
-router.post('/', authenticate, requirePermission('products.write'), validate(productSchema), async (req, res, next) => {
+router.post('/', authenticate, requirePermission('products:write'), validate(productSchema), async (req, res, next) => {
   try {
     const { variants, ...rest } = req.body;
     const data = pickProductFields(rest);
@@ -285,7 +285,7 @@ router.post('/', authenticate, requirePermission('products.write'), validate(pro
 });
 
 // ─── Admin: update product (and sync variants + auto-SKU) ─────────────────────
-router.put('/:id', authenticate, requirePermission('products.write'), validate(productSchema.partial()), async (req, res, next) => {
+router.put('/:id', authenticate, requirePermission('products:write'), validate(productSchema.partial()), async (req, res, next) => {
   try {
     const { variants, ...rest } = req.body;
     const data = pickProductFields(rest);
@@ -392,7 +392,7 @@ router.put('/:id', authenticate, requirePermission('products.write'), validate(p
 });
 
 // ─── Admin: delete product ────────────────────────────────────────────────────
-router.delete('/:id', authenticate, requirePermission('products.write'), async (req, res, next) => {
+router.delete('/:id', authenticate, requirePermission('products:write'), async (req, res, next) => {
   try {
     await prisma.product.delete({ where: { id: req.params.id } });
     await cacheDelPrefix('cache:products:');
@@ -404,7 +404,7 @@ router.delete('/:id', authenticate, requirePermission('products.write'), async (
 });
 
 // ─── Admin: create product variant (auto-generates SKU if blank) ──────────────
-router.post('/:productId/variants', authenticate, requirePermission('products.write'), validate(variantInputSchema), async (req, res, next) => {
+router.post('/:productId/variants', authenticate, requirePermission('products:write'), validate(variantInputSchema), async (req, res, next) => {
   try {
     const variant = await prisma.$transaction(async (tx) => {
       const parent = await tx.product.findUnique({ where: { id: req.params.productId } });
@@ -446,7 +446,7 @@ router.post('/:productId/variants', authenticate, requirePermission('products.wr
 });
 
 // ─── Admin: atomic variant stock adjustment + ledger ──────────────────────────
-router.patch('/variants/:variantId/stock', authenticate, requirePermission('products.write'), validate(stockAdjustSchema), async (req, res, next) => {
+router.patch('/variants/:variantId/stock', authenticate, requirePermission('products:write'), validate(stockAdjustSchema), async (req, res, next) => {
   try {
     const { delta, reason, refId } = req.body;
     const updated = await prisma.$transaction(async (tx) => {

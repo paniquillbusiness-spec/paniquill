@@ -116,7 +116,12 @@ router.post('/', authenticate, requireRole('ADMIN', 'OWNER', 'STAFF', 'THERAPIST
       });
     }
 
-    // Local disk fallback when R2 is not configured
+    // Never expose confidential/private documents on public local disk if R2 is unavailable
+    if (isPrivate) {
+      return res.status(503).json({ message: 'Cloudflare R2 private storage is required for confidential files.' });
+    }
+
+    // Local disk fallback when R2 is not configured (public assets only)
     const targetPath = path.join(uploadDir, filename);
     fs.writeFileSync(targetPath, req.file.buffer);
     res.json({ url: `/uploads/${filename}`, filename, size: req.file.size, kind, storage: 'local' });
@@ -125,8 +130,8 @@ router.post('/', authenticate, requireRole('ADMIN', 'OWNER', 'STAFF', 'THERAPIST
   }
 });
 
-// ─── Signed URL for private R2 documents (licenses, agreements, resumes, return proofs) ─
-router.get('/private-url', authenticate, requireRole('ADMIN', 'OWNER', 'STAFF', 'THERAPIST'), async (req, res, next) => {
+// ─── Signed URL for confidential/private R2 documents (Admin / Owner ONLY) ────
+router.get('/private-url', authenticate, requireRole('ADMIN', 'OWNER'), async (req, res, next) => {
   try {
     const key = String(req.query.key || '').trim();
     if (!key) return res.status(400).json({ message: 'key query parameter is required.' });

@@ -94,7 +94,7 @@ export default function TherapistLoginPage() {
           </form>
 
           <div className="form-links">
-            <a href="http://localhost:3000" className="muted-link">
+            <a href="https://www.paniquill.com" className="muted-link">
               ← Return to Paniquill Store &amp; Website
             </a>
           </div>

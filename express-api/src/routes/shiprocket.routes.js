@@ -91,7 +91,7 @@ router.get('/status', authenticate, requireRole('ADMIN', 'OWNER', 'STAFF'), asyn
 });
 
 // ─── Admin: Create shipment (Shiprocket API OR manual courier/AWB) ────────────
-router.post('/create-shipment/:orderId', authenticate, requirePermission('orders.fulfil'), idempotency(), async (req, res, next) => {
+router.post('/create-shipment/:orderId', authenticate, requirePermission('shipments:write'), idempotency(), async (req, res, next) => {
   try {
     const order = await prisma.order.findUnique({
       where: { id: req.params.orderId },

@@ -118,7 +118,7 @@ export default function Header() {
             {NAV.map(([l, h]) => <Link key={h} href={h} className={path.startsWith(h) ? s.active : ''}>{l}</Link>)}
           </nav>
           <div className={s.tools}>
-            <button type="button" className={s.iconBtn} onClick={() => setSearchOpen(true)} aria-label="Search Paniquill"><Icon name="search" /></button>
+            <button type="button" className={`${s.iconBtn} ${s.searchBtn}`} onClick={() => setSearchOpen(true)} aria-label="Search Paniquill"><Icon name="search" /></button>
             <Link href="/cart" className={s.iconBtn} aria-label={`Bag, ${count} items`}>
               <Icon name="bag" />{count > 0 && <span className={s.count}>{count}</span>}
             </Link>

@@ -51,7 +51,7 @@ export default async function ProductPage({ params }) {
       <section className="section bg-sand">
         <div className="wrap stack gap-48">
           <SectionHead eyebrow="What you get" title={inside.title} it={inside.title.split(' ').slice(-1)[0]} sub={inside.sub} />
-          <div className="grid g4 reveal">{inside.items.map(([, t, dsc], i) => (
+          <div className="grid g4 keep2 reveal">{inside.items.map(([, t, dsc], i) => (
             <div key={t} className="inside-card" style={{ background: ['var(--sage)', 'var(--apricot)', 'var(--rose)', 'var(--paper)'][i] }}><b>{String(i + 1).padStart(2, '0')}</b><h3>{t}</h3><span>{dsc}</span></div>
           ))}</div>
         </div>

@@ -65,7 +65,7 @@ export default async function About() {
       <section className="section bg-rose">
         <div className="wrap stack gap-48">
           <SectionHead eyebrow="Our therapists" title="The minds and hearts behind Paniquill." it="minds and hearts" right={<Link href="/therapy#therapists" className="link">Meet all therapists <Icon name="arrow" /></Link>} />
-          <div className="grid g4 about-team">
+          <div className="grid g4 keep2 about-team">
             {therapists.slice(0, 3).map((t) => (
               <Link key={t.slug} href={`/therapy/${t.slug}`} className="team-card"><div>{t.photo && <Image src={t.photo} alt={t.name} fill sizes="(max-width: 640px) 100vw, 25vw" />}</div><b>{t.name}</b><span>{t.qualification}</span></Link>
             ))}

@@ -23,15 +23,18 @@ export default function TherapyTabs() {
             <small>{String(i + 1).padStart(2, '0')}</small><span>{t}</span><Icon name="arrow" />
           </button>
         ))}
-        <Link href="/therapy/match" className="btn btn-primary">Match me with a therapist<Icon name="arrow" /></Link>
+        <Link href="/therapy/match" className={`btn btn-primary ${s.ctaDesk}`}>Match me with a therapist<Icon name="arrow" /></Link>
       </div>
-      <div className={s.visual}>
-        <Image src="/img/cozy/therapyVisual.webp" alt="A therapist listening to a client" fill sizes="(max-width: 1024px) 100vw, 60vw" />
+      <div className={s.visualWrap}>
+        <div className={s.visual}>
+          <Image src="/img/cozy/therapyVisual.webp" alt="A therapist listening to a client" fill sizes="(max-width: 1024px) 100vw, 60vw" />
+        </div>
         <div className={s.card} role="tabpanel" aria-live="polite" key={on}>
           <b>{AREAS[on][0]}</b>
           <p>{AREAS[on][1]}</p>
           <span><Icon name="clock" />First 15 minute matching call is free</span>
         </div>
+        <Link href="/therapy/match" className={`btn btn-primary ${s.ctaMob}`}>Match me with a therapist<Icon name="arrow" /></Link>
       </div>
     </div>
   );

@@ -115,7 +115,7 @@
 .shop-hero-arch .chip { position: absolute; left: 6%; bottom: 7%; display: inline-flex; align-items: center; gap: 12px; background: var(--plum); color: var(--ivory); border-radius: 999px; padding: 8px 20px 8px 10px; font-size: 15px; z-index: 1; }
 .shop-hero-arch .chip::before { content: ''; width: 28px; height: 28px; border-radius: 99px; background: var(--apricot); }
 @media (max-width: 1024px) { .shop-hero-arch { justify-self: center; } }
-@media (max-width: 640px) { .shop-hero-arch .tag-wrap, .shop-hero-arch .tag, .shop-hero-arch .dot { display: none; } .shop-hero-arch .chip { font-size: 13px; } }
+@media (max-width: 640px) { .shop-hero-arch { order: -1; border: 0; padding: 0; border-radius: 22px; aspect-ratio: 16 / 11; } .shop-hero-arch > div:first-child { border-radius: 22px; } .shop-hero-arch .tag-wrap, .shop-hero-arch .tag, .shop-hero-arch .dot, .shop-hero-arch .chip { display: none; } }
 
 /* Bundle band */
 .bundle-band { background: var(--terracotta); color: var(--ivory); }
@@ -156,18 +156,19 @@
 .inside-card b { font: 500 40px/1 var(--serif); color: var(--ink); margin-bottom: 24px; }
 .inside-card h3 { font: 500 26px/1.2 var(--serif); color: var(--ink); margin: 0; }
 .inside-card span { font-size: 14px; line-height: 1.55; color: var(--ink-soft); }
-.peek-btn { width: 44px; height: 44px; border-radius: 99px; border: 1px solid var(--plum-text); background: none; color: var(--plum-text); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.peek-btn { width: 44px; height: 44px; border-radius: 99px; border: 1px solid var(--plum-text); background: none; color: var(--plum-text); cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background .25s var(--ease), border-color .25s, transform .25s var(--ease), opacity .25s; }
+.peek-btn:disabled { opacity: .4; cursor: default; }
 .peek-btn svg { width: 18px; height: 18px; }
 .peek-btn.on { background: var(--apricot); border-color: var(--apricot); color: var(--plum); }
-.peek-track { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 32px) / 3); gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.peek-track { display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 32px) / 3); gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; }
 .peek-track::-webkit-scrollbar { display: none; }
-.peek-card { position: relative; aspect-ratio: 384 / 420; border-radius: 20px; overflow: hidden; scroll-snap-align: start; }
+.peek-card { position: relative; aspect-ratio: 384 / 420; border-radius: 20px; overflow: hidden; scroll-snap-align: start; transition: transform .35s var(--ease); }
 .peek-card img { object-fit: cover; }
 .who-row { display: flex; justify-content: space-between; align-items: center; gap: 48px; }
 .who-row > div { max-width: 760px; }
 .who-illo { width: 180px; height: 180px; flex: none; }
 .also-like .pcard-img { aspect-ratio: 580 / 420; }
-@media (max-width: 640px) { .peek-track { grid-auto-columns: 80%; } .who-illo { display: none; } }
+@media (max-width: 640px) { .peek-track { grid-auto-columns: 78%; gap: 12px; } .who-illo { display: none; } .value-card { padding: 18px 14px; border-radius: 18px; } .value-card b { font-size: 20px; } .inside-card { padding: 18px 14px; min-height: 180px; border-radius: 18px; } .inside-card b { font-size: 30px; margin-bottom: 12px; } .inside-card h3 { font-size: 20px; } .trust-card { padding: 16px 14px; border-radius: 16px; } .trust-card i { width: 36px; height: 36px; margin-bottom: 10px; } }
 
 .shop-hero-split { grid-template-columns: 1fr 696px; gap: 48px; }
 .shop-hero-split .display { font-size: 76px; }
@@ -343,7 +344,7 @@
 .quote-band blockquote { margin: 0; max-width: 900px; font: italic 500 38px/1.35 var(--serif); }
 .quote-illo { width: 96px; height: 96px; filter: brightness(0) invert(1) sepia(.6) saturate(3) hue-rotate(-10deg) brightness(.95); }
 @media (max-width: 1024px) { .hub-hero-row, .why-row, .deeper-row { grid-template-columns: 1fr; } .hub-collage { max-width: 520px; } .deeper-photo { max-width: 420px; } }
-@media (max-width: 640px) { .hub-tools, .why-grid { grid-template-columns: 1fr; } .hub-collage { height: 400px; transform: scale(.72); transform-origin: left top; margin-bottom: -110px; width: 520px; } .quote-band blockquote { font-size: 26px; } .hub-hero .display { font-size: 44px !important; } }
+@media (max-width: 640px) { .hub-tools, .why-grid { grid-template-columns: 1fr; } .hub-collage { height: 400px; transform: scale(.64); transform-origin: left top; margin-bottom: -140px; width: 520px; } .quote-band blockquote { font-size: 26px; } .hub-hero .display { font-size: 44px !important; } }
 
 /* About page, from the design */
 .about-hero { position: relative; overflow: hidden; background: var(--terracotta); color: var(--ivory); padding: 88px 0 96px; }
@@ -394,7 +395,7 @@
 .author-quote { margin: 0; font: italic 500 34px/1.35 var(--serif); color: var(--ink); }
 .author-sign { font: italic 500 36px/1.1 var(--serif); color: var(--terracotta); }
 @media (max-width: 1024px) { .story-row, .mission-row, .author-row { grid-template-columns: 1fr; gap: 40px; } .story-collage { max-width: 500px; } .author-arch { max-width: 360px; } .moments { grid-template-columns: 1fr 1fr; } .about-team { grid-template-columns: 1fr 1fr; } }
-@media (max-width: 640px) { .about-strip { gap: 12px; margin: 40px -120px 0; } .about-strip .arch, .about-strip .rect, .about-strip .tall { width: 160px; height: 200px; } .story-collage { height: 380px; } .mission-row blockquote, .author-quote { font-size: 26px; } .about-hero .display { font-size: 44px !important; } }
+@media (max-width: 640px) { .about-strip { gap: 12px; margin: 40px -120px 0; } .about-strip .arch, .about-strip .rect, .about-strip .tall { width: 160px; height: 200px; } .story-collage { height: 380px; } .mission-row blockquote, .author-quote { font-size: 26px; } .about-hero .display { font-size: 44px !important; } .moments { gap: 12px; } .team-card b { font-size: 20px; } .join-card { padding: 18px 16px; } .join-card b { font-size: 22px; } }
 
 /* Contact and blog, from the design */
 .contact-hero { grid-template-columns: 1fr 480px; }

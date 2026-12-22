@@ -68,7 +68,7 @@ export default async function Shop() {
       )}
 
       <section className="section tight bg-ivory">
-        <div className="wrap grid g4">
+        <div className="wrap grid g4 keep2">
           {[['feather', 'Thoughtfully designed', 'Every page and keepsake chosen with care'], ['shield', 'Therapist approved', 'Prompts shaped with mental health experts'], ['truck', 'Pan India delivery', 'Free shipping to every pincode we reach'], ['heart', 'Packed by hand', 'In the Paniquill gift box, ready to give']].map(([k, t, d]) => (
             <div key={t} className="value-card"><span className="icon-circle" style={{ background: 'var(--sand)' }}><Icon name={k} /></span><b>{t}</b><span>{d}</span></div>
           ))}

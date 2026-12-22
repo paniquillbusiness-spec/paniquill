@@ -59,7 +59,7 @@ export default async function Therapy() {
       <section className="section bg-navy on-dark">
         <div className="wrap stack gap-48">
           <SectionHead eyebrow="Why people trust us" title="Care that feels safe from the first hello." it="safe" />
-          <div className="grid g4 reveal">{[['shield', 'Certified experts', 'Partner therapists with checked credentials and registrations.'], ['heart', 'Tailored support', 'Every session adapts to your story and comfort.'], ['lock', 'Confidential', 'Sessions are private and never recorded on the site.'], ['feather', 'Holistic healing', 'Therapy, journaling and mindful tools, together.']].map(([k, t, d]) => (
+          <div className="grid g4 keep2 reveal">{[['shield', 'Certified experts', 'Partner therapists with checked credentials and registrations.'], ['heart', 'Tailored support', 'Every session adapts to your story and comfort.'], ['lock', 'Confidential', 'Sessions are private and never recorded on the site.'], ['feather', 'Holistic healing', 'Therapy, journaling and mindful tools, together.']].map(([k, t, d]) => (
             <div key={t} className="trust-card"><i><Icon name={k} /></i><b>{t}</b><span>{d}</span></div>
           ))}</div>
         </div>

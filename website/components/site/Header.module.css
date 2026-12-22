@@ -165,4 +165,4 @@
   .menuBtn { display: inline-flex; }
 }
 @media (max-width: 1024px) { .bar { padding: 0 var(--pad); } }
-@media (max-width: 640px) { .overHero { margin-bottom: -68px; } .bar { height: 68px; gap: 10px; } .brand { font-size: 16px; letter-spacing: 2.5px; gap: 8px; } .tools { gap: 4px; } .tools a[aria-label="Search the blog"] { display: none; } }
+@media (max-width: 640px) { .overHero { margin-bottom: -68px; } .bar { height: 68px; gap: 10px; } .brand { font-size: 16px; letter-spacing: 2.5px; gap: 8px; } .tools { gap: 4px; } .searchBtn, .loginIcon, .tools a[aria-label="Search the blog"] { display: none; } }

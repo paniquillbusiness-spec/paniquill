@@ -26,6 +26,8 @@ const DEFAULT_STORIES = [
 export default function Stories() {
   const [slides, setSlides] = useState(DEFAULT_STORIES);
   const [i, setI] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [touchX, setTouchX] = useState(null);
 
   useEffect(() => {
     call('/reviews')
@@ -41,14 +43,26 @@ export default function Stories() {
 
   const go = (d) => setI((cur) => (cur + d + slides.length) % slides.length);
   useEffect(() => {
-    const id = setInterval(() => setI((cur) => (cur + 1) % slides.length), 7000);
+    if (paused) return;
+    const id = setInterval(() => setI((cur) => (cur + 1) % slides.length), 6500);
     return () => clearInterval(id);
-  }, [slides.length]);
+  }, [slides.length, paused]);
 
   const current = slides[i] || DEFAULT_STORIES[0];
 
   return (
-    <div className={s.slider}>
+    <div
+      className={s.slider}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onTouchStart={(e) => setTouchX(e.touches[0]?.clientX ?? null)}
+      onTouchEnd={(e) => {
+        if (touchX == null) return;
+        const dx = (e.changedTouches[0]?.clientX ?? touchX) - touchX;
+        if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+        setTouchX(null);
+      }}
+    >
       <div className={s.photo}>
         <Image src="/img/workshop1.webp" alt="A Paniquill community session" fill sizes="(max-width: 1024px) 100vw, 45vw" />
         <span><Icon name="users" />A Paniquill community session</span>

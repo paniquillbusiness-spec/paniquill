@@ -19,6 +19,7 @@
 .iconBtn:hover { background: var(--sand); }
 .count { position: absolute; top: 3px; right: 2px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--terracotta); color: #fff; font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
 .login { margin-left: 12px; }
+.loginIcon { display: none; }
 .menuBtn { display: none; width: 44px; height: 44px; border: none; background: none; cursor: pointer; align-items: center; justify-content: center; color: var(--ink); }
 
 /* ── Logged-in Profile Avatar + Hover/Click Dropdown ── */
@@ -160,6 +161,7 @@
 
 @media (max-width: 1024px) {
   .nav, .login { display: none; }
+  .loginIcon { display: grid; }
   .menuBtn { display: inline-flex; }
 }
 @media (max-width: 1024px) { .bar { padding: 0 var(--pad); } }

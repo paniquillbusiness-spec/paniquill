@@ -203,7 +203,7 @@ export default function Header() {
               </div>
             ) : (
               <>
-                <Link href="/login" className={s.iconBtn} aria-label="Log in"><Icon name="user" /></Link>
+                <Link href="/login" className={`${s.iconBtn} ${s.loginIcon}`} aria-label="Log in"><Icon name="user" /></Link>
                 <Link href="/login" className={`btn btn-primary ${s.login}`}>Log in</Link>
               </>
             )}

@@ -36,8 +36,8 @@
   border-bottom: 1px solid var(--line); width: calc(min(640px, 86vw) - 80px); padding-bottom: 6px; }
 .pages .thoughts li.warm { color: var(--terracotta); opacity: .78; }
 @media (max-width: 640px) {
-  .thoughts li { font-size: 17px; white-space: normal; max-width: 70%; }
-  .panic .thoughts li { opacity: .45; }
+  .thoughts li { font-size: 15px; white-space: normal; max-width: 48%; }
+  .panic .thoughts li { opacity: .4; }
   .pages .thoughts li { font-size: 15.5px; top: calc(114px + var(--i) * 34px); left: calc(50% - min(640px, 86vw) / 2 + 24px); width: calc(min(640px, 86vw) - 48px); }
   .page { top: 92px; height: 318px; }
   .pages .copy { padding-top: 432px; padding-bottom: 56px; }

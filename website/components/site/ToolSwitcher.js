@@ -12,6 +12,7 @@ export default function ToolSwitcher() {
       <nav className="wrap row gap-8" style={{ overflowX: 'auto', padding: '12px var(--pad)', scrollbarWidth: 'none' }} aria-label="Free tools">
         <Link href="/free-tools" className="eyebrow" style={{ marginRight: 8, whiteSpace: 'nowrap' }}>Free tools</Link>
         {TOOLS.map(([k, l, h]) => <Link key={h} href={h} className={`pill ${path === h ? 'solid' : ''}`} style={{ whiteSpace: 'nowrap' }}><Icon name={k} />{l}</Link>)}
+        <Link href="/free-tools" className="link small" style={{ marginLeft: 'auto', paddingLeft: 12, whiteSpace: 'nowrap' }}>All free tools <Icon name="arrow" /></Link>
       </nav>
     </div>
   );

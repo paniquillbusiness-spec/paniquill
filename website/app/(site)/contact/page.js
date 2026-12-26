@@ -9,10 +9,7 @@ export const metadata = { title: 'Contact', description: 'Questions about an ord
 export default async function Contact() {
   const cfg = await getPublicSettings();
   const supportEmail = cfg.site_email || 'support@paniquill.com';
-  const supportPhone = cfg.site_phone || '';
   const supportHours = cfg.support_hours || 'Mon–Sat, 10am–6pm IST';
-  const phoneLabel = supportPhone ? `${supportPhone} (${supportHours})` : supportHours;
-  const phoneHref = supportPhone ? `tel:${supportPhone.replace(/[^+\d]/g, '')}` : null;
   return (
     <>
       <Banner word="hello" bg="bg-sage">
@@ -32,8 +29,8 @@ export default async function Contact() {
           </div></div>
         </div>
       </Banner>
-      <section className="section tight bg-paper"><div className="wrap grid g4">
-        {[['mail', 'Email', supportEmail, `mailto:${supportEmail}`], ['phone', 'Phone', phoneLabel, phoneHref], ['insta', 'Instagram', '@paniquill', 'https://instagram.com/paniquill'], ['pin', 'Based in', 'Koramangala, Bangalore', null]].map(([k, l, v, h]) => (
+      <section className="section tight bg-paper"><div className="wrap grid g3">
+        {[['mail', 'Email', supportEmail, `mailto:${supportEmail}`], ['insta', 'Instagram', '@paniquill', 'https://instagram.com/paniquill'], ['pin', 'Based in', 'Koramangala, Bangalore', null]].map(([k, l, v, h]) => (
           <div key={l} className="card stack gap-8"><span className="icon-circle" style={{ background: 'var(--rose)', color: 'var(--terracotta)' }}><Icon name={k} /></span><span className="small muted">{l}</span>{h ? <a href={h} style={{ fontWeight: 600 }}>{v}</a> : <b style={{ fontWeight: 600 }}>{v}</b>}</div>
         ))}
       </div></section>

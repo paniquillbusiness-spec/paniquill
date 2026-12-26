@@ -232,11 +232,6 @@ export default async function Home() {
           <div className={s.desk}><img src="/img/cozy/deskPhoto.webp" alt="An open journal and a cup of chai on a desk" loading="lazy" /></div>
           <div className={s.ways}>
             <a href={`mailto:${cfg.site_email}`}><i><Icon name="mail" /></i>{cfg.site_email}</a>
-            {cfg.site_phone ? (
-              <a href={`tel:${cfg.site_phone.replace(/[^+\d]/g, '')}`}><i><Icon name="phone" /></i>{cfg.site_phone} · {cfg.support_hours}</a>
-            ) : (
-              <span><i><Icon name="phone" /></i>{cfg.support_hours}</span>
-            )}
             <a href="https://instagram.com/paniquill" target="_blank" rel="noreferrer"><i><Icon name="insta" /></i>@paniquill</a>
           </div>
         </div>

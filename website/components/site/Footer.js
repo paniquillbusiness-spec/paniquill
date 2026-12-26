@@ -31,9 +31,6 @@ export function Newsletter({ id = 'fe' }) {
 export default function Footer() {
   const cfg = useSiteSettings();
   const supportEmail = cfg.site_email || 'support@paniquill.com';
-  const supportPhone = cfg.site_phone || '';
-  const supportHours = cfg.support_hours || 'Mon–Sat, 10am–6pm IST';
-  const phoneHref = supportPhone ? `tel:${supportPhone.replace(/[^+\d]/g, '')}` : null;
   return (
     <footer className={`bg-plum on-dark craft ${s.footer}`}>
       <div className="wrap">
@@ -52,11 +49,6 @@ export default function Footer() {
             <p>One gentle prompt and one useful read, now and then.</p>
             <Newsletter />
             <a href={`mailto:${supportEmail}`} className={s.social}><Icon name="mail" size={16} /> {supportEmail}</a>
-            {phoneHref ? (
-              <a href={phoneHref} className={s.social}><Icon name="phone" size={16} /> {supportPhone} · {supportHours}</a>
-            ) : (
-              <span className={s.social}><Icon name="phone" size={16} /> {supportHours}</span>
-            )}
           </div>
         </div>
         <div className={s.crisis}>If you are in crisis or thinking about harming yourself, please contact someone you trust or a helpline right away. Paniquill and its therapy sessions are not an emergency service. Tele-MANAS: 14416 / 1800-891-4416 (24×7 India)</div>

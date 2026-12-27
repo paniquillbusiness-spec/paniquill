@@ -30,8 +30,8 @@ export default async function Contact() {
         </div>
       </Banner>
       <section className="section tight bg-paper"><div className="wrap grid g3">
-        {[['mail', 'Email', supportEmail, `mailto:${supportEmail}`], ['insta', 'Instagram', '@paniquill', 'https://instagram.com/paniquill'], ['pin', 'Based in', 'Koramangala, Bangalore', null]].map(([k, l, v, h]) => (
-          <div key={l} className="card stack gap-8"><span className="icon-circle" style={{ background: 'var(--rose)', color: 'var(--terracotta)' }}><Icon name={k} /></span><span className="small muted">{l}</span>{h ? <a href={h} style={{ fontWeight: 600 }}>{v}</a> : <b style={{ fontWeight: 600 }}>{v}</b>}</div>
+        {[['mail', 'Email', supportEmail, `mailto:${supportEmail}`], ['insta', 'Instagram', '@paniquill', 'https://www.instagram.com/paniquill?bqrl=ZHUzbXJkdHZmZGFp&utm_source=qr'], ['pin', 'Based in', 'Koramangala, Bangalore', null]].map(([k, l, v, h]) => (
+          <div key={l} className="card stack gap-8"><span className="icon-circle" style={{ background: 'var(--rose)', color: 'var(--terracotta)' }}><Icon name={k} /></span><span className="small muted">{l}</span>{h ? <a href={h} target={h.startsWith('http') ? '_blank' : undefined} rel={h.startsWith('http') ? 'noreferrer' : undefined} style={{ fontWeight: 600 }}>{v}</a> : <b style={{ fontWeight: 600 }}>{v}</b>}</div>
         ))}
       </div></section>
       <section className="section bg-ivory" id="write">

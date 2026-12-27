@@ -38,7 +38,7 @@ export default function Footer() {
           <div className="stack gap-16">
             <Link href="/" className={s.brand}><Image src="/img/logo.png" alt="" width={40} height={40} /> PANIQUILL</Link>
             <p className={s.tag}>your mind, your calm, your pace, your pages.</p>
-            <a href="https://instagram.com/paniquill" className={s.social} target="_blank" rel="noreferrer"><Icon name="insta" size={16} /> @paniquill</a>
+            <a href="https://www.instagram.com/paniquill?bqrl=ZHUzbXJkdHZmZGFp&utm_source=qr" className={s.social} target="_blank" rel="noreferrer"><Icon name="insta" size={16} /> @paniquill</a>
           </div>
           <div className={s.cols}>
             <div className="stack gap-12"><p className="eyebrow">Explore</p>{[['Shop', '/shop'], ['Therapy', '/therapy'], ['Journal Hub', '/journal-hub'], ['Blog', '/blog'], ['About', '/about']].map(([l, h]) => <Link key={h} href={h}>{l}</Link>)}</div>

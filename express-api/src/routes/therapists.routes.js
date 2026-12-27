@@ -7,6 +7,7 @@ const { authenticate } = require('../middleware/auth');
 const { requireRole } = require('../middleware/rbac');
 const { paginate, slugify } = require('../lib/utils');
 const { sendMail } = require('../lib/mail');
+const { enqueue } = require('../lib/queues');
 const { getBusyWindows } = require('../lib/googleCalendar');
 const { cacheGet, cacheSet, cacheDelPrefix } = require('../lib/redis');
 const { getTherapistSlots } = require('../lib/therapistSlots');
@@ -498,18 +499,35 @@ async function provisionTherapistPortalAccount(therapist, rawEmail) {
 
   const { subject, text, html } = buildTherapistWelcomeEmail(therapist, email, tempPassword);
   const fromAddr = process.env.EMAIL_FROM_THERAPY || process.env.EMAIL_FROM || 'therapist@paniquill.com';
-  let emailStatus = { sent: false, to: email, error: null };
+  const mailPayload = {
+    from: `"Paniquill Clinical Team" <${fromAddr}>`,
+    to: email,
+    subject,
+    text,
+    html,
+  };
+  let emailStatus = { sent: false, queued: false, to: email, error: null };
+  let timer;
   try {
-    await sendMail({
-      from: `"Paniquill Clinical Team" <${fromAddr}>`,
-      to: email,
-      subject,
-      text,
-      html,
-    });
-    emailStatus = { sent: true, to: email, error: null };
+    // Cap inline SMTP wait at 9s so reverse proxies (Vercel 25s) never 502 while DB is already saved.
+    await Promise.race([
+      sendMail(mailPayload),
+      new Promise((_, reject) => { timer = setTimeout(() => reject(new Error('SMTP_TIMEOUT')), 9000); }),
+    ]);
+    emailStatus = { sent: true, queued: false, to: email, error: null };
   } catch (mailErr) {
-    emailStatus = { sent: false, to: email, error: mailErr.message || 'SMTP delivery failed' };
+    enqueue('email', 'therapist-welcome', mailPayload).catch(() => {});
+    const isTimeout = mailErr.message === 'SMTP_TIMEOUT';
+    emailStatus = {
+      sent: false,
+      queued: true,
+      to: email,
+      error: isTimeout
+        ? 'Mail server was slow — welcome email queued for background delivery. You can also share the temporary password below.'
+        : `${mailErr.message || 'SMTP delivery failed'} — queued for background retry.`,
+    };
+  } finally {
+    clearTimeout(timer);
   }
 
   return {

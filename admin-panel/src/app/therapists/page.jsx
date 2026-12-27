@@ -219,8 +219,12 @@ export default function AdminTherapistsPage() {
       if (isNew) {
         setOnboardResult({
           name: saved.name,
+          feePaise: saved.feePaise,
+          sessionMinutes: saved.sessionMinutes,
+          sessionMode: saved.sessionMode,
+          active: saved.active,
           portalAccount: saved.portalAccount || null,
-          emailStatus: saved.emailStatus || { sent: false, to: null, error: 'No email provided' },
+          emailStatus: saved.emailStatus || { sent: false, queued: false, to: null, error: 'No email provided' },
         });
       } else {
         setOnboardResult({
@@ -298,10 +302,17 @@ export default function AdminTherapistsPage() {
                 {onboardResult.updatedOnly ? `✓ Updated ${onboardResult.name}` : `✓ ${onboardResult.name} Onboarded Successfully`}
               </h3>
               {!onboardResult.updatedOnly && onboardResult.emailStatus && (
-                <div className={`mail-status ${onboardResult.emailStatus.sent ? 'sent' : 'failed'}`}>
+                <div className={`mail-status ${onboardResult.emailStatus.sent ? 'sent' : onboardResult.emailStatus.queued ? 'queued' : 'failed'}`}>
                   {onboardResult.emailStatus.sent
                     ? `✉ Welcome & confidential credentials email SENT to ${onboardResult.emailStatus.to}`
-                    : `⚠ Welcome email NOT sent: ${onboardResult.emailStatus.error || 'Email not provided'}`}
+                    : onboardResult.emailStatus.queued
+                      ? `⏳ ${onboardResult.emailStatus.error}`
+                      : `⚠ Welcome email NOT sent: ${onboardResult.emailStatus.error || 'Email not provided'}`}
+                </div>
+              )}
+              {!onboardResult.updatedOnly && (
+                <div className="muted small" style={{ marginTop: 6 }}>
+                  Profile saved · {onboardResult.feePaise ? `₹${(onboardResult.feePaise / 100).toFixed(0)}` : 'No fee set'} · {onboardResult.sessionMinutes || 50}m · {onboardResult.sessionMode || 'Online'} · {onboardResult.active ? 'Active' : 'Draft'}
                 </div>
               )}
             </div>
@@ -310,7 +321,7 @@ export default function AdminTherapistsPage() {
 
           {onboardResult.portalAccount && (
             <div className="cred-box">
-              <div><span>Portal URL</span><strong>http://localhost:3002/login</strong></div>
+              <div><span>Portal URL</span><strong>{`${(process.env.NEXT_PUBLIC_THERAPIST_URL || 'https://therapist.paniquill.com').replace(/\/$/, '')}/login`}</strong></div>
               <div><span>Login Email</span><strong>{onboardResult.portalAccount.email}</strong></div>
               <div>
                 <span>Temporary Password (first-login reset required)</span>
@@ -609,6 +620,18 @@ export default function AdminTherapistsPage() {
             </div>
           )}
 
+          {/* Live Submit Status Banner */}
+          {saving && (
+            <div className="submit-status" role="status" aria-live="polite">
+              <span className="submit-dot" />
+              <span>
+                {editing === 'new'
+                  ? 'Creating therapist profile, provisioning portal login, and sending welcome email… please wait.'
+                  : 'Saving therapist profile updates… please wait.'}
+              </span>
+            </div>
+          )}
+
           {/* Wizard Navigation Footer */}
           <div className="wiz-foot">
             <button type="button" className="btn btn--ghost" onClick={() => (step === 1 ? setEditing(null) : setStep(step - 1))} disabled={saving}>
@@ -723,7 +746,11 @@ export default function AdminTherapistsPage() {
         .onboard-card { background: #fff; border: 1px solid #b7e4c7; border-left: 4px solid #1d6e42; border-radius: 14px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; }
         .mail-status { font-size: 0.85rem; font-weight: 600; padding: 6px 12px; border-radius: 8px; display: inline-block; margin-top: 4px; }
         .mail-status.sent { background: #dcf2e4; color: #1d6e42; }
+        .mail-status.queued { background: #fef3c7; color: #92400e; }
         .mail-status.failed { background: #fdecea; color: #b91c1c; }
+        .submit-status { display: flex; align-items: center; gap: 10px; background: #eef4fb; border: 1px solid #bfdbfe; color: #003366; padding: 11px 14px; border-radius: 10px; font-size: 0.85rem; font-weight: 500; }
+        .submit-dot { width: 10px; height: 10px; border-radius: 50%; background: #003366; flex-shrink: 0; animation: pulseDot 1s ease-in-out infinite; }
+        @keyframes pulseDot { 0%, 100% { opacity: 0.3; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } }
         .cred-box { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; background: var(--canvas); border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; font-size: 0.82rem; }
         .cred-box span { display: block; font-size: 0.7rem; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
         .pwd-chip { background: #f5ece5; color: #003366; padding: 3px 8px; border-radius: 6px; font-weight: 700; font-size: 0.86rem; }

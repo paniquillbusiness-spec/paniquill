@@ -19,7 +19,7 @@ export default function SampleViewer() {
 
   return (
     <div className="pages-viewer stack gap-16">
-      <div className="pages-img">
+      <div className="pages-img" style={{ width: '100%' }}>
         <Image
           key={cur.src}
           src={cur.src}
@@ -27,7 +27,7 @@ export default function SampleViewer() {
           fill
           priority
           sizes="(max-width: 1024px) 100vw, 60vw"
-          style={{ objectFit: 'cover', animation: 'fadeIn .4s var(--ease)' }}
+          style={{ objectFit: 'cover', animation: 'fadeIn .35s var(--ease)' }}
         />
       </div>
 
@@ -46,7 +46,7 @@ export default function SampleViewer() {
         </button>
       </div>
 
-      <div className="grid" style={{ gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 8 }} role="tablist" aria-label="Sample journal pages">
+      <div className="grid" style={{ gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 8, width: '100%' }} role="tablist" aria-label="Sample journal pages">
         {SAMPLES.map((p, k) => (
           <button
             key={p.src}
@@ -57,15 +57,17 @@ export default function SampleViewer() {
             onClick={() => setI(k)}
             style={{
               position: 'relative',
+              width: '100%',
               aspectRatio: '4 / 3',
               borderRadius: 10,
               overflow: 'hidden',
               padding: 0,
               cursor: 'pointer',
               background: 'var(--plum-soft)',
-              border: k === i ? '2px solid var(--apricot)' : '2px solid transparent',
-              opacity: k === i ? 1 : 0.65,
-              transition: 'opacity .2s, border-color .2s',
+              border: k === i ? '2.5px solid var(--apricot)' : '2px solid rgba(255,255,255,0.12)',
+              boxShadow: k === i ? '0 0 0 2px rgba(242,206,158,0.28)' : 'none',
+              opacity: k === i ? 1 : 0.55,
+              transition: 'opacity .2s, border-color .2s, box-shadow .2s',
             }}
           >
             <Image src={p.src} alt="" fill sizes="120px" style={{ objectFit: 'cover' }} />

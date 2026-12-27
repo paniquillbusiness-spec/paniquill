@@ -39,39 +39,40 @@ export default function AnxietyMeter({ onDone }) {
   if (result) {
     const [h, d] = COPY[result.band];
     return (
-      <div className="stack gap-20">
-        <div className="split" style={{ alignItems: 'center', gap: 28 }}>
-          <div className="tile stack gap-16 center" style={{ background: 'var(--plum)', color: 'var(--plum-text)', border: '1px solid var(--plum-line)', padding: 36 }}>
-            <Gauge score={result.score} label={result.band} size={240} />
+      <div className="card stack gap-24" style={{ boxShadow: 'var(--shadow)', padding: 'clamp(22px, 4vw, 36px)' }}>
+        <div className="split" style={{ alignItems: 'center', gap: 24 }}>
+          <div className="tile stack gap-12 center" style={{ background: 'var(--plum)', color: 'var(--plum-text)', border: '1px solid var(--plum-line)', padding: 28 }}>
+            <Gauge score={result.score} label={result.band} size={220} />
             <p className="h2" style={{ color: 'var(--apricot)' }}>{result.band}</p>
-            <p className="small">Score {result.score} of 21{result.saved ? ' · Saved to your Hub' : ''}</p>
+            <p className="small" style={{ color: 'var(--plum-text)' }}>Score {result.score} of 21{result.saved ? ' · Saved to your Hub' : ''}</p>
           </div>
           <div className="stack gap-16">
             <p className="eyebrow">What this means</p>
-            <h2 className="h2">{h}</h2>
+            <h2 className="h2" style={{ fontSize: 34 }}>{h}</h2>
             <p className="body-l soft">{d}</p>
-            <button className="btn btn-secondary" style={{ alignSelf: 'flex-start' }} onClick={() => { setResult(null); setI(0); setAns(Array(7).fill(null)); }}>Retake<Icon name="refresh" /></button>
+            <button className="btn btn-primary" style={{ alignSelf: 'flex-start' }} onClick={() => { setResult(null); setI(0); setAns(Array(7).fill(null)); }}>Retake<Icon name="refresh" /></button>
           </div>
         </div>
         <div className="grid g3" style={{ gap: 12 }}>
-          {[['feather', 'Write it down', '/free-tools/reflection-prompts'], ['clock', 'Slow your breath', '/journal-hub'], ['users', 'Talk to someone', '/therapy/match']].map(([k, t, h2]) => <a key={t} href={h2} className="card stack gap-8"><Icon name={k} /><b>{t}</b><span className="link small">Open <Icon name="arrow" /></span></a>)}
+          {[['feather', 'Write it down', '/free-tools/reflection-prompts'], ['clock', 'Slow your breath', '/journal-hub'], ['users', 'Talk to someone', '/therapy/match']].map(([k, t, h2]) => <a key={t} href={h2} className="tile stack gap-8" style={{ background: 'var(--sand)', padding: 18 }}><Icon name={k} /><b>{t}</b><span className="link small">Open <Icon name="arrow" /></span></a>)}
         </div>
-        <SafetyNote />
       </div>
     );
   }
 
   return (
-    <div className="card stack gap-24" style={{ maxWidth: 760, boxShadow: 'var(--shadow)', padding: 'clamp(22px, 4vw, 44px)' }}>
-      <div className="row between" style={{ flexWrap: 'wrap', gap: 4 }}><span className="eyebrow">Question {i + 1} of 7</span><span className="small muted">Over the last 2 weeks</span></div>
-      <div style={{ height: 6, background: 'var(--sand)', borderRadius: 999 }}><div style={{ width: `${((i + 1) / 7) * 100}%`, height: '100%', background: 'var(--navy)', borderRadius: 999, transition: 'width .4s' }} /></div>
-      <fieldset style={{ border: 'none', padding: 0, margin: 0 }} className="stack gap-12">
-        <legend className="h2" style={{ marginBottom: 16 }}>{QUESTIONS[i]}</legend>
+    <div className="card stack gap-20" style={{ boxShadow: 'var(--shadow)', padding: 'clamp(22px, 3.5vw, 36px)', height: '100%' }}>
+      <div className="stack gap-10">
+        <div className="row between" style={{ flexWrap: 'wrap', gap: 4 }}><span className="eyebrow">Question {i + 1} of 7</span><span className="small muted">Over the last 2 weeks</span></div>
+        <div style={{ height: 5, background: 'var(--sand)', borderRadius: 999 }}><div style={{ width: `${((i + 1) / 7) * 100}%`, height: '100%', background: 'var(--navy)', borderRadius: 999, transition: 'width .4s var(--ease)' }} /></div>
+      </div>
+      <fieldset style={{ border: 'none', padding: 0, margin: 0 }} className="stack gap-10">
+        <legend className="h2" style={{ fontSize: 'clamp(26px, 2.6vw, 34px)', lineHeight: 1.2, marginBottom: 14 }}>{QUESTIONS[i]}</legend>
         {ANSWERS.map((a, v) => (
           <label key={a} className="option"><input type="radio" name={`q${i}`} checked={ans[i] === v} onChange={() => setAns((x) => x.map((y, k) => (k === i ? v : y)))} />{a}</label>
         ))}
       </fieldset>
-      <div className="row between">
+      <div className="row between" style={{ marginTop: 'auto', paddingTop: 8 }}>
         <button className="btn btn-text" disabled={i === 0} onClick={() => setI(i - 1)}>Back</button>
         {i < 6
           ? <button className="btn btn-primary" disabled={ans[i] === null} onClick={() => setI(i + 1)}>Next<Icon name="arrow" /></button>
@@ -83,8 +84,8 @@ export default function AnxietyMeter({ onDone }) {
 
 export function QuestionList() {
   return (
-    <div className="grid g2" style={{ gap: 14 }}>
-      {QUESTIONS.map((q, k) => <div key={q} className="card row gap-16" style={{ padding: '18px 20px' }}><span className="h3" style={{ opacity: .5 }}>{String(k + 1).padStart(2, '0')}</span><span>{q}</span></div>)}
+    <div className="stack gap-12" style={{ maxWidth: 600 }}>
+      {QUESTIONS.map((q, k) => <div key={q} className="card row gap-16" style={{ padding: '16px 20px', borderRadius: 16 }}><span className="h3" style={{ opacity: .45, fontSize: 22, minWidth: 28 }}>{String(k + 1).padStart(2, '0')}</span><span style={{ color: 'var(--ink)', fontSize: 15 }}>{q}</span></div>)}
     </div>
   );
 }

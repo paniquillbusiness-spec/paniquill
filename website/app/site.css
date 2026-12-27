@@ -540,13 +540,17 @@
 @media (max-width: 900px) { .go-card { flex-direction: column; align-items: stretch; padding: 18px; } .go-card > div { width: 100%; height: auto; aspect-ratio: 16 / 10; } }
 @media (max-width: 640px) { .tool-hero .h1 { font-size: 40px !important; } .tool-split > .photo { order: -1; } }
 
-.meter-row { display: grid; grid-template-columns: 1fr 380px; gap: 20px; align-items: start; }
+.meter-row { display: grid; grid-template-columns: 1fr 400px; gap: 24px; align-items: stretch; }
 .meter-preview { background: var(--plum-soft); border-radius: 24px; padding: 24px; display: flex; flex-direction: column; gap: 14px; color: var(--plum-text); }
 .meter-preview .eyebrow { color: var(--apricot); }
+.meter-bands { display: flex; flex-wrap: wrap; gap: 6px; }
+.meter-band { display: inline-flex; align-items: center; gap: 6px; background: var(--plum); color: var(--plum-text); border-radius: 999px; padding: 5px 11px; font-size: 12px; line-height: 1.2; }
+.meter-band i { width: 7px; height: 7px; border-radius: 99px; flex: none; }
+.meter-band.on { background: var(--apricot); color: var(--ink); font-weight: 600; }
 .dialbox-wrap { background: var(--plum); border-radius: 18px; display: flex; justify-content: center; padding: 10px 0 0; overflow: hidden; }
 .dialbox-wrap > div { transform: scale(.85); transform-origin: top center; margin-bottom: -28px; }
 .meter-preview ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
-.meter-preview li { display: flex; gap: 8px; align-items: center; } .meter-preview li svg { width: 13px; height: 13px; color: var(--apricot); }
+.meter-preview li { display: flex; gap: 8px; align-items: center; } .meter-preview li svg { width: 13px; height: 13px; color: var(--apricot); flex: none; }
 @media (max-width: 1024px) { .meter-row { grid-template-columns: 1fr; } }
 .tool-hero.on-dark .card { color: var(--ink); }
 .tool-hero.on-dark .card .h2, .tool-hero.on-dark .card .h3, .tool-hero.on-dark .card label, .tool-hero.on-dark .card span { color: var(--ink); }

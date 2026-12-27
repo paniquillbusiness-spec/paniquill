@@ -254,6 +254,7 @@ export default function AdminTherapistsPage() {
       await fetchTherapists();
       setOnboardResult({
         name: t.name,
+        inviteOnly: true,
         portalAccount: { email: data.email, tempPassword: data.tempPassword },
         emailStatus: data.emailStatus || { sent: true, to: data.email },
       });
@@ -299,7 +300,11 @@ export default function AdminTherapistsPage() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
             <div>
               <h3 style={{ margin: '0 0 4px', color: '#003366' }}>
-                {onboardResult.updatedOnly ? `✓ Updated ${onboardResult.name}` : `✓ ${onboardResult.name} Onboarded Successfully`}
+                {onboardResult.updatedOnly
+                  ? `✓ Updated ${onboardResult.name}`
+                  : onboardResult.inviteOnly
+                    ? `✓ Portal Login Reset for ${onboardResult.name}`
+                    : `✓ ${onboardResult.name} Onboarded Successfully`}
               </h3>
               {!onboardResult.updatedOnly && onboardResult.emailStatus && (
                 <div className={`mail-status ${onboardResult.emailStatus.sent ? 'sent' : onboardResult.emailStatus.queued ? 'queued' : 'failed'}`}>
@@ -310,7 +315,7 @@ export default function AdminTherapistsPage() {
                       : `⚠ Welcome email NOT sent: ${onboardResult.emailStatus.error || 'Email not provided'}`}
                 </div>
               )}
-              {!onboardResult.updatedOnly && (
+              {!onboardResult.updatedOnly && !onboardResult.inviteOnly && (
                 <div className="muted small" style={{ marginTop: 6 }}>
                   Profile saved · {onboardResult.feePaise ? `₹${(onboardResult.feePaise / 100).toFixed(0)}` : 'No fee set'} · {onboardResult.sessionMinutes || 50}m · {onboardResult.sessionMode || 'Online'} · {onboardResult.active ? 'Active' : 'Draft'}
                 </div>

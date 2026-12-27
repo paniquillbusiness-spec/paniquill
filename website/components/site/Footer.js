@@ -51,7 +51,7 @@ export default function Footer() {
             <a href={`mailto:${supportEmail}`} className={s.social}><Icon name="mail" size={16} /> {supportEmail}</a>
           </div>
         </div>
-        <div className={s.crisis}>If you are in crisis or thinking about harming yourself, please contact someone you trust or a helpline right away. Paniquill and its therapy sessions are not an emergency service. Tele-MANAS: 14416 / 1800-891-4416 (24×7 India)</div>
+        <div className={s.crisis}>If you are in crisis or thinking about harming yourself, please contact someone you trust or a helpline right away. Paniquill and its therapy sessions are not an emergency service. </div>
         <div className={s.bottom}><span>© {new Date().getFullYear()} Paniquill · Koramangala, Bangalore</span><span><Link href="/privacy">Privacy Policy</Link> · <Link href="/terms">Terms of Service</Link></span></div>
       </div>
       <div className={s.word} aria-hidden="true">PANIQUILL</div>

@@ -15,16 +15,18 @@ export default async function ToolPage({ current, word, bg, dark, eyebrow, title
     <>
       <ToolSwitcher />
       <section className={`tool-hero craft ${bg} ${dark ? 'on-dark' : ''}`}>
-        <span className="watermark" aria-hidden="true">{word}</span>
-        <div className="wrap tool-hero-row">
-          <div className="stack gap-16">
-            <Crumbs items={[['Home', '/'], ['Journal Hub', '/journal-hub'], [crumb]]} />
-            <p className="eyebrow">{eyebrow}</p>
-            <h1 className="h1" style={{ fontSize: 60, lineHeight: 1.06 }}>{title.replace(it, '')}<em className="it" style={breakIt ? { display: 'block' } : undefined}>{it}</em></h1>
-            <p className="soft" style={{ maxWidth: 480 }}>{sub}</p>
-            <div className="wrap-row">{chips.map(([k, t]) => <span key={t} className="tool-chip"><Icon name={k} />{t}</span>)}</div>
+        <div className="tool-hero-top">
+          <span className="watermark" aria-hidden="true">{word}</span>
+          <div className="wrap tool-hero-row">
+            <div className="stack gap-16">
+              <Crumbs items={[['Home', '/'], ['Journal Hub', '/journal-hub'], [crumb]]} />
+              <p className="eyebrow">{eyebrow}</p>
+              <h1 className="h1" style={{ fontSize: 60, lineHeight: 1.06 }}>{title.replace(it, '')}<em className="it" style={breakIt ? { display: 'block' } : undefined}>{it}</em></h1>
+              <p className="soft" style={{ maxWidth: 480 }}>{sub}</p>
+              <div className="wrap-row">{chips.map(([k, t]) => <span key={t} className="tool-chip"><Icon name={k} />{t}</span>)}</div>
+            </div>
+            <div className="tool-art" aria-hidden="true">{art}</div>
           </div>
-          <div className="tool-art" aria-hidden="true">{art}</div>
         </div>
         <div className="wrap tool-body">{children}</div>
       </section>

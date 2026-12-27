@@ -8,7 +8,7 @@ import { getPublicSettings } from '@/lib/api';
 const TOOLS = [['gauge', 'Anxiety Meter Test', 'Check in on how you feel.', '/free-tools/anxiety-meter'], ['book', 'Sample Journal Pages', 'Peek inside the journal.', '/free-tools/sample-pages'], ['feather', 'Reflection Prompts', 'One question a day.', '/free-tools/reflection-prompts'], ['mirror', 'Mood Mirror', 'Name how you feel.', '/free-tools/mood-mirror']];
 
 // Shared layout for the four free tools, as in the design: hero with art, the tool, then gentle next steps.
-export default async function ToolPage({ current, word, bg, dark, eyebrow, title, it, sub, crumb, chips = [], art, children, after, journalImg = '/img/cozy/journalCover.webp', therapistImg = '/img/videoCall.webp' }) {
+export default async function ToolPage({ current, word, bg, dark, eyebrow, title, it, breakIt, sub, crumb, chips = [], art, children, after, journalImg = '/img/cozy/journalCover.webp', therapistImg = '/img/videoCall.webp' }) {
   const cfg = await getPublicSettings();
   const supportEmail = cfg.site_email || 'support@paniquill.com';
   return (
@@ -20,8 +20,8 @@ export default async function ToolPage({ current, word, bg, dark, eyebrow, title
           <div className="stack gap-16">
             <Crumbs items={[['Home', '/'], ['Journal Hub', '/journal-hub'], [crumb]]} />
             <p className="eyebrow">{eyebrow}</p>
-            <h1 className="h1" style={{ fontSize: 56 }}>{title.replace(it, '')}<em className="it">{it}</em></h1>
-            <p className="soft max-560">{sub}</p>
+            <h1 className="h1" style={{ fontSize: 60, lineHeight: 1.06 }}>{title.replace(it, '')}<em className="it" style={breakIt ? { display: 'block' } : undefined}>{it}</em></h1>
+            <p className="soft" style={{ maxWidth: 480 }}>{sub}</p>
             <div className="wrap-row">{chips.map(([k, t]) => <span key={t} className="tool-chip"><Icon name={k} />{t}</span>)}</div>
           </div>
           <div className="tool-art" aria-hidden="true">{art}</div>

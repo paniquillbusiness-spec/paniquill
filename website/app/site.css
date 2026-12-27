@@ -496,8 +496,8 @@
 @media (max-width: 640px) { .polaroid-row figure { width: 46%; } .polaroid-row figure:last-child { display: none; } .collab-hero .display, .careers-hero .display { font-size: 44px !important; } }
 
 /* Free tool pages, from the design */
-.tool-hero { position: relative; overflow: hidden; padding: 56px 0 96px; }
-.tool-hero .watermark { right: 0; top: 140px; bottom: auto; }
+.tool-hero { position: relative; overflow: hidden; padding: 48px 0 88px; }
+.tool-hero .watermark { right: 0; top: 170px; bottom: auto; }
 .tool-hero.on-dark { background: var(--plum); }
 .tool-hero.on-dark .h1 { color: var(--ivory); } .tool-hero.on-dark .h1 em { color: var(--apricot); }
 .tool-hero.on-dark nav, .tool-hero.on-dark nav a, .tool-hero.on-dark nav span { color: var(--plum-text); }
@@ -505,12 +505,12 @@
 .tool-hero.on-dark .card .soft { color: var(--ink-soft); }
 .tool-hero.on-dark .btn-secondary { color: var(--ivory); border-color: rgba(250, 246, 240, .55); }
 .tool-hero.on-dark .note, .tool-hero.on-dark .note p { color: var(--ink); }
-.tool-hero-row { display: grid; grid-template-columns: 1fr 440px; gap: 48px; align-items: center; min-height: 340px; }
-.tool-body { margin-top: 24px; position: relative; }
+.tool-hero-row { display: grid; grid-template-columns: 1fr 440px; gap: 48px; align-items: center; min-height: 360px; }
+.tool-body { margin-top: 32px; position: relative; }
 .tool-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--paper); border-radius: 999px; padding: 6px 12px; font-size: 13px; color: var(--ink); }
 .tool-chip svg { width: 13px; height: 13px; }
 .on-dark .tool-chip { background: var(--plum-soft); color: var(--plum-text); }
-.tool-art { position: relative; height: 320px; }
+.tool-art { position: relative; height: 356px; }
 .go-card { display: flex; gap: 20px; align-items: stretch; border-radius: 22px; padding: 18px 24px 18px 18px; height: 100%; }
 .go-card > div { position: relative; width: 140px; height: 140px; flex: none; align-self: center; border-radius: 14px; overflow: hidden; }
 .go-card p { flex: 1; min-width: 0; display: flex; flex-direction: column; margin: 0; }
@@ -525,10 +525,10 @@
 .more-tool span { font-size: 14px; }
 .more-tool.on { background: var(--apricot); color: var(--ink); } .more-tool.on b { color: var(--ink); } .more-tool.on i { background: var(--paper); color: var(--terracotta); }
 /* Arts */
-.art-gauge { position: absolute; right: 20px; top: 0; width: 320px; height: 320px; border-radius: 999px; background: var(--plum-soft); display: flex; align-items: center; justify-content: center; }
-.art-gauge .dialbox { position: relative; width: 300px; height: 190px; transform: scale(.8); }
+.art-gauge { position: absolute; right: 24px; top: 8px; width: 340px; height: 340px; border-radius: 999px; background: var(--plum-soft); display: flex; align-items: center; justify-content: center; }
+.art-gauge .dialbox { position: relative; width: 300px; height: 190px; transform: scale(.86); }
 .art-gauge .dialbox b { position: absolute; left: 0; right: 0; top: 158px; text-align: center; font: 600 24px/1.2 var(--serif); color: var(--ivory); }
-.art-chip { position: absolute; right: 0; bottom: 10px; background: var(--apricot); color: var(--ink); border-radius: 999px; padding: 8px 16px; font-size: 14px; }
+.art-chip { position: absolute; right: 8px; bottom: 16px; background: var(--apricot); color: var(--ink); border-radius: 999px; padding: 9px 18px; font-size: 14px; font-weight: 500; box-shadow: 0 10px 24px rgba(15, 8, 22, .24); }
 .art-bubbles span { position: absolute; border-radius: 999px; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--ink); }
 .art-prompt { position: absolute; left: 40px; top: 0; width: 300px; background: var(--paper); border-radius: 18px; padding: 22px 24px; transform: rotate(5deg); box-shadow: 0 20px 40px rgba(36, 23, 43, .12); }
 .art-prompt small { font: 600 12px var(--sans); letter-spacing: 2.4px; color: var(--terracotta); }

@@ -7,6 +7,8 @@ const HOUR = 3_600_000;
 const IST_OFFSET = 330 * 60_000;
 const MIN_NOTICE_HOURS = 2;
 const HORIZON_DAYS = 21;
+// shortcut: temporary immediate test slot for live QA; set ALLOW_IMMEDIATE_TEST_SLOT=false in Render or remove before launch
+const ALLOW_IMMEDIATE_TEST_SLOT = process.env.ALLOW_IMMEDIATE_TEST_SLOT !== 'false';
 
 function istParts(d) {
   const t = new Date(d.getTime() + IST_OFFSET);
@@ -80,6 +82,20 @@ async function getTherapistSlots(therapist, { type = 'session', skipCache = fals
 
   const days = [];
   const flatSlots = [];
+
+  // Temporary QA immediate slot (starts in 2 min so Daily.co unlocks immediately while keeping normal future slots intact)
+  const hasAnyAvailability = av.some((a) => Array.isArray(a.times) && a.times.length > 0);
+  if (ALLOW_IMMEDIATE_TEST_SLOT && hasAnyAvailability) {
+    const immMs = Math.ceil((now + 2 * 60_000) / 60_000) * 60_000;
+    const immEndMs = immMs + slotMinutes * 60_000;
+    const immParts = istParts(new Date(immMs));
+    if (!offSet.has(immParts.date) && !overlapsBusy(immMs, immEndMs)) {
+      const immIso = new Date(immMs).toISOString();
+      flatSlots.push(immIso);
+      days.push({ date: immParts.date, times: [{ time: immParts.time, startsAt: immIso, immediateTest: true }] });
+    }
+  }
+
   for (let i = 0; i <= HORIZON_DAYS; i++) {
     const probe = new Date(now + i * 24 * HOUR);
     const { date, weekday } = istParts(probe);
@@ -101,8 +117,15 @@ async function getTherapistSlots(therapist, { type = 'session', skipCache = fals
         return { time: x.time, startsAt: iso };
       });
 
-    if (times.length && !days.some((d) => d.date === date)) {
-      days.push({ date, times });
+    if (times.length) {
+      const existing = days.find((d) => d.date === date);
+      if (existing) {
+        for (const t of times) {
+          if (!existing.times.some((e) => e.startsAt === t.startsAt)) existing.times.push(t);
+        }
+      } else {
+        days.push({ date, times });
+      }
     }
   }
 
@@ -118,7 +141,7 @@ async function getTherapistSlots(therapist, { type = 'session', skipCache = fals
     updatedAt: new Date().toISOString(),
   };
 
-  await cacheSet(cacheKey, result, 60);
+  await cacheSet(cacheKey, result, ALLOW_IMMEDIATE_TEST_SLOT ? 20 : 60);
   return result;
 }
 
@@ -140,6 +163,11 @@ async function isSlotAllowedBySchedule(therapistId, startsAtDate) {
   ]);
   if (dayOff) {
     return { allowed: false, reason: 'The therapist has marked this date as a day off. Please choose another date.' };
+  }
+  const hasAnyAvailability = avRows.some((r) => Array.isArray(r.times) && r.times.length > 0);
+  const diffMs = startsAtDate.getTime() - Date.now();
+  if (ALLOW_IMMEDIATE_TEST_SLOT && hasAnyAvailability && diffMs >= -60_000 && diffMs <= 10 * 60_000) {
+    return { allowed: true };
   }
   const row = avRows.find((r) => r.weekday === weekday);
   const times = Array.isArray(row?.times) ? row.times : [];

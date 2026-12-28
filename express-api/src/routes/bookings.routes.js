@@ -53,7 +53,8 @@ router.post('/', authenticate, async (req, res, next) => {
     const isDiscovery = type === 'discovery';
     const durationMins = isDiscovery ? 15 : (therapist.sessionMinutes || 50);
     const start = new Date(startsAt);
-    if (Number.isNaN(start.getTime()) || start.getTime() < Date.now() + 30 * 60_000) {
+    const minLeadMs = process.env.ALLOW_IMMEDIATE_TEST_SLOT !== 'false' ? -60_000 : 30 * 60_000;
+    if (Number.isNaN(start.getTime()) || start.getTime() < Date.now() + minLeadMs) {
       return res.status(400).json({ code: 'PAST_SLOT', message: 'This date or time has already passed. Please select a valid future slot.' });
     }
     const end = new Date(start.getTime() + durationMins * 60000);

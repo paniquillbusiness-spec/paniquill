@@ -8,16 +8,6 @@ const IST_OFFSET = 330 * 60_000;
 const MIN_NOTICE_HOURS = 2;
 const HORIZON_DAYS = 21;
 
-// Default weekly slots (Mon–Sat, IST) used ONLY when a therapist has never saved any availability rows
-const DEFAULT_WEEKLY_SLOTS = {
-  1: ['10:00', '11:00', '12:00', '16:00', '17:00'],
-  2: ['10:00', '11:00', '12:00', '16:00', '17:00'],
-  3: ['10:00', '11:00', '12:00', '16:00', '17:00'],
-  4: ['10:00', '11:00', '12:00', '16:00', '17:00'],
-  5: ['10:00', '11:00', '12:00', '16:00', '17:00'],
-  6: ['10:00', '11:00', '12:00', '16:00', '17:00'],
-};
-
 function istParts(d) {
   const t = new Date(d.getTime() + IST_OFFSET);
   const p = (n) => String(n).padStart(2, '0');
@@ -71,9 +61,8 @@ async function getTherapistSlots(therapist, { type = 'session', skipCache = fals
     getBusyWindows(therapist.googleCalendarId, from, to),
   ]);
 
-  const byDay = av.length
-    ? new Map(av.map((a) => [a.weekday, Array.isArray(a.times) ? a.times : []]))
-    : new Map(Object.entries(DEFAULT_WEEKLY_SLOTS).map(([k, v]) => [Number(k), v]));
+  // Strictly use the therapist's saved weekly availability — never fabricate default slots when all days are off.
+  const byDay = new Map(av.map((a) => [a.weekday, Array.isArray(a.times) ? a.times : []]));
 
   const offSet = new Set(off.map((o) => o.date));
   const busyIntervals = [
@@ -152,12 +141,10 @@ async function isSlotAllowedBySchedule(therapistId, startsAtDate) {
   if (dayOff) {
     return { allowed: false, reason: 'The therapist has marked this date as a day off. Please choose another date.' };
   }
-  if (avRows.length > 0) {
-    const row = avRows.find((r) => r.weekday === weekday);
-    const times = Array.isArray(row?.times) ? row.times : [];
-    if (!times.includes(time)) {
-      return { allowed: false, reason: 'This time slot is no longer in the therapist’s availability. Please choose another time.' };
-    }
+  const row = avRows.find((r) => r.weekday === weekday);
+  const times = Array.isArray(row?.times) ? row.times : [];
+  if (!times.includes(time)) {
+    return { allowed: false, reason: 'This time slot is not available in the therapist’s schedule. Please choose another time.' };
   }
   return { allowed: true };
 }

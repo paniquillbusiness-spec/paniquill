@@ -83,10 +83,11 @@ async function getTherapistSlots(therapist, { type = 'session', skipCache = fals
   const days = [];
   const flatSlots = [];
 
-  // Temporary QA immediate slot (starts in 2 min so Daily.co unlocks immediately while keeping normal future slots intact)
+  // Temporary QA immediate slot snapped to a fixed 15-min boundary (:00/:15/:30/:45) so it never jumps minute-by-minute while filling the form
   const hasAnyAvailability = av.some((a) => Array.isArray(a.times) && a.times.length > 0);
   if (ALLOW_IMMEDIATE_TEST_SLOT && hasAnyAvailability) {
-    const immMs = Math.ceil((now + 2 * 60_000) / 60_000) * 60_000;
+    const STEP_MS = 15 * 60_000;
+    const immMs = Math.ceil((now + 60_000) / STEP_MS) * STEP_MS;
     const immEndMs = immMs + slotMinutes * 60_000;
     const immParts = istParts(new Date(immMs));
     if (!offSet.has(immParts.date) && !overlapsBusy(immMs, immEndMs)) {
@@ -166,7 +167,7 @@ async function isSlotAllowedBySchedule(therapistId, startsAtDate) {
   }
   const hasAnyAvailability = avRows.some((r) => Array.isArray(r.times) && r.times.length > 0);
   const diffMs = startsAtDate.getTime() - Date.now();
-  if (ALLOW_IMMEDIATE_TEST_SLOT && hasAnyAvailability && diffMs >= -60_000 && diffMs <= 10 * 60_000) {
+  if (ALLOW_IMMEDIATE_TEST_SLOT && hasAnyAvailability && diffMs >= -60_000 && diffMs <= 16 * 60_000) {
     return { allowed: true };
   }
   const row = avRows.find((r) => r.weekday === weekday);

@@ -42,7 +42,10 @@ async function createDailyRoom({ bookingId, startsAt, endsAt, isDiscovery = fals
   const leadSec = isDiscovery ? 5 * 60 : 10 * 60;
   const graceSec = isDiscovery ? 5 * 60 : 15 * 60;
 
-  const nbf = Math.max(Math.floor(Date.now() / 1000) - 60, Math.floor(startMs / 1000) - leadSec);
+  const isImmediateTest = process.env.ALLOW_IMMEDIATE_TEST_SLOT !== 'false' && (startMs - Date.now()) <= 20 * 60_000;
+  const nbf = isImmediateTest
+    ? Math.floor(Date.now() / 1000) - 60
+    : Math.max(Math.floor(Date.now() / 1000) - 60, Math.floor(startMs / 1000) - leadSec);
   const exp = Math.floor(endMs / 1000) + graceSec;
 
   const shortId = String(bookingId || crypto.randomBytes(6).toString('hex'))

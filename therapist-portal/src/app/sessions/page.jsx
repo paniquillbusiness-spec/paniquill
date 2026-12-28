@@ -32,8 +32,29 @@ export default function TherapistSessionsPage() {
   const [loading, setLoading] = useState(true);
   const [joiningId, setJoiningId] = useState('');
   const [completingId, setCompletingId] = useState('');
+  const [unlockingId, setUnlockingId] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+
+  async function handleAllowReschedule(booking) {
+    setUnlockingId(booking.id);
+    setError('');
+    setNotice('');
+    try {
+      const res = await fetch(`/api/therapist/bookings/${booking.id}/allow-reschedule`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error(await parseApiError(res, 'Could not unlock reschedule'));
+      const data = await res.json();
+      setNotice(`Reschedule unlocked for ${data.sessionCode}. The client has been emailed to pick a new time.`);
+      setBookings((prev) => prev.map((b) => (b.id === booking.id ? { ...b, status: 'paid_needs_reschedule' } : b)));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUnlockingId('');
+    }
+  }
 
   async function handleCompleteSession(booking, customerNoShow = false) {
     setCompletingId(booking.id);
@@ -152,7 +173,9 @@ export default function TherapistSessionsPage() {
                     </div>
                   </div>
                   <div className="sess-right">
-                    <span className={`pill ${isDisc ? 'pill--disc' : 'pill--paid'}`}>{isDisc ? 'Discovery' : b.status}</span>
+                    <span className={`pill ${isDisc ? 'pill--disc' : 'pill--paid'}`}>
+                      {st === 'paid_needs_reschedule' ? 'Reschedule Unlocked' : isDisc ? 'Discovery' : b.status}
+                    </span>
                     {b.user?.id && (
                       <Link href={`/clients?id=${b.user.id}&booking=${b.id}`} className="btn btn--sm btn--ghost">
                         Notes &amp; history
@@ -168,6 +191,16 @@ export default function TherapistSessionsPage() {
                         >
                           {joiningId === b.id ? 'Opening…' : 'Start call (Host)'}
                         </button>
+                        {st !== 'paid_needs_reschedule' && (
+                          <button
+                            type="button"
+                            className="btn btn--sm btn--ghost"
+                            disabled={unlockingId === b.id}
+                            onClick={() => handleAllowReschedule(b)}
+                          >
+                            {unlockingId === b.id ? 'Unlocking…' : 'Allow Reschedule'}
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="btn btn--sm btn--ghost"

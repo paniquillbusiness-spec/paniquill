@@ -5,6 +5,7 @@ const { authenticate } = require('../middleware/auth');
 const { requireRole } = require('../middleware/rbac');
 const { invalidateTherapistSlotsCache } = require('../lib/therapistSlots');
 const { cacheGet } = require('../lib/redis');
+const { sendMail } = require('../lib/mail');
 const { encryptJson, decryptJson } = require('../lib/crypto');
 const {
   isDailyConfigured,
@@ -378,6 +379,54 @@ router.post('/bookings/:id/complete', async (req, res, next) => {
       actualDurationMins: Math.max(0, Math.round(durationMins || 0)),
       attendanceStatus,
     });
+  } catch (err) { next(err); }
+});
+
+// ─── Therapist: Unlock Customer Reschedule (e.g. customer missed / did not join) ─
+router.post('/bookings/:id/allow-reschedule', async (req, res, next) => {
+  try {
+    const t = await getTherapist(req);
+    if (!t) return res.status(404).json({ message: 'Therapist not found.' });
+
+    const booking = await prisma.booking.findFirst({
+      where: { id: req.params.id, therapistId: t.id },
+      include: { user: { select: { name: true, email: true } } },
+    });
+    if (!booking) return res.status(404).json({ message: 'Booking not found.' });
+
+    const st = String(booking.status || '').toLowerCase();
+    if (st === 'completed' || st === 'cancelled' || st === 'expired') {
+      return res.status(400).json({ message: 'Completed or cancelled sessions cannot be unlocked for reschedule.' });
+    }
+
+    await prisma.booking.update({
+      where: { id: booking.id },
+      data: { status: 'paid_needs_reschedule' },
+    });
+    await prisma.$executeRaw`
+      UPDATE bookings
+      SET "attendanceStatus" = 'CUSTOMER_NO_SHOW',
+          "resolutionType" = 'RESCHEDULE_APPROVED'
+      WHERE id = ${booking.id}::uuid
+    `.catch(() => {});
+
+    await invalidateTherapistSlotsCache(t.slug).catch(() => {});
+
+    const sessionCode = formatSessionId(booking.id);
+    const siteUrl = (process.env.WEBSITE_URL || 'https://www.paniquill.com').replace(/\/$/, '');
+    const sessionsUrl = `${siteUrl}/account/orders#sessions`;
+
+    if (booking.user?.email) {
+      sendMail({
+        from: `"Paniquill Therapy" <${process.env.EMAIL_FROM_THERAPY || process.env.EMAIL_FROM || 'therapist@paniquill.com'}>`,
+        to: booking.user.email,
+        subject: `Reschedule unlocked for your session (${sessionCode}) — Paniquill`,
+        html: `<!doctype html><html><body style="margin:0;padding:24px;background:#faf7f4;font-family:system-ui,-apple-system,sans-serif;color:#122640"><div style="max-width:540px;margin:0 auto;background:#fff;border:1px solid #e9dfd5;border-radius:18px;overflow:hidden"><div style="background:#24192a;padding:22px 26px;color:#fff"><strong style="letter-spacing:0.14em;font-size:12px">PANIQUILL THERAPY</strong><h2 style="margin:8px 0 0;font-weight:500;font-size:20px">You Can Now Reschedule Your Session</h2></div><div style="padding:24px 26px;line-height:1.6;font-size:15px"><p style="margin:0 0 14px">Hi ${booking.user.name || 'there'},</p><p style="margin:0 0 16px"><strong>${t.name}</strong> has unlocked rescheduling for your session (<code>${sessionCode}</code>). You can now pick any available date and time at no extra charge.</p><p style="margin:0 0 20px"><a href="${sessionsUrl}" style="display:inline-block;background:#122640;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:600;font-size:14px">Choose a New Time →</a></p></div></div></body></html>`,
+        text: `Hi ${booking.user.name || 'there'},\n\n${t.name} has unlocked rescheduling for your session (${sessionCode}). Pick any available date & time here: ${sessionsUrl}`,
+      }).catch(() => {});
+    }
+
+    res.json({ ok: true, sessionCode, status: 'paid_needs_reschedule' });
   } catch (err) { next(err); }
 });
 

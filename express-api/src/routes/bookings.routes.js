@@ -234,8 +234,10 @@ router.get('/mine', authenticate, async (req, res, next) => {
       ...b,
       canCancel: ['confirmed', 'CONFIRMED'].includes(b.status) && new Date(b.startsAt) > new Date(Date.now() + 24 * 60 * 60 * 1000),
       freeCancel: ['confirmed', 'CONFIRMED'].includes(b.status) && new Date(b.startsAt) > new Date(Date.now() + 48 * 60 * 60 * 1000),
-      // Reschedule stays available until the therapist marks the session as completed (or it is cancelled)
-      canReschedule: ['confirmed', 'CONFIRMED', 'paid_needs_reschedule'].includes(b.status),
+      // Before start time: customer can reschedule. Once started/passed: ONLY unlocked when therapist clicks "Allow Reschedule" (paid_needs_reschedule).
+      canReschedule:
+        String(b.status || '').toLowerCase() === 'paid_needs_reschedule' ||
+        (['confirmed', 'CONFIRMED'].includes(b.status) && new Date(b.startsAt) > new Date()),
     })));
   } catch (err) { next(err); }
 });
@@ -263,6 +265,13 @@ router.post('/:id/reschedule', authenticate, async (req, res, next) => {
     }
     if (!['confirmed', 'pending', 'paid_needs_reschedule'].includes(curStatus)) {
       return res.status(400).json({ message: 'Only active, uncompleted bookings can be rescheduled.' });
+    }
+    // Block rescheduling once the session start time has passed unless the therapist explicitly unlocked it
+    if (!isAdmin && curStatus !== 'paid_needs_reschedule' && new Date(booking.startsAt).getTime() <= Date.now()) {
+      return res.status(400).json({
+        code: 'RESCHEDULE_APPROVAL_REQUIRED',
+        message: 'This session time has already started/passed. Please ask your therapist to unlock rescheduling from their portal.',
+      });
     }
 
     const nextStart = new Date(newStartsAt);

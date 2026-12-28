@@ -185,7 +185,9 @@ export default function Orders() {
                     </b>
                     <p className="small muted">{fmtSlot(b.startsAt)} IST · {b.type === 'discovery' ? '15 min matching call' : `${b.therapist?.sessionMinutes || 50} min session`}</p>
                   </div>
-                  <span className={`pill ${tone}`} style={{ textTransform: 'capitalize' }}>{st}</span>
+                  <span className={`pill ${tone}`} style={{ textTransform: 'capitalize' }}>
+                    {st === 'paid_needs_reschedule' ? 'Reschedule Unlocked' : st}
+                  </span>
                 </div>
 
                 {rsMsg.id === b.id && rsMsg.ok && <p className="ok-msg" role="status">{rsMsg.ok}</p>}

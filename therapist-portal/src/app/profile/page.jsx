@@ -151,7 +151,7 @@ export default function TherapistProfilePage() {
           {saving ? 'Saving…' : 'Save changes'}
         </button>
         {therapist?.slug && (
-          <a href={`http://localhost:3000/therapy/${therapist.slug}`} target="_blank" rel="noopener noreferrer" className="btn btn--sm btn--ghost">
+          <a href={`${(process.env.NEXT_PUBLIC_WEBSITE_URL || 'https://www.paniquill.com').replace(/\/$/, '')}/therapy/${therapist.slug}`} target="_blank" rel="noopener noreferrer" className="btn btn--sm btn--ghost">
             Preview public page
           </a>
         )}

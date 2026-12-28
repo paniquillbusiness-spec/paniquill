@@ -374,7 +374,7 @@ async function getPublicSupportContact() {
   if (cached) {
     return {
       supportEmail: cached.site_email || 'support@paniquill.com',
-      supportPhone: cached.site_phone || '+91 98765 43210',
+      supportPhone: cached.site_phone || '',
       supportHours: cached.support_hours || 'Mon–Sat, 10am–6pm IST',
       sellerName: cached.seller_name || 'Paniquill',
     };
@@ -386,7 +386,7 @@ async function getPublicSupportContact() {
   for (const r of rows) map[r.key] = r.value;
   return {
     supportEmail: map.site_email || 'support@paniquill.com',
-    supportPhone: map.site_phone || '+91 98765 43210',
+    supportPhone: map.site_phone || '',
     supportHours: map.support_hours || 'Mon–Sat, 10am–6pm IST',
     sellerName: map.seller_name || 'Paniquill',
   };

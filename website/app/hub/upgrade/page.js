@@ -42,7 +42,7 @@ export default function Upgrade() {
           await refreshUser();
           setMsg(`${plan.name} is now active! Welcome to Journal Hub Plus.`);
         } catch {
-          setErr('Online payments are not connected yet. Add Razorpay Test/Live keys in Render to complete checkout.');
+          setErr('Online payments are temporarily unavailable. Please try again shortly or contact support@paniquill.com.');
         }
         return;
       }

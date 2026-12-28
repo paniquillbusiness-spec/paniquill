@@ -58,8 +58,8 @@ export default function Header() {
 
   const isStaff = Boolean(user && STAFF.includes(String(user.role || '').toLowerCase()));
   const portalUrl = String(user?.role || '').toLowerCase() === 'therapist'
-    ? (process.env.NEXT_PUBLIC_THERAPIST_URL || 'http://localhost:3002')
-    : (process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3001');
+    ? (process.env.NEXT_PUBLIC_THERAPIST_URL || 'https://therapist.paniquill.com')
+    : (process.env.NEXT_PUBLIC_ADMIN_URL || 'https://admin.paniquill.com');
   const displayName = user ? (user.name || user.email || 'Account').trim() : '';
   const firstName = displayName ? displayName.split(/\s+/)[0] : '';
   const initial = displayName ? displayName.charAt(0).toUpperCase() : 'U';

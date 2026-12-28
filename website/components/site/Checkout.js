@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Icon from '@/components/shared/Icon';
 import { useCart, useAuth } from '@/components/shared/Providers';
 import { Crumbs, Btn } from '@/components/shared/ui';
-import { useQuote, Steps, loadGift } from './CartView';
+import { useQuote, Steps, loadGift, loadPromo, PROMO_KEY } from './CartView';
 import { call, rupees } from '@/lib/api';
 
 const STATES = ['Andhra Pradesh', 'Assam', 'Bihar', 'Chandigarh', 'Chhattisgarh', 'Delhi', 'Goa', 'Gujarat', 'Haryana', 'Himachal Pradesh', 'Jammu and Kashmir', 'Jharkhand', 'Karnataka', 'Kerala', 'Madhya Pradesh', 'Maharashtra', 'Odisha', 'Puducherry', 'Punjab', 'Rajasthan', 'Tamil Nadu', 'Telangana', 'Uttar Pradesh', 'Uttarakhand', 'West Bengal', 'Other'];
@@ -22,12 +22,17 @@ export default function Checkout() {
   const cart = useCart();
   const { user } = useAuth();
   const router = useRouter();
-  const { quote, error: quoteErr } = useQuote(cart.items);
+  const [couponCode, setCouponCode] = useState('');
+  const { quote, error: quoteErr } = useQuote(cart.items, couponCode);
   const [f, setF] = useState({ name: '', email: '', phone: '', line1: '', line2: '', city: '', state: 'Karnataka', pincode: '', giftNote: '', gift: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saveAs, setSaveAs] = useState('Home');
-  useEffect(() => { const g = loadGift(); setF((x) => ({ ...x, gift: g.gift, giftNote: g.note, hidePrices: g.hide, name: x.name || user?.name || '', email: x.email || user?.email || '' })); }, [user]);
+  useEffect(() => {
+    const g = loadGift();
+    setCouponCode(loadPromo());
+    setF((x) => ({ ...x, gift: g.gift, giftNote: g.note, hidePrices: g.hide, name: x.name || user?.name || '', email: x.email || user?.email || '' }));
+  }, [user]);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value }));
 
   if (cart.ready && !cart.items.length) {
@@ -39,11 +44,12 @@ export default function Checkout() {
     setBusy(true); setError('');
     try {
       const o = await call('/checkout', { method: 'POST', body: {
-        items: cart.items, name: f.name || user?.name, email: f.email || user?.email, phone: f.phone,
+        items: cart.items, couponCode, saveAs, name: f.name || user?.name, email: f.email || user?.email, phone: f.phone,
         address: { line1: f.line1, line2: f.line2, city: f.city, state: f.state, pincode: f.pincode }, giftNote: f.gift ? f.giftNote : '', hidePrices: !!f.hidePrices
       } });
       if (!o.razorpay && o.orderId) {
         cart.clear();
+        try { sessionStorage.removeItem(PROMO_KEY); } catch { /* blocked */ }
         router.push(`/order/${o.orderId}`);
         return;
       }
@@ -55,7 +61,7 @@ export default function Checkout() {
         name: 'Paniquill', description: `Order #PQ${o.number}`, image: '/img/logo.png',
         prefill: { name: f.name, email: f.email, contact: f.phone }, theme: { color: '#003366' },
         handler: async (resp) => {
-          try { await call('/checkout/verify', { method: 'POST', body: resp }); cart.clear(); router.push(`/order/${o.orderId}`); }
+          try { await call('/checkout/verify', { method: 'POST', body: resp }); cart.clear(); try { sessionStorage.removeItem(PROMO_KEY); } catch { /* blocked */ } router.push(`/order/${o.orderId}`); }
           catch (err) { setError(err.message); setBusy(false); }
         },
         modal: { ondismiss: () => setBusy(false) }
@@ -96,6 +102,7 @@ export default function Checkout() {
           {(quote?.lines || []).map((l) => (
             <div key={l.slug} className="row gap-12"><div className="photo" style={{ width: 56, aspectRatio: '1', flex: 'none', borderRadius: 12 }}>{l.image && <Image src={l.image} alt="" fill sizes="56px" style={{ objectFit: 'cover' }} />}</div><span style={{ flex: 1 }}>{l.name} × {l.qty}</span><b>{rupees(l.total)}</b></div>
           ))}
+          {quote?.discountPaise > 0 && <div className="row between" style={{ color: '#1d6e42' }}><span>Discount ({quote.couponCode})</span><span>−{rupees(quote.discountPaise)}</span></div>}
           <div className="row between" style={{ borderTop: '1px solid var(--line)', paddingTop: 12 }}><span>Shipping</span><span>{quote?.shipping ? rupees(quote.shipping) : 'Free'}</span></div>
           <div className="row between h4"><span>Total</span><span>{quote ? rupees(quote.total) : '…'}</span></div>
           {(error || quoteErr) && <p className="err" role="alert">{error || quoteErr}</p>}

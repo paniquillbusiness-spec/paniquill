@@ -88,7 +88,7 @@ router.get('/public', async (_req, res, next) => {
     const map = {
       seller_name: 'Paniquill',
       site_email: 'support@paniquill.com',
-      site_phone: '+91 98765 43210',
+      site_phone: '',
       support_hours: 'Mon–Sat, 10am–6pm IST',
       helpline_name: 'Tele-MANAS (Govt. of India)',
       helpline_number: '14416 / 1800-891-4416',

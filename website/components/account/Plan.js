@@ -39,7 +39,7 @@ export default function Plan() {
           await refreshUser();
           setMsg(`${plan.name} is now active on your account!`);
         } catch {
-          setErr('Online payments are not connected yet. Add Razorpay Test/Live keys in Render to complete checkout.');
+          setErr('Online payments are temporarily unavailable. Please try again shortly or contact support@paniquill.com.');
         }
         return;
       }

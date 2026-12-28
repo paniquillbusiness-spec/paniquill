@@ -231,7 +231,7 @@ export default function AdminShell({ children }) {
               <strong>{user?.role || 'Owner'}</strong>
               <span className="role-badge">{isOwner ? 'Full access' : (user?.staffRole || 'Staff')}</span>
             </div>
-            <a href="http://localhost:3002" target="_blank" rel="noopener noreferrer" className="role-therapist-link">
+            <a href={(process.env.NEXT_PUBLIC_THERAPIST_URL || 'https://therapist.paniquill.com').replace(/\/$/, '')} target="_blank" rel="noopener noreferrer" className="role-therapist-link">
               View therapist portal ↗
             </a>
           </div>
@@ -268,7 +268,7 @@ export default function AdminShell({ children }) {
             </div>
           </div>
           <div className="side-actions">
-            <a href="http://localhost:3000" target="_blank" rel="noopener noreferrer" className="foot-link">
+            <a href={(process.env.NEXT_PUBLIC_WEBSITE_URL || 'https://www.paniquill.com').replace(/\/$/, '')} target="_blank" rel="noopener noreferrer" className="foot-link">
               Public store ↗
             </a>
             <button type="button" onClick={logout} className="foot-btn">

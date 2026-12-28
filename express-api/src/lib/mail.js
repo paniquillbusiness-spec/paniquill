@@ -22,12 +22,40 @@ const FROM_ORDERS = `"${FROM_NAME} Orders" <${process.env.EMAIL_FROM_ORDERS || p
 const FROM_THERAPY = `"${FROM_NAME} Therapy" <${process.env.EMAIL_FROM_THERAPY || process.env.EMAIL_FROM || 'therapist@paniquill.com'}>`;
 
 async function sendMail({ to, cc, bcc, subject, html, text, from }) {
+  const sender = from || FROM_DEFAULT;
+
+  // Prefer HTTPS email API (Resend) when configured — bypasses Render SMTP port blocks (25/465/587).
+  if (process.env.RESEND_API_KEY) {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: sender,
+        to: Array.isArray(to) ? to : [to],
+        ...(cc ? { cc: Array.isArray(cc) ? cc : [cc] } : {}),
+        ...(bcc ? { bcc: Array.isArray(bcc) ? bcc : [bcc] } : {}),
+        subject,
+        html,
+        text,
+      }),
+      signal: AbortSignal.timeout(9000),
+    });
+    if (!res.ok) {
+      const errBody = await res.json().catch(() => ({}));
+      throw new Error(errBody.message || `Resend API error (${res.status})`);
+    }
+    return res.json();
+  }
+
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    console.log(`[Mail] SMTP not configured — skipping mail to ${to}: ${subject}`);
+    console.log(`[Mail] SMTP/Resend not configured — skipping mail to ${to}: ${subject}`);
     return;
   }
   return transporter.sendMail({
-    from: from || FROM_DEFAULT,
+    from: sender,
     to,
     ...(cc ? { cc } : {}),
     ...(bcc ? { bcc } : {}),

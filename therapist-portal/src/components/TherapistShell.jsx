@@ -99,7 +99,8 @@ export default function TherapistShell({ children }) {
   const displayName = therapist?.name || user?.name || user?.email || 'Therapist';
   const initials = displayName.replace(/^Dr\.\s*/i, '').slice(0, 2).toUpperCase();
   const currentItem = ALL_ITEMS.find((i) => i.href === pathname);
-  const publicProfileHref = therapist?.slug ? `http://localhost:3000/therapy/${therapist.slug}` : 'http://localhost:3000/therapy';
+  const websiteUrl = (process.env.NEXT_PUBLIC_WEBSITE_URL || 'https://www.paniquill.com').replace(/\/$/, '');
+  const publicProfileHref = therapist?.slug ? `${websiteUrl}/therapy/${therapist.slug}` : `${websiteUrl}/therapy`;
 
   // Force first-time password creation before allowing access to Therapist Portal pages
   if (user?.mustChangePassword) {
@@ -217,7 +218,7 @@ export default function TherapistShell({ children }) {
             </div>
           </div>
           <div className="side-actions">
-            <a href="http://localhost:3000" target="_blank" rel="noopener noreferrer" className="foot-link">
+            <a href={websiteUrl} target="_blank" rel="noopener noreferrer" className="foot-link">
               Public site ↗
             </a>
             <button type="button" onClick={logout} className="foot-btn">

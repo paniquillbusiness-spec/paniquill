@@ -55,12 +55,18 @@ registerWorker('reminders', async (job) => {
   }
 }, 5);
 
-// 6. Server-side Marketing CAPI (GA4 Measurement Protocol / Meta CAPI)
+// 6. Server-side Marketing CAPI (GA4 Measurement Protocol)
 registerWorker('marketing', async (job) => {
-  const { eventName, clientId, params } = job.data || {};
+  const { eventName, clientId, params, value, currency, transactionId } = job.data || {};
   const mpId = process.env.GA4_MEASUREMENT_ID;
   const mpSecret = process.env.GA4_API_SECRET;
   if (mpId && mpSecret && eventName) {
+    const eventParams = {
+      ...(params || {}),
+      ...(value !== undefined ? { value } : {}),
+      ...(currency ? { currency } : {}),
+      ...(transactionId ? { transaction_id: transactionId } : {}),
+    };
     await fetch(
       `https://www.google-analytics.com/mp/collect?measurement_id=${encodeURIComponent(mpId)}&api_secret=${encodeURIComponent(mpSecret)}`,
       {
@@ -68,7 +74,7 @@ registerWorker('marketing', async (job) => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           client_id: clientId || 'paniquill-server',
-          events: [{ name: eventName, params: params || {} }],
+          events: [{ name: eventName, params: eventParams }],
         }),
       }
     );

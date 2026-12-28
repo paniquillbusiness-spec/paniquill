@@ -185,7 +185,7 @@ router.get('/products/:slug', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-async function priceCart(items) {
+async function priceCart(items, rawCoupon) {
   if (!Array.isArray(items) || !items.length) {
     const err = new Error('Cart is empty.');
     err.status = 400;
@@ -223,12 +223,42 @@ async function priceCart(items) {
   });
   const subtotal = lines.reduce((s, l) => s + l.total, 0);
   const shipping = 0;
-  return { lines, subtotal, shipping, total: subtotal + shipping };
+
+  let discountPaise = 0;
+  let couponCode = null;
+  let couponMessage = '';
+  const codeStr = String(rawCoupon || '').trim().toUpperCase();
+  if (codeStr) {
+    const c = await prisma.coupons.findUnique({ where: { code: codeStr } }).catch(() => null);
+    if (!c || !c.active) {
+      couponMessage = 'Invalid or inactive promo code.';
+    } else if (c.expiresAt && c.expiresAt <= new Date()) {
+      couponMessage = 'This promo code has expired.';
+    } else if (c.maxUses && c.used >= c.maxUses) {
+      couponMessage = 'This promo code has reached its usage limit.';
+    } else {
+      discountPaise = c.percentOff > 0
+        ? Math.floor((subtotal * c.percentOff) / 100)
+        : Math.min(c.amountOffPaise || 0, subtotal);
+      couponCode = c.code;
+      couponMessage = `Code ${c.code} applied!`;
+    }
+  }
+
+  return {
+    lines,
+    subtotal,
+    discountPaise,
+    couponCode,
+    couponMessage,
+    shipping,
+    total: Math.max(0, subtotal - discountPaise) + shipping,
+  };
 }
 
 router.post('/cart/quote', async (req, res, next) => {
   try {
-    res.json(await priceCart(req.body?.items));
+    res.json(await priceCart(req.body?.items, req.body?.couponCode));
   } catch (err) { next(err); }
 });
 
@@ -255,7 +285,7 @@ router.post('/checkout', optionalAuth, writeRateLimit, async (req, res, next) =>
       return res.status(400).json({ message: 'Please enter a complete delivery address with a valid 6-digit pincode.' });
     }
 
-    const priced = await priceCart(b.items);
+    const priced = await priceCart(b.items, b.couponCode);
     const rzp = getRazorpay();
     let rzpOrder = null;
     const orderNumber = Math.floor(100000 + Math.random() * 900000);
@@ -264,15 +294,24 @@ router.post('/checkout', optionalAuth, writeRateLimit, async (req, res, next) =>
       data: {
         userId: req.user?.id || null,
         items: priced.lines,
-        address: { name, email, phone, ...addr },
+        address: { name, email, phone, label: b.saveAs || addr.label || 'Home', ...addr },
         gift: b.giftNote ? { note: String(b.giftNote).slice(0, 300), hidePrices: Boolean(b.hidePrices) } : null,
         subtotalPaise: priced.subtotal,
+        discountPaise: priced.discountPaise || 0,
+        couponCode: priced.couponCode || null,
         totalPaise: priced.total,
         status: rzp ? 'pending' : 'paid',
         paidAt: rzp ? null : new Date(),
         paymentRef: rzp ? null : `sandbox_${Date.now()}`,
       },
     });
+
+    if (priced.couponCode) {
+      await prisma.coupons.update({
+        where: { code: priced.couponCode },
+        data: { used: { increment: 1 } },
+      }).catch(() => {});
+    }
 
     if (rzp) {
       rzpOrder = await rzp.orders.create({

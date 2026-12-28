@@ -672,7 +672,7 @@ router.get('/test-checkout', async (req, res, next) => {
     const order = orderId ? await prisma.order.findUnique({ where: { id: String(orderId) } }) : null;
     const amountRupees = order ? (order.totalPaise / 100).toFixed(2) : '0.00';
     const orderLabel = order ? `#${order.id.slice(0, 8).toUpperCase()}` : 'Demo Order';
-    const webUrl = (process.env.CORS_ORIGINS || 'http://localhost:3000').split(',')[0].trim();
+    const webUrl = (process.env.WEBSITE_URL || (process.env.CORS_ORIGINS || 'https://www.paniquill.com').split(',')[0]).trim().replace(/\/$/, '');
 
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.send(`<!doctype html>
@@ -710,7 +710,7 @@ router.post('/test-complete', async (req, res, next) => {
       return res.status(404).json({ message: 'Razorpay test checkout is disabled.' });
     }
     const { orderId, rzpOrderId, outcome } = req.body || {};
-    const webUrl = (process.env.CORS_ORIGINS || 'http://localhost:3000').split(',')[0].trim();
+    const webUrl = (process.env.WEBSITE_URL || (process.env.CORS_ORIGINS || 'https://www.paniquill.com').split(',')[0]).trim().replace(/\/$/, '');
 
     if (outcome !== 'success') {
       if (orderId) {

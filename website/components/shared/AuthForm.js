@@ -6,14 +6,20 @@ import Icon from './Icon';
 import { useAuth } from './Providers';
 import { call } from '@/lib/api';
 
-const STAFF = ['owner', 'admin', 'therapist', 'writer'];
-const ADMIN = process.env.NEXT_PUBLIC_ADMIN_URL || 'http://localhost:3001';
-// Team members manage things in the separate admin portal. Members go to their Journal Hub.
+const ADMIN_ROLES = ['owner', 'admin', 'writer'];
+const ADMIN = (process.env.NEXT_PUBLIC_ADMIN_URL || 'https://admin.paniquill.com').replace(/\/$/, '');
+const THERAPIST = (process.env.NEXT_PUBLIC_THERAPIST_URL || 'https://therapist.paniquill.com').replace(/\/$/, '');
+// Team members manage things in their respective portals. Members go to their Journal Hub.
 const safeNextPath = (next) => (next && next.startsWith('/') && !next.startsWith('//') ? next : '/hub');
-const home = (u, next) => (STAFF.includes(String(u?.role || '').toLowerCase()) ? `${ADMIN}/login` : safeNextPath(next));
+const home = (u, next) => {
+  const role = String(u?.role || '').toLowerCase();
+  if (role === 'therapist') return `${THERAPIST}/login`;
+  if (ADMIN_ROLES.includes(role)) return `${ADMIN}/login`;
+  return safeNextPath(next);
+};
 
 const GOOGLE_ERRORS = {
-  google_not_configured: 'Google sign-in is not configured yet. Please add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET in express-api/.env, or use email and password.',
+  google_not_configured: 'Google sign-in is temporarily unavailable. Please sign in with email and password.',
   google_cancelled: 'Google sign-in was cancelled. You can try again anytime.',
   google_failed: 'Could not complete Google sign-in. Please try again.',
 };
@@ -100,7 +106,7 @@ export function LoginForm() {
             const d = await r.json();
             if (live && d.user) setUser(d.user);
           }
-        } catch {}
+        } catch { }
       } else {
         await refreshUser();
       }
@@ -204,7 +210,7 @@ export function SignupForm() {
       <IconInput id="sn" label="Full name" icon="user" required autoComplete="name" placeholder="Your name" value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
       <IconInput id="se" label="Email address" icon="mail" type="email" required autoComplete="email" placeholder="you@example.com" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
       <IconInput id="sp" label="Password" icon="lock" type="password" minLength={8} required autoComplete="new-password" placeholder="At least 8 characters" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
-      <label className="check small"><input type="checkbox" required checked={f.ok} onChange={(e) => setF({ ...f, ok: e.target.checked })} /> <span>I am 18 or older and agree to the <Link href="/terms" className="link">Terms</Link> and <Link href="/privacy" className="link">Privacy Policy</Link>.</span></label>
+      <label className="check small"><input type="checkbox" required checked={f.ok} onChange={(e) => setF({ ...f, ok: e.target.checked })} /> <span>I am 18 or older and agree to the <Link href="/terms" className="link">Terms</Link> and <Link href="/privacy" className="link">Privacy Policy</Link></span></label>
       <label className="check small"><input type="checkbox" checked={f.prompts} onChange={(e) => setF({ ...f, prompts: e.target.checked })} /> Send me one gentle prompt now and then.</label>
       {st.error && <p className="err" role="alert">{st.error}</p>}
       <button className="btn btn-primary btn-block" disabled={st.busy}>{st.busy ? 'Creating your space…' : 'Create account'}<Icon name="arrow" /></button>
@@ -216,7 +222,7 @@ export function SignupForm() {
 export function ForgotForm() {
   const [email, setEmail] = useState('');
   const [done, setDone] = useState(false);
-  const go = async (e) => { e.preventDefault(); await call('/auth/forgot', { method: 'POST', body: { email } }).catch(() => {}); setDone(true); };
+  const go = async (e) => { e.preventDefault(); await call('/auth/forgot', { method: 'POST', body: { email } }).catch(() => { }); setDone(true); };
   return (
     <form onSubmit={go} className="auth-card card-solo">
       <img src="/img/cozy/illoPlantClay.png" alt="" width="90" height="90" style={{ alignSelf: 'center' }} />

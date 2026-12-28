@@ -10,14 +10,14 @@ export default function AdminSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [message, setMessage] = useState(null);
-  const [origContact, setOrigContact] = useState({ site_email: 'support@paniquill.com', site_phone: '+91 98765 43210' });
+  const [origContact, setOrigContact] = useState({ site_email: 'support@paniquill.com', site_phone: '' });
   const [pwdModalOpen, setPwdModalOpen] = useState(false);
   const [confirmPwd, setConfirmPwd] = useState('');
 
   const [settings, setSettings] = useState({
     seller_name: 'Paniquill Mental Wellness',
     site_email: 'support@paniquill.com',
-    site_phone: '+91 98765 43210',
+    site_phone: '',
     support_hours: 'Mon–Sat, 10am–6pm IST',
     seller_address: 'Bangalore, Karnataka, India',
     seller_gstin: '',
@@ -45,7 +45,7 @@ export default function AdminSettingsPage() {
       setSettings((prev) => ({ ...prev, ...data }));
       setOrigContact({
         site_email: (data.site_email || 'support@paniquill.com').trim().toLowerCase(),
-        site_phone: (data.site_phone || '+91 98765 43210').trim(),
+        site_phone: (data.site_phone || '').trim(),
       });
     } catch (err) {
       setError(err.message);

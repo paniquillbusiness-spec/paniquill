@@ -7,14 +7,14 @@ import { useCart } from '@/components/shared/Providers';
 import { Btn, CircleLoader, Crumbs, ProductCard } from '@/components/shared/ui';
 import { call, rupees } from '@/lib/api';
 
-export function useQuote(items) {
+export function useQuote(items, couponCode = '') {
   const [quote, setQuote] = useState(null);
   const [error, setError] = useState('');
-  const key = JSON.stringify(items);
+  const key = JSON.stringify({ items, couponCode });
   useEffect(() => {
     if (!items.length) { setQuote(null); return; }
     let live = true;
-    call('/cart/quote', { method: 'POST', body: { items } }).then((q) => live && (setQuote(q), setError(''))).catch((e) => live && setError(e.message));
+    call('/cart/quote', { method: 'POST', body: { items, couponCode } }).then((q) => live && (setQuote(q), setError(''))).catch((e) => live && setError(e.message));
     return () => { live = false; };
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   return { quote, error };
@@ -26,6 +26,8 @@ export function Steps({ at }) {
 
 export const GIFT_KEY = 'pq_gift_v1';
 export const loadGift = () => { try { return JSON.parse(sessionStorage.getItem(GIFT_KEY) || 'null') || { gift: false, note: '', hide: true }; } catch { return { gift: false, note: '', hide: true }; } };
+export const PROMO_KEY = 'pq_promo_v1';
+export const loadPromo = () => { try { return sessionStorage.getItem(PROMO_KEY) || ''; } catch { return ''; } };
 
 function EmptyBag() {
   const [products, setProducts] = useState([]);
@@ -54,11 +56,22 @@ function EmptyBag() {
 
 export default function CartView() {
   const cart = useCart();
-  const { quote, error } = useQuote(cart.items);
   const [gift, setGiftState] = useState({ gift: false, note: '', hide: true });
-  const [promo, setPromo] = useState({ code: '', msg: '' });
-  useEffect(() => { setGiftState(loadGift()); }, []);
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState('');
+  const { quote, error } = useQuote(cart.items, appliedPromo);
+  useEffect(() => {
+    setGiftState(loadGift());
+    const saved = loadPromo();
+    if (saved) { setPromoInput(saved); setAppliedPromo(saved); }
+  }, []);
   const setGift = (g) => { const n = { ...gift, ...g }; setGiftState(n); try { sessionStorage.setItem(GIFT_KEY, JSON.stringify(n)); } catch { /* blocked */ } };
+  const applyPromo = (e) => {
+    e.preventDefault();
+    const code = promoInput.trim().toUpperCase();
+    setAppliedPromo(code);
+    try { if (code) sessionStorage.setItem(PROMO_KEY, code); else sessionStorage.removeItem(PROMO_KEY); } catch { /* blocked */ }
+  };
   if (!cart.ready) return <div className="wrap section"><CircleLoader label="Loading your bag…" /></div>;
   if (!cart.items.length) return <EmptyBag />;
   return (
@@ -90,16 +103,17 @@ export default function CartView() {
               <label className="check"><input type="checkbox" checked={gift.hide} onChange={(e) => setGift({ hide: e.target.checked })} /> Hide prices on the invoice</label>
             </>}
           </div>
-          <form className="stack gap-8" onSubmit={(e) => { e.preventDefault(); setPromo({ ...promo, msg: promo.code ? 'Promo codes are coming soon.' : '' }); }}>
+          <form className="stack gap-8" onSubmit={applyPromo}>
             <label htmlFor="promo" className="small" style={{ fontWeight: 600 }}>Promo code</label>
-            <div className="pin-field" style={{ border: '1px solid var(--line)' }}><Icon name="gift" /><input id="promo" placeholder="Enter code" value={promo.code} onChange={(e) => setPromo({ code: e.target.value, msg: '' })} /><button>Apply</button></div>
-            {promo.msg && <p className="small soft" role="status">{promo.msg}</p>}
+            <div className="pin-field" style={{ border: '1px solid var(--line)' }}><Icon name="gift" /><input id="promo" placeholder="Enter code" value={promoInput} onChange={(e) => setPromoInput(e.target.value)} /><button type="submit">Apply</button></div>
+            {appliedPromo && quote?.couponMessage && <p className="small" style={{ color: quote.couponCode ? '#1d6e42' : '#b91c1c' }} role="status">{quote.couponMessage}</p>}
           </form>
         </div>
         <aside className="card stack gap-16 sticky-side">
           <h2 className="h3">Order summary</h2>
           {(quote?.lines || []).map((l) => <div key={l.slug} className="row gap-12 small"><div className="photo" style={{ width: 44, aspectRatio: '1', flex: 'none', borderRadius: 10 }}>{l.image && <Image src={l.image} alt="" fill sizes="44px" style={{ objectFit: 'cover' }} />}</div><span style={{ flex: 1 }}><b>{l.name}</b><br /><span className="muted">Qty {l.qty}</span></span><span>{rupees(l.total)}</span></div>)}
           <div className="row between"><span>Subtotal</span><span>{quote ? rupees(quote.subtotal) : '…'}</span></div>
+          {quote?.discountPaise > 0 && <div className="row between" style={{ color: '#1d6e42' }}><span>Discount ({quote.couponCode})</span><span>−{rupees(quote.discountPaise)}</span></div>}
           <div className="row between"><span>Shipping</span><span>{quote ? (quote.shipping ? rupees(quote.shipping) : 'Free') : '…'}</span></div>
           {gift.gift && <div className="row between"><span>Gift note</span><span>Added</span></div>}
           <div className="row between h4" style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }}><span>Total</span><span>{quote ? rupees(quote.total) : '…'}</span></div>

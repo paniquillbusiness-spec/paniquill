@@ -2,7 +2,7 @@
 const jwt = require('jsonwebtoken');
 const { v4: uuidv4 } = require('uuid');
 const authStore = require('./authStore');
-const { revokeJti, isJtiRevoked } = require('./redis');
+const { revokeJti, isJtiRevoked, cacheGet, cacheSet } = require('./redis');
 
 const ACCESS_SECRET = process.env.JWT_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'dev-only-jwt-secret-change-me');
 const REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || (process.env.NODE_ENV === 'production' ? '' : 'dev-only-refresh-secret-change-me');
@@ -41,7 +41,12 @@ async function rotateRefresh(token) {
   try {
     const payload = jwt.verify(token, REFRESH_SECRET);
     if (payload.jti && (await isJtiRevoked(payload.jti))) {
-      // Refresh token reuse detected — revoke all sessions for this user immediately
+      // Allow a 10-second grace window for concurrent tab/StrictMode refreshes using the same jti
+      const grace = await cacheGet(`refresh:grace:${payload.jti}`).catch(() => null);
+      if (grace && grace.accessToken && grace.refreshToken && grace.user) {
+        return grace;
+      }
+      // Refresh token reuse outside grace window — revoke all sessions for this user immediately
       if (typeof authStore.bumpSessionVersion === 'function') {
         await authStore.bumpSessionVersion(payload.sub).catch(() => {});
       }
@@ -52,11 +57,14 @@ async function rotateRefresh(token) {
     if (payload.sv && user.sessionVersion && payload.sv !== user.sessionVersion) {
       throw Object.assign(new Error('Session revoked'), { status: 401 });
     }
-    if (payload.jti) {
-      await revokeJti(payload.jti, 7 * 24 * 3600);
-    }
     const accessToken = issueAccess(user);
     const refreshToken = await issueRefresh(user.id, user.sessionVersion || 1);
+    if (payload.jti) {
+      await Promise.all([
+        revokeJti(payload.jti, 7 * 24 * 3600),
+        cacheSet(`refresh:grace:${payload.jti}`, { accessToken, refreshToken, user }, 10).catch(() => {}),
+      ]);
+    }
     return { accessToken, refreshToken, user };
   } catch (err) {
     if (err.status === 401) throw err;

@@ -20,6 +20,8 @@ export function AdminAuthProvider({ children }) {
         const savedToken = localStorage.getItem(TOKEN_KEY);
         if (savedUser && savedToken) {
           const res = await fetch('/api/admin/auth/me', {
+            credentials: 'include',
+            cache: 'no-store',
             headers: { Authorization: `Bearer ${savedToken}` },
           });
           if (!active) return;
@@ -34,11 +36,26 @@ export function AdminAuthProvider({ children }) {
               return;
             }
           }
-          // Token expired or revoked — clear stale session immediately
-          localStorage.removeItem(USER_KEY);
-          localStorage.removeItem(TOKEN_KEY);
+          if (res.status === 401 || res.status === 403) {
+            // Token expired or revoked — clear stale session immediately
+            localStorage.removeItem(USER_KEY);
+            localStorage.removeItem(TOKEN_KEY);
+          } else {
+            // Keep saved session on transient 5xx/network hiccups so deploys don't log admins out
+            setUser(JSON.parse(savedUser));
+            setToken(savedToken);
+          }
         }
-      } catch (_) {}
+      } catch (_) {
+        try {
+          const savedUser = localStorage.getItem(USER_KEY);
+          const savedToken = localStorage.getItem(TOKEN_KEY);
+          if (active && savedUser && savedToken) {
+            setUser(JSON.parse(savedUser));
+            setToken(savedToken);
+          }
+        } catch (__) {}
+      }
       if (active) setLoading(false);
     }
     verifySavedSession();

@@ -62,7 +62,7 @@ export async function safeApi(path, fallback, opts) {
 export const DEFAULT_PUBLIC_SETTINGS = {
   seller_name: 'Paniquill',
   site_email: 'support@paniquill.com',
-  site_phone: '+91 98765 43210',
+  site_phone: '',
   support_hours: 'Mon–Sat, 10am–6pm IST',
   helpline_name: 'Tele-MANAS',
   helpline_number: '14416 / 1800-891-4416',
@@ -73,8 +73,23 @@ export async function getPublicSettings() {
   return { ...DEFAULT_PUBLIC_SETTINGS, ...(data || {}) };
 }
 
+let refreshPromise = null;
+async function trySilentRefresh() {
+  if (!refreshPromise) {
+    refreshPromise = fetch('/api/auth/refresh', {
+      method: 'POST',
+      credentials: 'include',
+      cache: 'no-store',
+    })
+      .then((r) => r.ok)
+      .catch(() => false)
+      .finally(() => { refreshPromise = null; });
+  }
+  return refreshPromise;
+}
+
 // Browser helper used by client components.
-export async function call(path, { method = 'GET', body } = {}) {
+export async function call(path, { method = 'GET', body, _retried = false } = {}) {
   const upper = method.toUpperCase();
   const headers = {};
   if (body) headers['content-type'] = 'application/json';
@@ -82,12 +97,18 @@ export async function call(path, { method = 'GET', body } = {}) {
     const csrf = await ensureCsrf();
     if (csrf) headers['x-csrf-token'] = csrf;
   }
-  const res = await fetch(withApiPrefix(path), {
+  const url = withApiPrefix(path);
+  const res = await fetch(url, {
     method: upper,
     credentials: 'include',
+    cache: 'no-store',
     headers: Object.keys(headers).length ? headers : undefined,
     body: body ? JSON.stringify(body) : undefined,
   });
+  if (res.status === 401 && !_retried && !url.includes('/auth/login') && !url.includes('/auth/refresh') && !url.includes('/auth/logout')) {
+    const refreshed = await trySilentRefresh();
+    if (refreshed) return call(path, { method, body, _retried: true });
+  }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const err = new Error(data.message || data.error || 'Something went wrong. Please try again.');

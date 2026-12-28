@@ -7,7 +7,7 @@ const AuthCtx = createContext(null);
 const SiteSettingsCtx = createContext({
   seller_name: 'Paniquill',
   site_email: 'support@paniquill.com',
-  site_phone: '+91 98765 43210',
+  site_phone: '',
   support_hours: 'Mon–Sat, 10am–6pm IST',
   helpline_name: 'Tele-MANAS',
   helpline_number: '14416 / 1800-891-4416',
@@ -25,7 +25,7 @@ export function Providers({ children }) {
   const [siteSettings, setSiteSettings] = useState({
     seller_name: 'Paniquill',
     site_email: 'support@paniquill.com',
-    site_phone: '+91 98765 43210',
+    site_phone: '',
     support_hours: 'Mon–Sat, 10am–6pm IST',
     helpline_name: 'Tele-MANAS',
     helpline_number: '14416 / 1800-891-4416',
@@ -42,18 +42,24 @@ export function Providers({ children }) {
 
   const refreshUser = useCallback(async () => {
     try {
-      const r = await fetch('/api/auth/session', { credentials: 'include' });
-      if (!r.ok) { setUser(null); return null; }
+      const r = await fetch('/api/auth/session', { credentials: 'include', cache: 'no-store' });
+      if (r.status === 401 || r.status === 403) { setUser(null); return null; }
+      if (!r.ok) { setUser((prev) => (prev === undefined ? null : prev)); return null; }
       const d = await r.json();
       const u = d.user || null;
       setUser(u);
       return u;
     } catch {
-      setUser(null);
+      setUser((prev) => (prev === undefined ? null : prev));
       return null;
     }
   }, []);
-  useEffect(() => { refreshUser(); }, [refreshUser]);
+  useEffect(() => {
+    refreshUser();
+    // Keep 15-min access cookie fresh while user stays active in the tab
+    const id = setInterval(() => { if (!document.hidden) refreshUser(); }, 12 * 60 * 1000);
+    return () => clearInterval(id);
+  }, [refreshUser]);
 
   const cart = useMemo(() => ({
     items, ready,

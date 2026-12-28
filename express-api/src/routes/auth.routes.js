@@ -329,6 +329,7 @@ router.post('/logout', async (_req, res) => {
 // ─── Session check (returns 200 { user: null } when signed out to avoid 401 console noise) ─
 router.get('/session', optionalAuth, async (req, res, next) => {
   try {
+    res.set('Cache-Control', 'no-store');
     if (req.user?.id && req.user.principalType !== 'admin') {
       const user = await authStore.findUserById(req.user.id);
       if (user) {

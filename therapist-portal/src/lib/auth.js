@@ -11,32 +11,82 @@ export function TherapistAuthProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const router = useRouter();
 
-  useEffect(() => {
-    const savedToken = localStorage.getItem('pq_therapist_token');
-    const savedUser = localStorage.getItem('pq_therapist_user');
-    if (savedToken && savedUser) {
-      try {
-        setToken(savedToken);
-        const parsed = JSON.parse(savedUser);
-        setUser(parsed);
-        fetchTherapistProfile(savedToken);
-      } catch {
-        logout();
+  async function refreshAccessToken() {
+    try {
+      const res = await fetch('/api/auth/refresh', {
+        method: 'POST',
+        credentials: 'include',
+        cache: 'no-store',
+      });
+      if (!res.ok) return null;
+      const data = await res.json().catch(() => ({}));
+      const nextToken = data.accessToken || data.token;
+      if (!nextToken) return null;
+      const role = (data.user?.role || '').toUpperCase();
+      if (data.user && !['THERAPIST', 'ADMIN', 'OWNER'].includes(role)) return null;
+      localStorage.setItem('pq_therapist_token', nextToken);
+      if (data.user) {
+        localStorage.setItem('pq_therapist_user', JSON.stringify(data.user));
+        setUser(data.user);
       }
-    } else {
-      setLoading(false);
+      setToken(nextToken);
+      return nextToken;
+    } catch {
+      return null;
     }
+  }
+
+  useEffect(() => {
+    let active = true;
+    async function restoreSession() {
+      const savedToken = localStorage.getItem('pq_therapist_token');
+      const savedUser = localStorage.getItem('pq_therapist_user');
+      if (savedToken && savedUser) {
+        try {
+          setToken(savedToken);
+          setUser(JSON.parse(savedUser));
+          await fetchTherapistProfile(savedToken);
+          return;
+        } catch {
+          // fall through to refresh
+        }
+      }
+      // Try restoring via 7-day httpOnly refresh cookie even if localStorage was cleared
+      const freshToken = await refreshAccessToken();
+      if (!active) return;
+      if (freshToken) {
+        await fetchTherapistProfile(freshToken);
+      } else {
+        setLoading(false);
+      }
+    }
+    restoreSession();
+    const id = setInterval(() => {
+      if (!document.hidden && localStorage.getItem('pq_therapist_token')) {
+        refreshAccessToken();
+      }
+    }, 12 * 60 * 1000);
+    return () => { active = false; clearInterval(id); };
   }, []);
 
-  async function fetchTherapistProfile(tkn) {
+  async function fetchTherapistProfile(tkn, retried = false) {
     try {
       const res = await fetch('/api/therapist/me', {
+        credentials: 'include',
+        cache: 'no-store',
         headers: { Authorization: `Bearer ${tkn}` },
       });
       if (res.ok) {
         const data = await res.json();
         setTherapist(data);
-      } else if (res.status === 401) {
+      } else if (res.status === 401 && !retried) {
+        const freshToken = await refreshAccessToken();
+        if (freshToken) {
+          return fetchTherapistProfile(freshToken, true);
+        }
+        logout();
+        return;
+      } else if (res.status === 401 || res.status === 403) {
         logout();
         return;
       }

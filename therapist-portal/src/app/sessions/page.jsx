@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useTherapistAuth } from '../../lib/auth';
 import { parseApiError } from '../../lib/apiError';
+import ContainerLoader from '../../components/ContainerLoader';
 
 const TABS = [
   { id: 'upcoming', label: 'Upcoming' },
@@ -136,7 +137,7 @@ export default function TherapistSessionsPage() {
       <div className="card sess-card">
         <h3 className="card-heading">{TABS.find((t) => t.id === tab)?.label}</h3>
         {loading ? (
-          <p className="muted">Loading sessions…</p>
+          <ContainerLoader label="Loading sessions…" />
         ) : bookings.length === 0 ? (
           <p className="muted">No sessions in this tab.</p>
         ) : (

@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useTherapistAuth } from '../../lib/auth';
+import ContainerLoader from '../../components/ContainerLoader';
 
 export default function TherapistPayoutsPage() {
   const { token } = useTherapistAuth();
@@ -105,7 +106,7 @@ export default function TherapistPayoutsPage() {
             </thead>
             <tbody>
               {loading ? (
-                <tr><td colSpan="6" className="center muted">Loading session payouts…</td></tr>
+                <tr><td colSpan="6"><ContainerLoader compact label="Loading session payouts…" /></td></tr>
               ) : sessionPayouts.length === 0 ? (
                 <tr><td colSpan="6" className="center muted">No session-wise payouts yet.</td></tr>
               ) : (
@@ -153,7 +154,7 @@ export default function TherapistPayoutsPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan="7" className="center muted">Loading payout records…</td>
+                  <td colSpan="7"><ContainerLoader compact label="Loading payout records…" /></td>
                 </tr>
               ) : payouts.length === 0 ? (
                 <tr>

@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useTherapistAuth } from '../lib/auth';
 import { parseApiError } from '../lib/apiError';
+import ContainerLoader from '../components/ContainerLoader';
 
 function formatIstTime(iso) {
   return new Date(iso).toLocaleTimeString('en-IN', {
@@ -111,20 +112,20 @@ export default function TherapistTodayPage() {
       <div className="kpi-grid">
         <div className="kpi-card tone-apricot">
           <span className="kpi-label">Sessions today</span>
-          <div className="kpi-value">{loading ? '—' : (summary?.sessionsToday ?? 0)}</div>
+          <div className="kpi-value">{loading ? <ContainerLoader compact label="" /> : (summary?.sessionsToday ?? 0)}</div>
           <span className="kpi-meta">Confirmed for today (IST)</span>
         </div>
 
         <Link href="/sessions" className="kpi-card tone-sage">
           <span className="kpi-label">Upcoming sessions</span>
-          <div className="kpi-value">{loading ? '—' : (summary?.upcomingSessions ?? 0)}</div>
+          <div className="kpi-value">{loading ? <ContainerLoader compact label="" /> : (summary?.upcomingSessions ?? 0)}</div>
           <span className="kpi-meta">Completed this month: {summary?.completedThisMonth ?? 0}</span>
         </Link>
 
         <Link href="/payouts" className="kpi-card tone-rose">
           <span className="kpi-label">Next session</span>
           <div className="kpi-value">
-            {loading ? '—' : (nextSession ? `${formatIstTime(nextSession.startsAt)} IST` : 'None')}
+            {loading ? <ContainerLoader compact label="" /> : (nextSession ? `${formatIstTime(nextSession.startsAt)} IST` : 'None')}
           </div>
           <span className="kpi-meta">
             Est. net month: ₹{((summary?.netMonthPaise || 0) / 100).toLocaleString('en-IN')}
@@ -141,7 +142,7 @@ export default function TherapistTodayPage() {
           </div>
 
           {loading ? (
-            <p className="muted">Loading schedule…</p>
+            <ContainerLoader label="Loading today’s schedule…" />
           ) : todayBookings.length === 0 ? (
             <div className="empty-box">
               <strong>No sessions scheduled for today</strong>

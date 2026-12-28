@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useTherapistAuth } from '../../lib/auth';
 import { parseApiError } from '../../lib/apiError';
+import ContainerLoader from '../../components/ContainerLoader';
 
 const PROGRESS_LABELS = {
   1: '1 · High distress',
@@ -234,7 +235,7 @@ function ClientsContent() {
           </div>
 
           {loadingList ? (
-            <p className="muted" style={{ padding: '14px 4px' }}>Loading clients…</p>
+            <ContainerLoader label="Loading clients…" />
           ) : filteredClients.length === 0 ? (
             <p className="muted" style={{ padding: '14px 4px' }}>
               {clients.length === 0 ? 'No clients have booked with you yet.' : 'No clients match your search.'}
@@ -287,7 +288,7 @@ function ClientsContent() {
               <p className="muted">Select a client on the left to view their complete session timeline and clinical notes.</p>
             </div>
           ) : loadingDetail ? (
-            <div className="card cl-empty"><p className="muted">Loading encrypted client history…</p></div>
+            <div className="card cl-empty"><ContainerLoader label="Loading encrypted client history…" /></div>
           ) : !detail ? (
             <div className="card cl-empty"><p className="muted">Could not load client history.</p></div>
           ) : (
@@ -611,7 +612,7 @@ function ClientsContent() {
 
 export default function TherapistClientsPage() {
   return (
-    <Suspense fallback={<div className="muted" style={{ padding: 24 }}>Loading clients…</div>}>
+    <Suspense fallback={<ContainerLoader label="Loading clients…" />}>
       <ClientsContent />
     </Suspense>
   );

@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { useTherapistAuth } from '../../lib/auth';
+import ContainerLoader from '../../components/ContainerLoader';
 
 export default function TherapistDaysOffPage() {
   const { token } = useTherapistAuth();
@@ -99,7 +100,7 @@ export default function TherapistDaysOffPage() {
 
         <h4 className="sub-heading">Upcoming blocked dates</h4>
         {loading ? (
-          <p className="muted">Loading scheduled leaves…</p>
+          <ContainerLoader label="Loading scheduled leaves…" />
         ) : daysOff.length === 0 ? (
           <p className="muted small">No upcoming days off scheduled. All weekly recurring slots remain bookable.</p>
         ) : (

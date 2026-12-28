@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react';
 import { useTherapistAuth } from '../../lib/auth';
 import { parseApiError } from '../../lib/apiError';
+import ContainerLoader from '../../components/ContainerLoader';
 
 export default function TherapistProfilePage() {
   const { token, therapist, refreshProfile } = useTherapistAuth();
@@ -87,6 +88,10 @@ export default function TherapistProfilePage() {
 
       <div className="card prof-card">
         <h3 className="card-heading">Public profile</h3>
+        {!therapist ? (
+          <ContainerLoader label="Loading profile details…" />
+        ) : (
+        <>
         <div className="grid-4">
           <label className="field">
             <span>Name</span>
@@ -134,6 +139,8 @@ export default function TherapistProfilePage() {
         <p className="muted" style={{ fontSize: '0.8rem', margin: '10px 0 0' }}>
           Changes are reviewed by Paniquill before they go live.
         </p>
+        </>
+        )}
       </div>
 
       <div className="card prof-card">

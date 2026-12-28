@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useTherapistAuth } from '../../lib/auth';
 import { parseApiError } from '../../lib/apiError';
+import ContainerLoader from '../../components/ContainerLoader';
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -12,6 +13,7 @@ const ALL_HOURS = ['09:00', '10:00', '11:00', '12:00', '14:00', '15:00', '16:00'
 export default function TherapistAvailabilityPage() {
   const { token, therapist, refreshProfile } = useTherapistAuth();
   const [week, setWeek] = useState({});
+  const [loading, setLoading] = useState(true);
   const [discovery, setDiscovery] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
@@ -20,6 +22,7 @@ export default function TherapistAvailabilityPage() {
   useEffect(() => {
     if (!token) return;
     if (therapist) setDiscovery(Boolean(therapist.discoveryEnabled));
+    setLoading(true);
     fetch('/api/therapist/availability', { headers: { Authorization: `Bearer ${token}` } })
       .then(async (res) => {
         if (!res.ok) throw new Error(await parseApiError(res, 'Failed to load availability'));
@@ -30,7 +33,8 @@ export default function TherapistAvailabilityPage() {
         (Array.isArray(rows) ? rows : []).forEach((r) => { map[r.weekday] = r.times || []; });
         setWeek(map);
       })
-      .catch((err) => setError(err.message));
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
   }, [token, therapist]);
 
   const toggleDay = (dayIdx) => {
@@ -89,6 +93,9 @@ export default function TherapistAvailabilityPage() {
 
       <div className="card av-card">
         <h3 className="card-heading">Weekly availability (IST)</h3>
+        {loading ? (
+          <ContainerLoader label="Loading weekly availability…" />
+        ) : (
         <div className="day-rows">
           {ORDER.map((dayIdx) => {
             const slots = week[dayIdx] || [];
@@ -131,6 +138,7 @@ export default function TherapistAvailabilityPage() {
             );
           })}
         </div>
+        )}
       </div>
 
       <div className="card av-card">

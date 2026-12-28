@@ -123,39 +123,186 @@ export default function TherapistShell({ children }) {
     };
 
     return (
-      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--plum)', padding: 24 }}>
-        <div className="card card--white stack" style={{ maxWidth: 460, width: '100%', padding: '36px 32px', borderRadius: 22 }}>
-          <div className="center">
-            <img src="/images/logo.webp" alt="Paniquill" width="48" height="48" style={{ margin: '0 auto 12px' }} />
-            <h2 style={{ margin: '0 0 6px', color: 'var(--ink)' }}>Welcome, {displayName}</h2>
-            <p className="muted small" style={{ margin: 0 }}>
+      <div className="pwd-gate">
+        <div className="pwd-card">
+          <div className="pwd-head">
+            <img src="/images/logo.webp" alt="Paniquill" width="48" height="48" className="pwd-logo" />
+            <span className="pwd-eyebrow">FIRST-TIME SECURITY SETUP</span>
+            <h2 className="pwd-title">Welcome, {displayName}</h2>
+            <p className="pwd-sub">
               For your security, please replace your temporary password with a permanent password before accessing your sessions and payouts.
             </p>
           </div>
 
-          {pwdErr && <div className="notice notice--warn" role="alert">{pwdErr}</div>}
+          {pwdErr && <div className="pwd-err" role="alert">{pwdErr}</div>}
 
-          <form onSubmit={handleFirstReset} className="stack">
-            <label className="field">
-              <span>Temporary Password (from your welcome email)</span>
-              <PasswordInput required autoComplete="current-password" value={curPwd} onChange={(e) => setCurPwd(e.target.value)} />
+          <form onSubmit={handleFirstReset} className="pwd-form">
+            <label className="pwd-field">
+              <span className="pwd-label">Temporary Password</span>
+              <span className="pwd-hint">From your Paniquill welcome email</span>
+              <PasswordInput required autoComplete="current-password" placeholder="Enter temporary password" value={curPwd} onChange={(e) => setCurPwd(e.target.value)} />
             </label>
-            <label className="field">
-              <span>New Permanent Password (8+ chars, upper, lower, number &amp; symbol)</span>
-              <PasswordInput required minLength={8} maxLength={72} autoComplete="new-password" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} />
+
+            <label className="pwd-field">
+              <span className="pwd-label">New Permanent Password</span>
+              <span className="pwd-hint">At least 8 characters with uppercase, lowercase, number &amp; symbol</span>
+              <PasswordInput required minLength={8} maxLength={72} autoComplete="new-password" placeholder="Create a strong password" value={newPwd} onChange={(e) => setNewPwd(e.target.value)} />
             </label>
-            <label className="field">
-              <span>Confirm New Password</span>
-              <PasswordInput required minLength={8} maxLength={72} autoComplete="new-password" value={confPwd} onChange={(e) => setConfPwd(e.target.value)} />
+
+            <label className="pwd-field">
+              <span className="pwd-label">Confirm New Password</span>
+              <PasswordInput required minLength={8} maxLength={72} autoComplete="new-password" placeholder="Re-enter your new password" value={confPwd} onChange={(e) => setConfPwd(e.target.value)} />
             </label>
-            <button type="submit" className="btn btn--block" disabled={pwdBusy}>
-              {pwdBusy ? 'Saving Password…' : 'Set Permanent Password & Enter Portal'}
-            </button>
-            <button type="button" className="btn btn--block btn--ghost" onClick={logout} disabled={pwdBusy}>
-              Log out
-            </button>
+
+            <div className="pwd-actions">
+              <button type="submit" className="pwd-btn-primary" disabled={pwdBusy}>
+                {pwdBusy ? 'Saving Password…' : 'Set Permanent Password & Enter Portal'}
+              </button>
+              <button type="button" className="pwd-btn-ghost" onClick={logout} disabled={pwdBusy}>
+                Log out
+              </button>
+            </div>
           </form>
         </div>
+
+        <style jsx>{`
+          .pwd-gate {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            background: var(--plum, #24192a);
+            padding: 24px 16px;
+            font-family: var(--font-body, system-ui, sans-serif);
+          }
+          .pwd-card {
+            max-width: 460px;
+            width: 100%;
+            background: #ffffff;
+            padding: 36px 32px 30px;
+            border-radius: 22px;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.28);
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+          }
+          .pwd-head {
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+          }
+          .pwd-logo { display: block; margin-bottom: 6px; }
+          .pwd-eyebrow {
+            font-size: 0.7rem;
+            font-weight: 700;
+            letter-spacing: 0.12em;
+            color: #9e6b43;
+            text-transform: uppercase;
+          }
+          .pwd-title {
+            margin: 0;
+            font-family: var(--font-head, Georgia, serif);
+            font-size: 1.6rem;
+            font-weight: 500;
+            color: var(--ink, #122640);
+            line-height: 1.2;
+          }
+          .pwd-sub {
+            margin: 4px 0 0;
+            font-size: 0.87rem;
+            line-height: 1.55;
+            color: var(--muted, #64748b);
+            max-width: 370px;
+          }
+          .pwd-err {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-left: 4px solid #dc2626;
+            color: #991b1b;
+            padding: 10px 14px;
+            border-radius: 10px;
+            font-size: 0.84rem;
+            line-height: 1.4;
+          }
+          .pwd-form {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+          }
+          .pwd-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+          }
+          .pwd-label {
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: var(--ink, #122640);
+          }
+          .pwd-hint {
+            font-size: 0.76rem;
+            color: var(--muted, #64748b);
+            margin-top: -2px;
+            margin-bottom: 2px;
+          }
+          .pwd-form :global(input) {
+            height: 44px;
+            padding: 0 14px;
+            border-radius: 12px;
+            border: 1px solid #dfd3c8;
+            background: #fcfaf7;
+            font-size: 0.92rem;
+            color: var(--ink, #122640);
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+          }
+          .pwd-form :global(input:focus) {
+            border-color: var(--ink, #122640);
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(18, 38, 64, 0.08);
+          }
+          .pwd-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 8px;
+          }
+          .pwd-btn-primary {
+            width: 100%;
+            height: 46px;
+            border-radius: 999px;
+            border: 0;
+            background: var(--ink, #122640);
+            color: #ffffff;
+            font-size: 0.9rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.15s ease, transform 0.1s ease;
+          }
+          .pwd-btn-primary:hover:not(:disabled) { opacity: 0.92; }
+          .pwd-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+          .pwd-btn-ghost {
+            width: 100%;
+            height: 42px;
+            border-radius: 999px;
+            border: 1px solid #dfd3c8;
+            background: transparent;
+            color: var(--muted, #64748b);
+            font-size: 0.86rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+          }
+          .pwd-btn-ghost:hover:not(:disabled) {
+            background: #f8f3ee;
+            color: var(--ink, #122640);
+            border-color: #cbbba9;
+          }
+          @media (max-width: 480px) {
+            .pwd-card { padding: 28px 20px 24px; }
+          }
+        `}</style>
       </div>
     );
   }

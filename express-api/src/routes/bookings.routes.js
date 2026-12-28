@@ -82,14 +82,17 @@ router.post('/', authenticate, async (req, res, next) => {
         });
       }
 
-      // Auto-release stale unpaid pending holds older than 10 minutes
+      // Auto-release stale unpaid pending holds (>10m) AND any prior unpaid hold by this same user on this therapist
       const holdCutoff = new Date(Date.now() - 10 * 60_000);
       await prisma.booking.updateMany({
         where: {
           therapistId: therapist.id,
           status: { in: ['PENDING', 'pending'] },
           paidAt: null,
-          createdAt: { lt: holdCutoff },
+          OR: [
+            { createdAt: { lt: holdCutoff } },
+            { userId: req.user.id },
+          ],
         },
         data: { status: 'expired' },
       });

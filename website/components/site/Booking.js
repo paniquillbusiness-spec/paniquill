@@ -12,6 +12,14 @@ const fmtDay = (d) => new Date(d).toLocaleDateString('en-IN', { weekday: 'short'
 const fmtTime = (d) => new Date(d).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', ...TZ });
 const dayKey = (d) => new Date(new Date(d).getTime() + 5.5 * 3600000).toISOString().slice(0, 10);
 const WEEK = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
+const loadRazorpay = () => new Promise((resolve) => {
+  if (typeof window !== 'undefined' && window.Razorpay) return resolve(true);
+  const s = document.createElement('script');
+  s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+  s.onload = () => resolve(true);
+  s.onerror = () => resolve(false);
+  document.body.appendChild(s);
+});
 
 // Month calendar, times for the chosen day, and booking card with auth gate + Meet link.
 export default function Booking({ therapist, slots: initialSlots }) {
@@ -137,10 +145,19 @@ export default function Booking({ therapist, slots: initialSlots }) {
           },
         });
         // 2. Create payment order (supports Razorpay testMode sandbox & live keys)
-        const order = await call('/api/payments/booking/create', {
-          method: 'POST',
-          body: { bookingId: created.id },
-        });
+        let order;
+        try {
+          order = await call('/api/payments/booking/create', {
+            method: 'POST',
+            body: { bookingId: created.id },
+          });
+        } catch (orderErr) {
+          await call('/api/payments/booking/failed', {
+            method: 'POST',
+            body: { bookingId: created.id, reason: orderErr.message || 'Payment order creation failed' },
+          }).catch(() => {});
+          throw orderErr;
+        }
         if (order.testMode) {
           const verified = await call('/api/payments/booking/verify', {
             method: 'POST',
@@ -153,8 +170,9 @@ export default function Booking({ therapist, slots: initialSlots }) {
           setState({ busy: false, error: '', done: verified.booking || created });
           return;
         }
-        // Real Razorpay keys configured: release hold if checkout script unavailable
-        if (typeof window === 'undefined' || !window.Razorpay) {
+        // Load Razorpay Checkout script on demand; release hold if unavailable
+        const rzpLoaded = await loadRazorpay();
+        if (!rzpLoaded || typeof window === 'undefined' || !window.Razorpay) {
           await call('/api/payments/booking/failed', {
             method: 'POST',
             body: { bookingId: created.id, reason: 'Payment gateway not loaded' },
@@ -168,7 +186,7 @@ export default function Booking({ therapist, slots: initialSlots }) {
             currency: order.currency || 'INR',
             order_id: order.razorpayOrderId,
             name: 'Paniquill Therapy',
-            description: `50-min session with ${therapist.name}`,
+            description: `${therapist.sessionMinutes || 50}-min session with ${therapist.name}`,
             prefill: { name: f.name || user.name, email: f.email || user.email, contact: f.phone || '' },
             handler: async (resp) => {
               try {
@@ -255,7 +273,7 @@ export default function Booking({ therapist, slots: initialSlots }) {
       <form onSubmit={book} className="match-card">
         <span className="pill apricot" style={{ alignSelf: 'flex-start' }}>{mode === 'session' ? 'Full session' : 'Free'}</span>
         <h3>{mode === 'session' ? <>Book a <em>full session</em></> : <>15 minute <em>matching call</em></>}</h3>
-        <p>{mode === 'session' ? `50 minutes by video with ${therapist.name}. Google Meet link is sent immediately by email & WhatsApp.` : `A short, no pressure video chat to see if you and ${therapist.name} feel like a good fit before booking a full session.`}</p>
+        <p>{mode === 'session' ? `${therapist.sessionMinutes || 50} minutes by video with ${therapist.name}. Your private video link is sent immediately by email.` : `A short, no pressure video chat to see if you and ${therapist.name} feel like a good fit before booking a full session.`}</p>
         {!mode ? <>
           <ul>{['15 minutes, free', 'Google Meet link in your account', 'No payment needed', 'Reschedule anytime >1hr before'].map((x) => <li key={x}><Icon name="sparkle" />{x}</li>)}</ul>
           <button type="button" className="btn btn-dark" style={{ alignSelf: 'flex-start' }} onClick={() => start('free')}>

@@ -109,7 +109,7 @@ router.post('/auth/login', authRateLimit, requireCsrf, async (req, res, next) =>
       data: { lastLoginAt: new Date() },
     });
 
-    const adminExpires = process.env.ADMIN_JWT_EXPIRES_IN || '8h';
+    const adminExpires = process.env.ADMIN_JWT_EXPIRES_IN || '24h';
     const accessToken = issueAccess({
       id: admin.id,
       email: admin.email,
@@ -124,7 +124,7 @@ router.post('/auth/login', authRateLimit, requireCsrf, async (req, res, next) =>
       httpOnly: true,
       sameSite: 'lax',
       secure: process.env.NODE_ENV === 'production',
-      maxAge: 8 * 60 * 60 * 1000,
+      maxAge: 24 * 60 * 60 * 1000,
       path: '/',
     });
 

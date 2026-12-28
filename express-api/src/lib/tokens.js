@@ -10,7 +10,7 @@ if (process.env.NODE_ENV === 'production' && (ACCESS_SECRET.length < 32 || REFRE
   throw new Error('FATAL: JWT_SECRET and JWT_REFRESH_SECRET must be >= 32 characters in production.');
 }
 const ACCESS_EXPIRES = process.env.JWT_EXPIRES_IN || '15m';
-const REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN || '7d';
+const REFRESH_EXPIRES_IN = process.env.JWT_REFRESH_EXPIRES_IN || '24h';
 
 function issueAccess(user, expiresInOverride) {
   return jwt.sign(
@@ -61,7 +61,7 @@ async function rotateRefresh(token) {
     const refreshToken = await issueRefresh(user.id, user.sessionVersion || 1);
     if (payload.jti) {
       await Promise.all([
-        revokeJti(payload.jti, 7 * 24 * 3600),
+        revokeJti(payload.jti, 24 * 3600),
         cacheSet(`refresh:grace:${payload.jti}`, { accessToken, refreshToken, user }, 10).catch(() => {}),
       ]);
     }
@@ -87,7 +87,7 @@ function setRefreshCookie(res, token) {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',
     sameSite: 'lax',
-    maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+    maxAge: 24 * 60 * 60 * 1000, // 1 day
     path: '/api/auth',
   });
 }

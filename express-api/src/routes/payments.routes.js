@@ -9,11 +9,11 @@ const { requirePermission } = require('../middleware/rbac');
 const { paymentRateLimit } = require('../middleware/rateLimit');
 const { idempotency } = require('../middleware/idempotency');
 const { validate, z } = require('../middleware/validate');
-const { cacheDelPrefix, acquireLock, releaseLock } = require('../lib/redis');
+const { cacheGet, cacheDel, cacheDelPrefix, acquireLock, releaseLock } = require('../lib/redis');
 const { enqueue } = require('../lib/queues');
 const { sendBookingConfirmation, sendMail } = require('../lib/mail');
 const { createCalendarEvent } = require('../lib/googleCalendar');
-const { isDailyConfigured, createDailyRoom, createDailyMeetingToken, extractDailyRoomName } = require('../lib/dailyVideo');
+const { isDailyConfigured, createDailyRoom, createDailyMeetingToken, extractDailyRoomName, extendDailyRoom } = require('../lib/dailyVideo');
 const { invalidateTherapistSlotsCache } = require('../lib/therapistSlots');
 
 function isRazorpayConfigured() {
@@ -623,21 +623,8 @@ router.post('/booking/verify', paymentRateLimit, authenticate, idempotency(), as
       });
       const sessionCode = `PQ-SES-${String(confirmed.id).replace(/-/g, '').slice(0, 6).toUpperCase()}`;
 
-      // Mint a 1-click signed Guest Daily.co link for the customer confirmation email
-      let clientJoinUrl = meetingLink;
-      if (meetingLink && isDailyConfigured()) {
-        const roomName = extractDailyRoomName(meetingLink);
-        if (roomName) {
-          const guestTok = await createDailyMeetingToken({
-            roomName,
-            roomUrl: meetingLink,
-            userName: req.user?.name || 'Paniquill Client',
-            isOwner: false,
-            endsAt: confirmed.endsAt,
-          });
-          if (guestTok?.joinUrl) clientJoinUrl = guestTok.joinUrl;
-        }
-      }
+      const siteUrl = (process.env.WEBSITE_URL || 'https://www.paniquill.com').replace(/\/$/, '');
+      const brandedRoomUrl = `${siteUrl}/session/${confirmed.id}`;
 
       if (req.user?.email) {
         sendBookingConfirmation({
@@ -645,7 +632,7 @@ router.post('/booking/verify', paymentRateLimit, authenticate, idempotency(), as
           name: req.user?.name,
           booking: { ...confirmed, therapist },
           therapistName: therapist?.name,
-          meetingLink: clientJoinUrl || meetingLink,
+          meetingLink: brandedRoomUrl,
         }).catch((e) => console.error('[BookingConfirmEmail] Customer email error:', e.message));
       }
       if (therapist?.email) {
@@ -676,10 +663,120 @@ router.post('/booking/verify', paymentRateLimit, authenticate, idempotency(), as
         }).catch((e) => console.error('[BookingConfirmEmail] Therapist email error:', e.message));
       }
 
-      res.json({ ok: true, booking: confirmed, meetingLink: clientJoinUrl || meetingLink, calendarEventId });
+      res.json({ ok: true, booking: confirmed, meetingLink: brandedRoomUrl || meetingLink, calendarEventId });
     } finally {
       if (lockToken) await releaseLock(lockKey, lockToken).catch(() => {});
     }
+  } catch (err) { next(err); }
+});
+
+// ─── Session Extension Payment: Create Razorpay Order ────────────────────────
+router.post('/booking/extend/create', paymentRateLimit, authenticate, async (req, res, next) => {
+  try {
+    const { bookingId } = req.body || {};
+    if (!bookingId) return res.status(400).json({ message: 'bookingId is required.' });
+    const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
+    if (!booking) return res.status(404).json({ message: 'Booking not found.' });
+    if (booking.userId && booking.userId !== req.user.id) return res.status(403).json({ message: 'Access denied.' });
+
+    const ext = await cacheGet(`booking:ext:${bookingId}`).catch(() => null);
+    if (!ext || !ext.extraMinutes) {
+      return res.status(404).json({ message: 'No active session extension request found.' });
+    }
+
+    if (isRazorpayConfigured()) {
+      const rzp = getRazorpayClient();
+      const rzpOrder = await rzp.orders.create({
+        amount: ext.amountPaise,
+        currency: 'INR',
+        receipt: `ext_${booking.id.slice(0, 28)}`,
+        notes: { bookingId: booking.id, extensionId: ext.id, extraMinutes: String(ext.extraMinutes) },
+      });
+      return res.json({
+        razorpayOrderId: rzpOrder.id,
+        amount: rzpOrder.amount,
+        currency: rzpOrder.currency,
+        keyId: process.env.RAZORPAY_KEY_ID,
+        extraMinutes: ext.extraMinutes,
+      });
+    }
+
+    if (isTestCheckoutEnabled()) {
+      return res.json({
+        testMode: true,
+        razorpayOrderId: `order_test_ext_${crypto.randomBytes(6).toString('hex')}`,
+        amount: ext.amountPaise,
+        currency: 'INR',
+        keyId: 'rzp_test_paniquill',
+        extraMinutes: ext.extraMinutes,
+      });
+    }
+
+    return res.status(503).json({ message: 'Razorpay is not configured yet.' });
+  } catch (err) { next(err); }
+});
+
+// ─── Session Extension Payment: Verify & Extend Live Daily Room + Booking EndsAt ─
+router.post('/booking/extend/verify', paymentRateLimit, authenticate, async (req, res, next) => {
+  try {
+    const { bookingId, razorpay_order_id, razorpay_payment_id, razorpay_signature, testMode } = req.body || {};
+    const booking = await prisma.booking.findUnique({ where: { id: bookingId } });
+    if (!booking) return res.status(404).json({ message: 'Booking not found.' });
+    if (booking.userId && booking.userId !== req.user.id) return res.status(403).json({ message: 'Access denied.' });
+
+    const ext = await cacheGet(`booking:ext:${bookingId}`).catch(() => null);
+    if (!ext || !ext.extraMinutes) {
+      return res.status(404).json({ message: 'Extension request expired or already completed.' });
+    }
+
+    const isDevTest = Boolean(testMode) && isTestCheckoutEnabled() && String(razorpay_order_id || '').startsWith('order_test_ext_');
+    if (!isDevTest) {
+      const expected = crypto
+        .createHmac('sha256', process.env.RAZORPAY_KEY_SECRET || '')
+        .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+        .digest('hex');
+      if (!safeHexEqual(expected, String(razorpay_signature || ''))) {
+        return res.status(400).json({ code: 'INVALID_SIGNATURE', message: 'Payment signature verification failed.' });
+      }
+    }
+
+    const baseEndMs = Math.max(Date.now(), new Date(booking.endsAt).getTime());
+    const newEndsAt = new Date(baseEndMs + ext.extraMinutes * 60_000);
+
+    const updated = await prisma.booking.update({
+      where: { id: booking.id },
+      data: {
+        endsAt: newEndsAt,
+        amountPaise: (booking.amountPaise || 0) + (ext.amountPaise || 0),
+      },
+    });
+
+    if (booking.meetingLink) {
+      await extendDailyRoom(booking.meetingLink, newEndsAt, booking.type === 'discovery').catch(() => {});
+    }
+
+    await prisma.paymentAttempt.create({
+      data: {
+        kind: 'booking_extension',
+        referenceId: booking.id,
+        userId: req.user.id,
+        gateway: isDevTest ? 'sandbox' : 'razorpay',
+        gatewayOrderId: razorpay_order_id || null,
+        gatewayPaymentId: razorpay_payment_id || `pay_ext_${Date.now()}`,
+        amountPaise: ext.amountPaise,
+        status: 'captured',
+      },
+    }).catch(() => {});
+
+    await cacheDel(`booking:ext:${booking.id}`).catch(() => {});
+
+    res.json({
+      ok: true,
+      booking: updated,
+      newEndsAt: newEndsAt.toISOString(),
+      extraMinutes: ext.extraMinutes,
+      message: `Session extended by ${ext.extraMinutes} minutes!`,
+    });
   } catch (err) { next(err); }
 });
 

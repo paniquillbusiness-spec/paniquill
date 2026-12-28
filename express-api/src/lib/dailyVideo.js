@@ -140,6 +140,24 @@ async function createDailyMeetingToken({ roomName, roomUrl, userName, isOwner = 
   }
 }
 
+async function extendDailyRoom(roomUrlOrName, newEndsAt, isDiscovery = false) {
+  if (!isDailyConfigured() || !roomUrlOrName || !newEndsAt) return false;
+  const roomName = isDailyUrl(roomUrlOrName) ? extractDailyRoomName(roomUrlOrName) : roomUrlOrName;
+  if (!roomName) return false;
+  const graceSec = isDiscovery ? 5 * 60 : 15 * 60;
+  const exp = Math.floor(new Date(newEndsAt).getTime() / 1000) + graceSec;
+  try {
+    const res = await fetch(`${DAILY_API_BASE}/rooms/${encodeURIComponent(roomName)}`, {
+      method: 'POST',
+      headers: dailyHeaders(),
+      body: JSON.stringify({ properties: { exp } }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function deleteDailyRoom(roomUrlOrName) {
   if (!isDailyConfigured() || !roomUrlOrName) return false;
   const roomName = isDailyUrl(roomUrlOrName) ? extractDailyRoomName(roomUrlOrName) : roomUrlOrName;
@@ -187,6 +205,7 @@ module.exports = {
   extractDailyRoomName,
   createDailyRoom,
   createDailyMeetingToken,
+  extendDailyRoom,
   deleteDailyRoom,
   getDailyMeetingSummary,
 };

@@ -6,7 +6,7 @@ const { requireRole } = require('../middleware/rbac');
 const { paginate } = require('../lib/utils');
 const { FROM_NOREPLY, sendMail, sendTemplatedEmail, sendBookingConfirmation } = require('../lib/mail');
 const { sendWhatsAppMessage } = require('../lib/whatsapp');
-const { acquireLock, releaseLock } = require('../lib/redis');
+const { acquireLock, releaseLock, cacheGet, cacheSet } = require('../lib/redis');
 const { enqueue } = require('../lib/queues');
 const {
   getBusyWindows,
@@ -458,6 +458,9 @@ router.get('/:id/join', authenticate, async (req, res, next) => {
       }
     }
 
+    const pendingExtension = await cacheGet(`booking:ext:${booking.id}`).catch(() => null);
+    const sessionCode = formatSessionId(booking.id);
+
     if (isDailyConfigured() && isDailyUrl(roomUrl)) {
       const roomName = extractDailyRoomName(roomUrl);
       const user = await prisma.user.findUnique({ where: { id: req.user.id }, select: { name: true, email: true } });
@@ -472,11 +475,17 @@ router.get('/:id/join', authenticate, async (req, res, next) => {
       return res.json({
         provider: 'daily',
         role: 'guest',
+        bookingId: booking.id,
+        sessionCode,
+        status: booking.status,
+        type: booking.type,
+        sessionMinutes: booking.type === 'discovery' ? 15 : (therapist?.sessionMinutes || 50),
         joinUrl: tok.joinUrl,
         roomUrl,
         startsAt: booking.startsAt,
         endsAt: booking.endsAt,
         therapistName: therapist?.name || 'Therapist',
+        pendingExtension,
       });
     }
 
@@ -485,11 +494,105 @@ router.get('/:id/join', authenticate, async (req, res, next) => {
     res.json({
       provider: 'external',
       role: 'guest',
+      bookingId: booking.id,
+      sessionCode,
+      status: booking.status,
+      type: booking.type,
+      sessionMinutes: booking.type === 'discovery' ? 15 : (therapist?.sessionMinutes || 50),
       joinUrl: fallback,
       startsAt: booking.startsAt,
       endsAt: booking.endsAt,
       therapistName: therapist?.name || 'Therapist',
+      pendingExtension,
     });
+  } catch (err) { next(err); }
+});
+
+// ─── Live session status poll (syncs timer & extension offers inside embedded video room) ─
+router.get('/:id/live-status', authenticate, async (req, res, next) => {
+  try {
+    const booking = await prisma.booking.findUnique({ where: { id: req.params.id } });
+    if (!booking) return res.status(404).json({ message: 'Booking not found.' });
+    const role = String(req.user.role || '').toUpperCase();
+    const isOwner = booking.userId === req.user.id;
+    const isAdmin = ['ADMIN', 'OWNER', 'STAFF'].includes(role);
+    let isAssignedTherapist = false;
+    if (role === 'THERAPIST') {
+      const t = await prisma.therapist.findFirst({ where: { userId: req.user.id }, select: { id: true } });
+      isAssignedTherapist = Boolean(t && t.id === booking.therapistId);
+    }
+    if (!isOwner && !isAdmin && !isAssignedTherapist) {
+      return res.status(403).json({ message: 'Access denied.' });
+    }
+    const pendingExtension = await cacheGet(`booking:ext:${booking.id}`).catch(() => null);
+    res.set('Cache-Control', 'no-store');
+    res.json({
+      bookingId: booking.id,
+      sessionCode: formatSessionId(booking.id),
+      status: booking.status,
+      startsAt: booking.startsAt,
+      endsAt: booking.endsAt,
+      amountPaise: booking.amountPaise,
+      pendingExtension,
+    });
+  } catch (err) { next(err); }
+});
+
+// ─── Therapist / Admin: Request Paid Session Extension (shares pay link + live in-call offer) ─
+router.post('/:id/extend/request', authenticate, requireRole('THERAPIST', 'ADMIN', 'OWNER'), async (req, res, next) => {
+  try {
+    const booking = await prisma.booking.findUnique({
+      where: { id: req.params.id },
+      include: { user: { select: { id: true, name: true, email: true } } },
+    });
+    if (!booking) return res.status(404).json({ message: 'Booking not found.' });
+
+    const role = String(req.user.role || '').toUpperCase();
+    const therapist = await prisma.therapist.findUnique({ where: { id: booking.therapistId } });
+    if (role === 'THERAPIST' && (!therapist || therapist.userId !== req.user.id)) {
+      return res.status(403).json({ message: 'You can only extend your own sessions.' });
+    }
+
+    const st = String(booking.status || '').toLowerCase();
+    if (['cancelled', 'completed', 'expired'].includes(st)) {
+      return res.status(400).json({ message: 'Completed or cancelled sessions cannot be extended.' });
+    }
+
+    const extraMinutes = Math.max(5, Math.min(120, parseInt(req.body?.extraMinutes, 10) || 15));
+    const baseMins = Math.max(15, therapist?.sessionMinutes || 50);
+    const baseFeePaise = therapist?.feePaise || booking.amountPaise || 0;
+    const defaultPaise = Math.max(100, Math.round((baseFeePaise / baseMins) * extraMinutes));
+    const amountPaise = req.body?.amountPaise !== undefined
+      ? Math.max(100, parseInt(req.body.amountPaise, 10) || defaultPaise)
+      : defaultPaise;
+
+    const siteUrl = (process.env.WEBSITE_URL || 'https://www.paniquill.com').replace(/\/$/, '');
+    const payUrl = `${siteUrl}/session/${booking.id}?extend=1`;
+    const extension = {
+      id: `ext_${Date.now()}`,
+      bookingId: booking.id,
+      extraMinutes,
+      amountPaise,
+      payUrl,
+      requestedBy: therapist?.name || 'Therapist',
+      createdAt: new Date().toISOString(),
+    };
+
+    await cacheSet(`booking:ext:${booking.id}`, extension, 2 * 3600);
+
+    if (booking.user?.email) {
+      const amountLabel = `₹${(amountPaise / 100).toLocaleString('en-IN')}`;
+      const sessionCode = formatSessionId(booking.id);
+      sendMail({
+        from: `"Paniquill Therapy" <${process.env.EMAIL_FROM_THERAPY || process.env.EMAIL_FROM || 'therapist@paniquill.com'}>`,
+        to: booking.user.email,
+        subject: `Extend your session (+${extraMinutes} min) with ${therapist?.name || 'your therapist'} — Paniquill`,
+        html: `<!doctype html><html><body style="margin:0;padding:24px;background:#faf7f4;font-family:system-ui,-apple-system,sans-serif;color:#122640"><div style="max-width:540px;margin:0 auto;background:#fff;border:1px solid #e9dfd5;border-radius:18px;overflow:hidden"><div style="background:#24192a;padding:22px 26px;color:#fff"><strong style="letter-spacing:0.14em;font-size:12px">PANIQUILL THERAPY</strong><h2 style="margin:8px 0 0;font-weight:500;font-size:20px">Session Extension Request (+${extraMinutes} min)</h2></div><div style="padding:24px 26px;line-height:1.6;font-size:15px"><p style="margin:0 0 14px">Hi ${booking.user.name || 'there'},</p><p style="margin:0 0 16px"><strong>${therapist?.name || 'Your therapist'}</strong> has offered to extend your ongoing session (<code>${sessionCode}</code>) by <strong>${extraMinutes} minutes</strong> for <strong>${amountLabel}</strong>.</p><p style="margin:0 0 20px"><a href="${payUrl}" style="display:inline-block;background:#122640;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:600;font-size:14px">Pay ${amountLabel} &amp; Extend Session →</a></p><p style="margin:0;font-size:13px;color:#64748b">Once payment completes, your video room and countdown timer extend automatically without disconnecting your call.</p></div></div></body></html>`,
+        text: `Hi ${booking.user.name || 'there'},\n\n${therapist?.name || 'Your therapist'} offered to extend your session (${sessionCode}) by ${extraMinutes} minutes (${amountLabel}).\nPay & extend here: ${payUrl}`,
+      }).catch(() => {});
+    }
+
+    res.status(201).json({ ok: true, extension, payUrl });
   } catch (err) { next(err); }
 });
 

@@ -4,6 +4,7 @@ const prisma = require('../prisma');
 const { authenticate } = require('../middleware/auth');
 const { requireRole } = require('../middleware/rbac');
 const { invalidateTherapistSlotsCache } = require('../lib/therapistSlots');
+const { cacheGet } = require('../lib/redis');
 const { encryptJson, decryptJson } = require('../lib/crypto');
 const {
   isDailyConfigured,
@@ -262,6 +263,9 @@ router.get('/bookings/:id/join', async (req, res, next) => {
       }
     }
 
+    const pendingExtension = await cacheGet(`booking:ext:${booking.id}`).catch(() => null);
+    const sessionCode = formatSessionId(booking.id);
+
     if (isDailyConfigured() && isDailyUrl(roomUrl)) {
       const roomName = extractDailyRoomName(roomUrl);
       const tok = await createDailyMeetingToken({
@@ -275,11 +279,19 @@ router.get('/bookings/:id/join', async (req, res, next) => {
       return res.json({
         provider: 'daily',
         role: 'host',
+        bookingId: booking.id,
+        sessionCode,
+        status: booking.status,
+        type: booking.type,
+        clientId: booking.userId || null,
+        sessionMinutes: booking.type === 'discovery' ? 15 : (t.sessionMinutes || 50),
+        feePaise: t.feePaise || booking.amountPaise || 0,
         joinUrl: tok.joinUrl,
         roomUrl,
         startsAt: booking.startsAt,
         endsAt: booking.endsAt,
         clientName: booking.user?.name || 'Client',
+        pendingExtension,
       });
     }
 
@@ -288,10 +300,18 @@ router.get('/bookings/:id/join', async (req, res, next) => {
     res.json({
       provider: 'external',
       role: 'host',
+      bookingId: booking.id,
+      sessionCode,
+      status: booking.status,
+      type: booking.type,
+      clientId: booking.userId || null,
+      sessionMinutes: booking.type === 'discovery' ? 15 : (t.sessionMinutes || 50),
+      feePaise: t.feePaise || booking.amountPaise || 0,
       joinUrl: fallback,
       startsAt: booking.startsAt,
       endsAt: booking.endsAt,
       clientName: booking.user?.name || 'Client',
+      pendingExtension,
     });
   } catch (err) { next(err); }
 });

@@ -93,15 +93,10 @@ export default function Booking({ therapist, slots: initialSlots }) {
     const bookedAt = state.done.startsAt || state.done.starts_at || state.done;
     const bookingId = state.done.id;
     const meetUrl = state.done.meetingLink;
-    const openSession = async () => {
+    const openSession = () => {
       if (bookingId) {
-        try {
-          const data = await call(`/api/bookings/${bookingId}/join`);
-          if (data?.joinUrl) {
-            window.open(data.joinUrl, '_blank', 'noopener,noreferrer');
-            return;
-          }
-        } catch { /* fallback to direct link */ }
+        router.push(`/session/${bookingId}`);
+        return;
       }
       if (meetUrl) window.open(meetUrl, '_blank', 'noopener,noreferrer');
     };

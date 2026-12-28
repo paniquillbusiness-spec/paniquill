@@ -70,21 +70,8 @@ export default function TherapistTodayPage() {
   const todayLabel = new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' });
   const nextSession = todayBookings.find((b) => new Date(b.startsAt) >= new Date()) || todayBookings[0];
 
-  async function handleJoinAsHost(booking) {
-    setJoiningId(booking.id);
-    setError('');
-    try {
-      const res = await fetch(`/api/therapist/bookings/${booking.id}/join`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error(await parseApiError(res, 'Could not open session room'));
-      const data = await res.json();
-      if (data?.joinUrl) window.open(data.joinUrl, '_blank', 'noopener,noreferrer');
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setJoiningId('');
-    }
+  function handleJoinAsHost(booking) {
+    window.location.href = `/sessions/${booking.id}`;
   }
 
   return (
@@ -153,21 +140,8 @@ export default function TherapistTodayPage() {
               {todayBookings.map((b) => {
                 const isDiscovery = b.type === 'discovery';
                 const link = b.meetingLink || therapist?.meetingLink || '';
-                async function handleJoinAsHost(booking) {
-    setJoiningId(booking.id);
-    setError('');
-    try {
-      const res = await fetch(`/api/therapist/bookings/${booking.id}/join`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error(await parseApiError(res, 'Could not open session room'));
-      const data = await res.json();
-      if (data?.joinUrl) window.open(data.joinUrl, '_blank', 'noopener,noreferrer');
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setJoiningId('');
-    }
+                function handleJoinAsHost(booking) {
+    window.location.href = `/sessions/${booking.id}`;
   }
 
   return (

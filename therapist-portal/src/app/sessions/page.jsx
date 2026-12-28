@@ -56,25 +56,8 @@ export default function TherapistSessionsPage() {
     }
   }
 
-  async function handleJoinAsHost(booking) {
-    setJoiningId(booking.id);
-    setError('');
-    try {
-      const res = await fetch(`/api/therapist/bookings/${booking.id}/join`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) throw new Error(await parseApiError(res, 'Could not open session room'));
-      const data = await res.json();
-      if (data?.joinUrl) {
-        window.open(data.joinUrl, '_blank', 'noopener,noreferrer');
-      } else {
-        throw new Error('Video room link is not ready yet.');
-      }
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setJoiningId('');
-    }
+  function handleJoinAsHost(booking) {
+    window.location.href = `/sessions/${booking.id}`;
   }
 
   useEffect(() => {

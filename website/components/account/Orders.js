@@ -52,21 +52,8 @@ export default function Orders() {
   const fmtDayLabel = (d) => new Date(`${d}T12:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
   const fmtTimeOnly = (iso) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 
-  async function handleJoinSession(b) {
-    setJoiningId(b.id);
-    setRsMsg({ id: null, ok: '', err: '' });
-    try {
-      const data = await call(`/api/bookings/${b.id}/join`);
-      if (data?.joinUrl) {
-        window.open(data.joinUrl, '_blank', 'noopener,noreferrer');
-      } else {
-        throw new Error('Video room is not ready yet.');
-      }
-    } catch (e) {
-      setRsMsg({ id: b.id, ok: '', err: e.message || 'Could not open video session.' });
-    } finally {
-      setJoiningId('');
-    }
+  function handleJoinSession(b) {
+    window.location.href = `/session/${b.id}`;
   }
 
   async function openReschedule(booking) {

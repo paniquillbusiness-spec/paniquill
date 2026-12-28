@@ -307,6 +307,11 @@ export default function TherapistShell({ children }) {
     );
   }
 
+  // Render embedded video session console full-screen without sidebar chrome
+  if (pathname && pathname.startsWith('/sessions/') && pathname !== '/sessions/') {
+    return <main style={{ minHeight: '100dvh', background: '#17111e' }}>{children}</main>;
+  }
+
   return (
     <div className="portal-layout">
       {drawerOpen && <div className="drawer-backdrop" onClick={() => setDrawerOpen(false)} />}

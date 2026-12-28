@@ -175,7 +175,7 @@ Paniquill Orders & Care`,
     key: 'booking_confirmation',
     name: 'Therapy Session Confirmed',
     category: 'Therapy',
-    variables: ['name', 'therapistName', 'dateTimeIst', 'sessionType', 'joinUrl', 'supportEmail', 'supportPhone'],
+    variables: ['name', 'sessionCode', 'therapistName', 'dateTimeIst', 'sessionType', 'joinUrl', 'manageUrl', 'supportEmail', 'supportPhone'],
     subject: 'Session confirmed with {{therapistName}} — Paniquill',
     preheader: 'Your private video session is booked for {{dateTimeIst}} IST.',
     heading: 'Your therapy session is confirmed.',
@@ -184,13 +184,15 @@ Paniquill Orders & Care`,
 Taking time to talk things through is a meaningful step. Your private video session is confirmed.
 
 Session Details:
+- Session ID: {{sessionCode}}
 - Therapist: {{therapistName}}
 - Session Type: {{sessionType}}
 - Date & Time: {{dateTimeIst}} IST
-- Format: Private 1-on-1 encrypted video room (no app download required)
+- Private Video Link: {{joinUrl}}
+- Manage / Reschedule: {{manageUrl}}
 
 Before your session:
-- Your private video room opens 10 minutes before start time (5 minutes for discovery calls)
+- Your private 1-on-1 encrypted video room opens 10 minutes before start time (5 minutes for discovery calls) — no app download required
 - Find a quiet, comfortable space with a stable internet connection and a glass of water
 - Need to change the time? You can reschedule directly from My Account up to 1 hour before start time
 

@@ -115,23 +115,30 @@ async function sendOrderConfirmation({ to, order, orderId, totalPaise, items: ra
 }
 
 async function sendBookingConfirmation({ to, booking, therapistName, startsAt, meetingLink, name }) {
-  const siteUrl = (process.env.WEBSITE_URL || 'http://localhost:3000').replace(/\/$/, '');
+  const siteUrl = (process.env.WEBSITE_URL || 'https://www.paniquill.com').replace(/\/$/, '');
   const slotDate = startsAt || booking?.startsAt;
-  const joinUrl = `${siteUrl}/account/orders#sessions`;
+  const manageUrl = `${siteUrl}/account/orders#sessions`;
   const doctorName = therapistName || booking?.therapist?.name || 'your Paniquill therapist';
   const isDiscovery = booking?.type === 'discovery';
+  const mins = isDiscovery ? 15 : (booking?.therapist?.sessionMinutes || 50);
+  const sessionCode = booking?.id
+    ? `PQ-SES-${String(booking.id).replace(/-/g, '').slice(0, 6).toUpperCase()}`
+    : 'PQ-SES';
   const dateTimeIst = slotDate
     ? new Date(slotDate).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })
     : '';
+  const directLink = meetingLink || booking?.meetingLink || manageUrl;
   await sendTemplatedEmail('booking_confirmation', {
-    from: FROM_NOREPLY,
+    from: FROM_THERAPY,
     to,
     vars: {
       name: name || 'there',
+      sessionCode,
       therapistName: doctorName,
       dateTimeIst,
-      sessionType: isDiscovery ? '15-minute discovery call' : '50-minute therapy session',
-      joinUrl: meetingLink && !meetingLink.includes('.daily.co/') ? meetingLink : joinUrl,
+      sessionType: isDiscovery ? '15-minute discovery call' : `${mins}-minute therapy session`,
+      joinUrl: directLink,
+      manageUrl,
     },
   });
 }

@@ -13,7 +13,7 @@ const { cacheDelPrefix, acquireLock, releaseLock } = require('../lib/redis');
 const { enqueue } = require('../lib/queues');
 const { sendBookingConfirmation, sendMail } = require('../lib/mail');
 const { createCalendarEvent } = require('../lib/googleCalendar');
-const { isDailyConfigured, createDailyRoom } = require('../lib/dailyVideo');
+const { isDailyConfigured, createDailyRoom, createDailyMeetingToken, extractDailyRoomName } = require('../lib/dailyVideo');
 const { invalidateTherapistSlotsCache } = require('../lib/therapistSlots');
 
 function isRazorpayConfigured() {
@@ -621,22 +621,62 @@ router.post('/booking/verify', paymentRateLimit, authenticate, idempotency(), as
         dateStyle: 'medium',
         timeStyle: 'short',
       });
+      const sessionCode = `PQ-SES-${String(confirmed.id).replace(/-/g, '').slice(0, 6).toUpperCase()}`;
+
+      // Mint a 1-click signed Guest Daily.co link for the customer confirmation email
+      let clientJoinUrl = meetingLink;
+      if (meetingLink && isDailyConfigured()) {
+        const roomName = extractDailyRoomName(meetingLink);
+        if (roomName) {
+          const guestTok = await createDailyMeetingToken({
+            roomName,
+            roomUrl: meetingLink,
+            userName: req.user?.name || 'Paniquill Client',
+            isOwner: false,
+            endsAt: confirmed.endsAt,
+          });
+          if (guestTok?.joinUrl) clientJoinUrl = guestTok.joinUrl;
+        }
+      }
+
       if (req.user?.email) {
         sendBookingConfirmation({
           to: req.user.email,
+          name: req.user?.name,
           booking: { ...confirmed, therapist },
           therapistName: therapist?.name,
-        }).catch(() => {});
+          meetingLink: clientJoinUrl || meetingLink,
+        }).catch((e) => console.error('[BookingConfirmEmail] Customer email error:', e.message));
       }
       if (therapist?.email) {
+        const portalSessionsUrl = `${(process.env.THERAPIST_PORTAL_URL || 'https://therapist.paniquill.com').replace(/\/$/, '')}/sessions`;
+        const amountLabel = `₹${((confirmed.amountPaise || 0) / 100).toLocaleString('en-IN')}`;
+        const therapistHtml = `<!doctype html><html><body style="margin:0;padding:24px;background:#faf7f4;font-family:system-ui,-apple-system,sans-serif;color:#122640">
+<div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #e9dfd5;border-radius:18px;overflow:hidden">
+  <div style="background:#24192a;padding:24px 28px;color:#fff"><strong style="letter-spacing:0.14em;font-size:13px">PANIQUILL THERAPY</strong><h2 style="margin:8px 0 0;font-weight:500;font-size:21px">New Paid Session Confirmed</h2></div>
+  <div style="padding:26px 28px;line-height:1.6;font-size:15px">
+    <p style="margin:0 0 14px">Hi ${therapist.name},</p>
+    <p style="margin:0 0 18px">A new paid therapy session has been booked and confirmed on your schedule.</p>
+    <table style="width:100%;border-collapse:collapse;background:#faf7f4;border-radius:12px;margin-bottom:20px;font-size:14px">
+      <tr><td style="padding:10px 14px;color:#64748b">Session ID</td><td style="padding:10px 14px;font-weight:600;font-family:monospace">${sessionCode}</td></tr>
+      <tr><td style="padding:10px 14px;color:#64748b">Client</td><td style="padding:10px 14px;font-weight:600">${req.user?.name || 'Paniquill Member'} (${req.user?.email || '—'})</td></tr>
+      <tr><td style="padding:10px 14px;color:#64748b">Date &amp; Time</td><td style="padding:10px 14px;font-weight:600">${whenIst} IST</td></tr>
+      <tr><td style="padding:10px 14px;color:#64748b">Fee Paid</td><td style="padding:10px 14px;font-weight:600">${amountLabel}</td></tr>
+    </table>
+    <p style="margin:0 0 22px"><a href="${portalSessionsUrl}" style="display:inline-block;background:#122640;color:#ffffff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:600;font-size:14px">Open Therapist Portal &amp; Start Call →</a></p>
+    <p style="margin:0;font-size:13px;color:#64748b">Click <strong>Start call (Host)</strong> from your Therapist Portal to enter as Host with waiting-room controls.</p>
+  </div>
+</div></body></html>`;
         sendMail({
+          from: `"Paniquill Therapy" <${process.env.EMAIL_FROM_THERAPY || process.env.EMAIL_FROM || 'therapist@paniquill.com'}>`,
           to: therapist.email,
-          subject: `New Paid Session Booked — ${whenIst} IST`,
-          text: `Hi ${therapist.name},\n\nA paid therapy session has been confirmed for ${whenIst} IST.\nClient: ${req.user?.email || 'Paniquill Member'}\n${meetingLink ? `Google Meet: ${meetingLink}\n` : ''}\nView in your Therapist Portal.`,
-        }).catch(() => {});
+          subject: `New Paid Session (${sessionCode}) — ${whenIst} IST`,
+          html: therapistHtml,
+          text: `Hi ${therapist.name},\n\nNew paid therapy session confirmed.\nSession ID: ${sessionCode}\nClient: ${req.user?.name || 'Paniquill Member'} (${req.user?.email || ''})\nDate & Time: ${whenIst} IST\nFee Paid: ${amountLabel}\nStart call as Host in Therapist Portal: ${portalSessionsUrl}`,
+        }).catch((e) => console.error('[BookingConfirmEmail] Therapist email error:', e.message));
       }
 
-      res.json({ ok: true, booking: confirmed, meetingLink, calendarEventId });
+      res.json({ ok: true, booking: confirmed, meetingLink: clientJoinUrl || meetingLink, calendarEventId });
     } finally {
       if (lockToken) await releaseLock(lockKey, lockToken).catch(() => {});
     }

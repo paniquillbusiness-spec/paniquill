@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Icon from '@/components/shared/Icon';
@@ -34,19 +34,30 @@ export default function Booking({ therapist, slots: initialSlots }) {
   const [mode, setMode] = useState(null);
   const [f, setF] = useState({ name: user?.name || '', email: user?.email || '', phone: '', notes: '' });
   const [state, setState] = useState({ busy: false, error: '', done: null, paidRecovery: null });
+  const busyRef = useRef(false);
+  const doneRef = useRef(null);
+  busyRef.current = Boolean(state.busy || state.done);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
 
+  useEffect(() => {
+    if (state.done && doneRef.current) {
+      doneRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [state.done]);
+
   const refreshSlots = useCallback(async () => {
+    // Never overwrite selected slot or show availability warnings while payment/checkout is in progress
+    if (busyRef.current) return;
     try {
       const res = await fetch(`/api/sf/therapists/${encodeURIComponent(therapist.slug)}`, { cache: 'no-store' });
-      if (!res.ok) return;
+      if (!res.ok || busyRef.current) return;
       const data = await res.json();
-      if (!Array.isArray(data?.slots)) return;
+      if (!Array.isArray(data?.slots) || busyRef.current) return;
       const nextSlots = data.slots;
       setSlots(nextSlots);
       setSlot((prev) => {
         if (prev && !nextSlots.includes(prev)) {
-          setState((s) => ({ ...s, error: 'Therapist availability was just updated. Please pick another available time.' }));
+          setState((s) => (s.busy || s.done ? s : { ...s, error: 'Therapist availability was just updated. Please pick another available time.' }));
           return null;
         }
         return prev;
@@ -95,12 +106,13 @@ export default function Booking({ therapist, slots: initialSlots }) {
       if (meetUrl) window.open(meetUrl, '_blank', 'noopener,noreferrer');
     };
     return (
-      <div className="card stack gap-16 center" style={{ background: 'var(--sage)', border: 'none', padding: 40 }}>
+      <div ref={doneRef} className="card stack gap-16 center" style={{ background: 'var(--sage)', border: 'none', padding: 40 }}>
         <AnimatedCheck />
-        <h3 className="h3">Your {mode === 'session' ? 'session' : 'free matching call'} is confirmed.</h3>
+        <h3 className="h3">Your {mode === 'session' ? 'session' : 'free matching call'} is confirmed!</h3>
         <p className="soft">
           {therapist.name} · {fmtDay(bookedAt)} at {fmtTime(bookedAt)} IST
         </p>
+        <p className="small soft">Your private video session link has been sent to your email.</p>
         <div className="wrap-row" style={{ justifyContent: 'center', gap: 12 }}>
           {(bookingId || meetUrl) && (
             <button type="button" onClick={openSession} className="btn btn-primary">
@@ -108,7 +120,7 @@ export default function Booking({ therapist, slots: initialSlots }) {
             </button>
           )}
           <Link href="/account/orders#sessions" className="btn btn-secondary">
-            Manage or reschedule in My Account
+            View &amp; manage in My Sessions
           </Link>
         </div>
       </div>

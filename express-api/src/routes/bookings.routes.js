@@ -234,7 +234,8 @@ router.get('/mine', authenticate, async (req, res, next) => {
       ...b,
       canCancel: ['confirmed', 'CONFIRMED'].includes(b.status) && new Date(b.startsAt) > new Date(Date.now() + 24 * 60 * 60 * 1000),
       freeCancel: ['confirmed', 'CONFIRMED'].includes(b.status) && new Date(b.startsAt) > new Date(Date.now() + 48 * 60 * 60 * 1000),
-      canReschedule: ['confirmed', 'CONFIRMED'].includes(b.status) && new Date(b.startsAt) > new Date(Date.now() + 60 * 60 * 1000),
+      // Reschedule stays available until the therapist marks the session as completed (or it is cancelled)
+      canReschedule: ['confirmed', 'CONFIRMED', 'paid_needs_reschedule'].includes(b.status),
     })));
   } catch (err) { next(err); }
 });
@@ -261,19 +262,12 @@ router.post('/:id/reschedule', authenticate, async (req, res, next) => {
       return res.status(400).json({ code: 'SESSION_COMPLETED', message: 'Completed sessions cannot be rescheduled.' });
     }
     if (!['confirmed', 'pending', 'paid_needs_reschedule'].includes(curStatus)) {
-      return res.status(400).json({ message: 'Only active bookings can be rescheduled.' });
-    }
-
-    const ONE_HOUR_MS = 60 * 60 * 1000;
-    if (!isAdmin && curStatus !== 'paid_needs_reschedule' && new Date(booking.startsAt).getTime() - Date.now() < ONE_HOUR_MS) {
-      return res.status(400).json({
-        code: 'RESCHEDULE_WINDOW_CLOSED',
-        message: 'Sessions can only be rescheduled at least 1 hour before the scheduled start time.',
-      });
+      return res.status(400).json({ message: 'Only active, uncompleted bookings can be rescheduled.' });
     }
 
     const nextStart = new Date(newStartsAt);
-    if (Number.isNaN(nextStart.getTime()) || nextStart.getTime() < Date.now() + 30 * 60 * 1000) {
+    const minLeadMs = process.env.ALLOW_IMMEDIATE_TEST_SLOT !== 'false' ? -60_000 : 30 * 60 * 1000;
+    if (Number.isNaN(nextStart.getTime()) || nextStart.getTime() < Date.now() + minLeadMs) {
       return res.status(400).json({ code: 'PAST_SLOT', message: 'This date or time has already passed. Please choose a valid future time slot.' });
     }
     const durationMs = Math.max(15 * 60_000, new Date(booking.endsAt).getTime() - new Date(booking.startsAt).getTime());

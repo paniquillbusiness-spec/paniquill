@@ -41,10 +41,16 @@ export default function Orders() {
   // Inline reschedule state
   const [reschedId, setReschedId] = useState(null);
   const [slots, setSlots] = useState([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [pickedDay, setPickedDay] = useState('');
   const [pickedSlot, setPickedSlot] = useState('');
   const [rsBusy, setRsBusy] = useState(false);
   const [joiningId, setJoiningId] = useState('');
   const [rsMsg, setRsMsg] = useState({ id: null, ok: '', err: '' });
+
+  const istDayKey = (iso) => new Date(new Date(iso).getTime() + 5.5 * 3600000).toISOString().slice(0, 10);
+  const fmtDayLabel = (d) => new Date(`${d}T12:00:00+05:30`).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'Asia/Kolkata' });
+  const fmtTimeOnly = (iso) => new Date(iso).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kolkata' });
 
   async function handleJoinSession(b) {
     setJoiningId(b.id);
@@ -71,17 +77,23 @@ export default function Orders() {
     }
     setReschedId(booking.id);
     setPickedSlot('');
+    setPickedDay('');
     setSlots([]);
     const slug = booking.therapist?.slug;
     if (!slug) {
       setRsMsg({ id: booking.id, ok: '', err: 'Therapist availability is unavailable.' });
       return;
     }
+    setSlotsLoading(true);
     try {
       const d = await call(`/therapists/${slug}`);
-      setSlots(d?.slots || []);
+      const list = Array.isArray(d?.slots) ? d.slots : [];
+      setSlots(list);
+      if (list.length) setPickedDay(istDayKey(list[0]));
     } catch (e) {
       setRsMsg({ id: booking.id, ok: '', err: e.message || 'Could not load open slots.' });
+    } finally {
+      setSlotsLoading(false);
     }
   }
 
@@ -160,7 +172,7 @@ export default function Orders() {
         <div className="row between" style={{ flexWrap: 'wrap', gap: 12 }}>
           <div>
             <h2 className="h2" style={{ fontSize: 32 }}>My therapy <em className="it">sessions.</em></h2>
-            <p className="small soft">Join your video room or reschedule at least 1 hour before start time.</p>
+            <p className="small soft">Join your video room or reschedule any uncompleted session to an available time of your choice.</p>
           </div>
           <Link href="/therapy" className="btn btn-secondary btn-sm">Book a session</Link>
         </div>
@@ -184,7 +196,7 @@ export default function Orders() {
                     <b className="h4" style={{ fontFamily: 'var(--serif)', fontWeight: 500, fontSize: 22 }}>
                       {b.therapist?.name || 'Therapy Session'}
                     </b>
-                    <p className="small muted">{fmtSlot(b.startsAt)} IST · {b.type === 'discovery' ? '15 min matching call' : '50 min session'}</p>
+                    <p className="small muted">{fmtSlot(b.startsAt)} IST · {b.type === 'discovery' ? '15 min matching call' : `${b.therapist?.sessionMinutes || 50} min session`}</p>
                   </div>
                   <span className={`pill ${tone}`} style={{ textTransform: 'capitalize' }}>{st}</span>
                 </div>
@@ -210,38 +222,61 @@ export default function Orders() {
                   )}
                 </div>
 
-                {isOpen && (
-                  <div className="stack gap-12" style={{ borderTop: '1px solid var(--line)', paddingTop: 14, marginTop: 4 }}>
-                    <span className="small">Pick a new available time (IST):</span>
-                    {!slots.length ? (
-                      <CircleLoader size={20} inline label="Loading available slots…" />
-                    ) : (
-                      <div className="wrap-row" style={{ gap: 8 }}>
-                        {slots.slice(0, 12).map((s) => (
-                          <button
-                            key={s}
-                            type="button"
-                            className="pill"
-                            aria-pressed={pickedSlot === s}
-                            onClick={() => setPickedSlot(s)}
-                          >
-                            {fmtSlot(s)}
-                          </button>
-                        ))}
+                {isOpen && (() => {
+                  const uniqueDays = [...new Set(slots.map(istDayKey))];
+                  const dayTimes = slots.filter((s) => istDayKey(s) === pickedDay);
+                  return (
+                    <div className="stack gap-12" style={{ borderTop: '1px solid var(--line)', paddingTop: 14, marginTop: 4 }}>
+                      <span className="small">Choose your preferred date &amp; time (IST):</span>
+                      {slotsLoading ? (
+                        <CircleLoader size={20} inline label="Loading available slots…" />
+                      ) : !slots.length ? (
+                        <p className="small muted">No open slots available right now. Please check back soon or contact support.</p>
+                      ) : (
+                        <>
+                          <div className="wrap-row" style={{ gap: 8 }}>
+                            {uniqueDays.map((d) => (
+                              <button
+                                key={d}
+                                type="button"
+                                className="pill"
+                                aria-pressed={pickedDay === d}
+                                onClick={() => { setPickedDay(d); setPickedSlot(''); }}
+                              >
+                                {fmtDayLabel(d)}
+                              </button>
+                            ))}
+                          </div>
+                          {pickedDay && (
+                            <div className="wrap-row" style={{ gap: 8 }}>
+                              {dayTimes.map((s) => (
+                                <button
+                                  key={s}
+                                  type="button"
+                                  className="pill"
+                                  aria-pressed={pickedSlot === s}
+                                  onClick={() => setPickedSlot(s)}
+                                >
+                                  {fmtTimeOnly(s)}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </>
+                      )}
+                      <div>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          disabled={!pickedSlot || rsBusy}
+                          onClick={() => confirmReschedule(b.id)}
+                        >
+                          {rsBusy ? 'Updating…' : 'Confirm new time'}
+                        </button>
                       </div>
-                    )}
-                    <div>
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-sm"
-                        disabled={!pickedSlot || rsBusy}
-                        onClick={() => confirmReschedule(b.id)}
-                      >
-                        {rsBusy ? 'Updating…' : 'Confirm new time'}
-                      </button>
                     </div>
-                  </div>
-                )}
+                  );
+                })()}
               </div>
             );
           })

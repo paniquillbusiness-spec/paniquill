@@ -82,12 +82,17 @@ function CustomerVideoSessionInner() {
     return () => clearInterval(t);
   }, []);
 
-  // Poll live status every 10s for extension offers, updated endsAt, or therapist completion
+  // Poll live status every 4s while waiting for therapist admission, or every 10s during the call
   useEffect(() => {
     if (!session || endedView) return;
+    const intervalMs = session.waitingForTherapist ? 4000 : 10000;
     const poll = setInterval(async () => {
       try {
         const st = await call(`/api/bookings/${id}/live-status`);
+        if (session.waitingForTherapist && st.admitted) {
+          loadRoom(false);
+          return;
+        }
         if (st.endsAt && st.endsAt !== session.endsAt) {
           setSession((prev) => (prev ? { ...prev, endsAt: st.endsAt, status: st.status } : prev));
         }
@@ -96,9 +101,9 @@ function CustomerVideoSessionInner() {
           setEndedView(true);
         }
       } catch { /* ignore transient poll hiccup */ }
-    }, 10000);
+    }, intervalMs);
     return () => clearInterval(poll);
-  }, [id, session, endedView]);
+  }, [id, session, endedView, loadRoom]);
 
   // Listen for Daily Prebuilt postMessage leave event to redirect cleanly
   useEffect(() => {
@@ -295,6 +300,19 @@ function CustomerVideoSessionInner() {
               <Link href="/account/orders#sessions" className="pq-btn pq-btn--ghost">
                 Go to My Sessions →
               </Link>
+            </div>
+          </div>
+        ) : session?.waitingForTherapist ? (
+          <div className="pq-center-card">
+            <span className="pq-spin" />
+            <span className="pq-eyebrow">WAITING ROOM</span>
+            <h2>Waiting for {session.therapistName} to admit you…</h2>
+            <p>
+              Your therapist has been notified that you are ready. As soon as they accept and start the session, your private video call will open automatically.
+            </p>
+            <div className="pq-card-actions">
+              <button type="button" className="pq-btn pq-btn--ghost" onClick={() => loadRoom(false)}>Check Again</button>
+              <Link href="/account/orders#sessions" className="pq-btn pq-btn--ghost">Back to My Sessions</Link>
             </div>
           </div>
         ) : session?.provider === 'external' ? (

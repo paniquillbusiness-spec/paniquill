@@ -13,6 +13,7 @@ const {
   extractDailyRoomName,
   createDailyRoom,
   createDailyMeetingToken,
+  unlockDailyRoomNow,
   deleteDailyRoom,
   getDailyMeetingSummary,
 } = require('../lib/dailyVideo');
@@ -279,10 +280,16 @@ router.get('/bookings/:id/join', async (req, res, next) => {
       }
     }
 
-    const pendingExtension = await cacheGet(`booking:ext:${booking.id}`).catch(() => null);
+    const [pendingExtension, admittedInfo, clientWaiting] = await Promise.all([
+      cacheGet(`booking:ext:${booking.id}`).catch(() => null),
+      cacheGet(`booking:admit:${booking.id}`).catch(() => null),
+      cacheGet(`booking:waiting:${booking.id}`).catch(() => null),
+    ]);
     const sessionCode = formatSessionId(booking.id);
 
     if (isDailyConfigured() && isDailyUrl(roomUrl)) {
+      // Allow the Host therapist to enter early and prep mic/camera before admitting the client
+      await unlockDailyRoomNow(roomUrl).catch(() => {});
       const roomName = extractDailyRoomName(roomUrl);
       const tok = await createDailyMeetingToken({
         roomName,
@@ -307,6 +314,8 @@ router.get('/bookings/:id/join', async (req, res, next) => {
         startsAt: booking.startsAt,
         endsAt: booking.endsAt,
         clientName: booking.user?.name || 'Client',
+        admitted: Boolean(admittedInfo),
+        clientWaiting: clientWaiting || null,
         pendingExtension,
       });
     }
@@ -327,6 +336,8 @@ router.get('/bookings/:id/join', async (req, res, next) => {
       startsAt: booking.startsAt,
       endsAt: booking.endsAt,
       clientName: booking.user?.name || 'Client',
+      admitted: Boolean(admittedInfo),
+      clientWaiting: clientWaiting || null,
       pendingExtension,
     });
   } catch (err) { next(err); }

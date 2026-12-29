@@ -22,6 +22,7 @@ const {
   extractDailyRoomName,
   createDailyRoom,
   createDailyMeetingToken,
+  unlockDailyRoomNow,
   deleteDailyRoom,
 } = require('../lib/dailyVideo');
 
@@ -485,7 +486,34 @@ router.get('/:id/join', authenticate, async (req, res, next) => {
     }
 
     const pendingExtension = await cacheGet(`booking:ext:${booking.id}`).catch(() => null);
+    const admittedInfo = await cacheGet(`booking:admit:${booking.id}`).catch(() => null);
+    const admitted = Boolean(admittedInfo);
     const sessionCode = formatSessionId(booking.id);
+
+    // Waiting-room gate: customer cannot receive the Daily video token until therapist clicks "Admit Client"
+    if (!admitted) {
+      const user = await prisma.user.findUnique({ where: { id: req.user.id }, select: { name: true, email: true } });
+      await cacheSet(
+        `booking:waiting:${booking.id}`,
+        { name: user?.name || user?.email || 'Client', at: new Date().toISOString() },
+        90
+      ).catch(() => {});
+      return res.json({
+        provider: isDailyConfigured() && isDailyUrl(roomUrl) ? 'daily' : 'external',
+        role: 'guest',
+        admitted: false,
+        waitingForTherapist: true,
+        bookingId: booking.id,
+        sessionCode,
+        status: booking.status,
+        type: booking.type,
+        sessionMinutes: booking.type === 'discovery' ? 15 : (therapist?.sessionMinutes || 50),
+        startsAt: booking.startsAt,
+        endsAt: booking.endsAt,
+        therapistName: therapist?.name || 'Therapist',
+        pendingExtension,
+      });
+    }
 
     if (isDailyConfigured() && isDailyUrl(roomUrl)) {
       const roomName = extractDailyRoomName(roomUrl);
@@ -501,6 +529,8 @@ router.get('/:id/join', authenticate, async (req, res, next) => {
       return res.json({
         provider: 'daily',
         role: 'guest',
+        admitted: true,
+        waitingForTherapist: false,
         bookingId: booking.id,
         sessionCode,
         status: booking.status,
@@ -520,6 +550,8 @@ router.get('/:id/join', authenticate, async (req, res, next) => {
     res.json({
       provider: 'external',
       role: 'guest',
+      admitted: true,
+      waitingForTherapist: false,
       bookingId: booking.id,
       sessionCode,
       status: booking.status,
@@ -531,6 +563,45 @@ router.get('/:id/join', authenticate, async (req, res, next) => {
       therapistName: therapist?.name || 'Therapist',
       pendingExtension,
     });
+  } catch (err) { next(err); }
+});
+
+// ─── Therapist / Admin: Admit Client into Video Room (unlocks Daily nbf immediately even if early) ─
+router.post('/:id/admit', authenticate, requireRole('THERAPIST', 'ADMIN', 'OWNER'), async (req, res, next) => {
+  try {
+    const booking = await prisma.booking.findUnique({
+      where: { id: req.params.id },
+      include: { user: { select: { name: true, email: true } } },
+    });
+    if (!booking) return res.status(404).json({ message: 'Booking not found.' });
+
+    const role = String(req.user.role || '').toUpperCase();
+    const therapist = await prisma.therapist.findUnique({ where: { id: booking.therapistId } });
+    if (role === 'THERAPIST' && (!therapist || therapist.userId !== req.user.id)) {
+      return res.status(403).json({ message: 'You can only admit clients into your own sessions.' });
+    }
+
+    const st = String(booking.status || '').toLowerCase();
+    if (['cancelled', 'completed', 'expired'].includes(st)) {
+      return res.status(400).json({ message: 'Completed or cancelled sessions cannot be started.' });
+    }
+
+    if (booking.meetingLink && isDailyUrl(booking.meetingLink)) {
+      await unlockDailyRoomNow(booking.meetingLink).catch(() => {});
+    }
+
+    const admitRecord = { admittedAt: new Date().toISOString(), by: therapist?.name || req.user?.email || 'Therapist' };
+    await cacheSet(`booking:admit:${booking.id}`, admitRecord, 6 * 3600);
+
+    logBookingEvent({
+      bookingId: booking.id,
+      eventType: 'CLIENT_ADMITTED',
+      actorRole: role,
+      actorName: therapist?.name || req.user?.email || 'Therapist',
+      summary: `${therapist?.name || 'Therapist'} admitted the client into the live video room.`,
+    });
+
+    res.json({ ok: true, admitted: true, ...admitRecord });
   } catch (err) { next(err); }
 });
 
@@ -550,7 +621,18 @@ router.get('/:id/live-status', authenticate, async (req, res, next) => {
     if (!isOwner && !isAdmin && !isAssignedTherapist) {
       return res.status(403).json({ message: 'Access denied.' });
     }
-    const pendingExtension = await cacheGet(`booking:ext:${booking.id}`).catch(() => null);
+    const [pendingExtension, admittedInfo, clientWaiting] = await Promise.all([
+      cacheGet(`booking:ext:${booking.id}`).catch(() => null),
+      cacheGet(`booking:admit:${booking.id}`).catch(() => null),
+      cacheGet(`booking:waiting:${booking.id}`).catch(() => null),
+    ]);
+    if (isOwner && !admittedInfo) {
+      await cacheSet(
+        `booking:waiting:${booking.id}`,
+        { name: req.user?.email || 'Client', at: new Date().toISOString() },
+        90
+      ).catch(() => {});
+    }
     res.set('Cache-Control', 'no-store');
     res.json({
       bookingId: booking.id,
@@ -559,6 +641,8 @@ router.get('/:id/live-status', authenticate, async (req, res, next) => {
       startsAt: booking.startsAt,
       endsAt: booking.endsAt,
       amountPaise: booking.amountPaise,
+      admitted: Boolean(admittedInfo),
+      clientWaiting: clientWaiting || null,
       pendingExtension,
     });
   } catch (err) { next(err); }

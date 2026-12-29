@@ -42,6 +42,11 @@ export default function TherapistVideoConsolePage() {
   const [pendingExt, setPendingExt] = useState(null);
   const [copiedLink, setCopiedLink] = useState(false);
 
+  // Waiting room admission state
+  const [admitted, setAdmitted] = useState(false);
+  const [admitting, setAdmitting] = useState(false);
+  const [clientWaiting, setClientWaiting] = useState(null);
+
   // Complete session
   const [completing, setCompleting] = useState(false);
   const warned5Ref = useRef(false);
@@ -63,6 +68,8 @@ export default function TherapistVideoConsolePage() {
       const data = await res.json();
       setSession(data);
       setPendingExt(data.pendingExtension || null);
+      setAdmitted(Boolean(data.admitted));
+      setClientWaiting(data.clientWaiting || null);
       setEndedView(false);
       setIframeKey((k) => k + 1);
       // Pre-fill pro-rata extension fee for +15 min
@@ -87,7 +94,7 @@ export default function TherapistVideoConsolePage() {
     return () => clearInterval(t);
   }, []);
 
-  // Poll live status every 10s (updates timer immediately when customer pays for extension!)
+  // Poll live status every 5s while waiting to admit client, or every 10s after admission
   useEffect(() => {
     if (!session || !token || endedView) return;
     const poll = setInterval(async () => {
@@ -103,10 +110,12 @@ export default function TherapistVideoConsolePage() {
           showToast('Customer paid — session time extended!');
         }
         setPendingExt(st.pendingExtension || null);
+        setAdmitted(Boolean(st.admitted));
+        setClientWaiting(st.clientWaiting || null);
       } catch { /* ignore */ }
-    }, 10000);
+    }, admitted ? 10000 : 5000);
     return () => clearInterval(poll);
-  }, [id, token, session, endedView, showToast]);
+  }, [id, token, session, endedView, admitted, showToast]);
 
   // Listen for Daily Prebuilt leave event
   useEffect(() => {
@@ -192,6 +201,24 @@ export default function TherapistVideoConsolePage() {
     }
   }
 
+  async function handleAdmitClient() {
+    setAdmitting(true);
+    try {
+      const res = await fetch(`/api/bookings/${id}/admit`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error(await parseApiError(res, 'Could not admit client'));
+      setAdmitted(true);
+      setClientWaiting(null);
+      showToast('Client admitted — they will enter the video room automatically.');
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      setAdmitting(false);
+    }
+  }
+
   async function handleEndAndComplete() {
     setCompleting(true);
     try {
@@ -234,6 +261,19 @@ export default function TherapistVideoConsolePage() {
 
           {session && !endedView && (
             <>
+              {admitted ? (
+                <span className="tp-admitted">✓ Client Admitted</span>
+              ) : (
+                <button
+                  type="button"
+                  className={`tp-btn ${clientWaiting ? 'tp-btn--admit-pulse' : 'tp-btn--gold'}`}
+                  disabled={admitting}
+                  onClick={handleAdmitClient}
+                >
+                  {admitting ? 'Admitting…' : clientWaiting ? '● Client Waiting — Admit' : 'Admit Client'}
+                </button>
+              )}
+
               <div style={{ position: 'relative' }}>
                 <button type="button" className="tp-btn tp-btn--gold" onClick={() => setExtOpen((v) => !v)}>
                   + Extend
@@ -429,6 +469,9 @@ export default function TherapistVideoConsolePage() {
         .tp-btn--active { background: #f8f5f0; color: #1b1322; }
         .tp-btn--gold { background: #f2ce9e; color: #1b1322; }
         .tp-btn--gold:hover:not(:disabled) { opacity: 0.92; }
+        .tp-btn--admit-pulse { background: #10b981; color: #ffffff; box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28); }
+        .tp-btn--admit-pulse:hover:not(:disabled) { background: #059669; }
+        .tp-admitted { font-size: 0.76rem; font-weight: 700; color: #a7f3d0; background: rgba(16, 185, 129, 0.16); padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
         .tp-btn--end { background: #b91c1c; color: #fff; }
         .tp-btn--end:hover:not(:disabled) { background: #991b1b; }
         .tp-btn:disabled { opacity: 0.6; cursor: not-allowed; }

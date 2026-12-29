@@ -15,6 +15,7 @@ const {
 } = require('../lib/googleCalendar');
 const { isSlotAllowedBySchedule, invalidateTherapistSlotsCache } = require('../lib/therapistSlots');
 const { formatSessionId } = require('../lib/payouts');
+const { logBookingEvent, getBookingEvents } = require('../lib/bookingHistory');
 const {
   isDailyConfigured,
   isDailyUrl,
@@ -357,7 +358,16 @@ router.post('/:id/reschedule', authenticate, async (req, res, next) => {
     const oldWhenIst = new Date(booking.startsAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
     const whenIst = nextStart.toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' });
     const sessionCode = formatSessionId(booking.id);
-    const siteUrl = (process.env.WEBSITE_URL || 'http://localhost:3000').replace(/\/$/, '');
+    const siteUrl = (process.env.WEBSITE_URL || 'https://www.paniquill.com').replace(/\/$/, '');
+
+    logBookingEvent({
+      bookingId: booking.id,
+      eventType: 'RESCHEDULED',
+      actorRole: isAdmin ? 'ADMIN' : 'CUSTOMER',
+      actorName: isAdmin ? (req.user?.email || 'Admin') : (booking.user?.name || req.user?.email || 'Customer'),
+      summary: `Rescheduled from ${oldWhenIst} IST → ${whenIst} IST (Reschedule #${updated.rescheduleCount || 1})`,
+      meta: { oldStartsAt: booking.startsAt, newStartsAt: nextStart.toISOString(), rescheduleCount: updated.rescheduleCount || 1 },
+    });
     const portalUrl = (process.env.THERAPIST_PORTAL_URL || 'http://localhost:3002').replace(/\/$/, '');
     const joinUrl = `${siteUrl}/account/orders#sessions`;
     const customerEmail = booking.user?.email || (isOwner ? req.user?.email : null);
@@ -446,6 +456,13 @@ router.get('/:id/join', authenticate, async (req, res, next) => {
       SET "customerJoinedAt" = COALESCE("customerJoinedAt", NOW())
       WHERE id = ${booking.id}::uuid
     `.catch(() => {});
+    logBookingEvent({
+      bookingId: booking.id,
+      eventType: 'CUSTOMER_JOINED',
+      actorRole: 'CUSTOMER',
+      actorName: req.user?.email || 'Customer',
+      summary: 'Customer opened the private video session room.',
+    });
 
     const therapist = await prisma.therapist.findUnique({
       where: { id: booking.therapistId },
@@ -547,6 +564,28 @@ router.get('/:id/live-status', authenticate, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// ─── Complete Audit History Timeline for a Booking (Admin, Therapist, or Booking Owner) ─
+router.get('/:id/history', authenticate, async (req, res, next) => {
+  try {
+    const booking = await prisma.booking.findUnique({ where: { id: req.params.id } });
+    if (!booking) return res.status(404).json({ message: 'Booking not found.' });
+    const role = String(req.user.role || '').toUpperCase();
+    const isOwner = booking.userId === req.user.id;
+    const isAdmin = ['ADMIN', 'OWNER', 'STAFF'].includes(role);
+    let isAssignedTherapist = false;
+    if (role === 'THERAPIST') {
+      const t = await prisma.therapist.findFirst({ where: { userId: req.user.id }, select: { id: true } });
+      isAssignedTherapist = Boolean(t && t.id === booking.therapistId);
+    }
+    if (!isOwner && !isAdmin && !isAssignedTherapist) {
+      return res.status(403).json({ message: 'Access denied.' });
+    }
+    const events = await getBookingEvents(booking.id);
+    res.set('Cache-Control', 'no-store');
+    res.json({ bookingId: booking.id, sessionCode: formatSessionId(booking.id), events });
+  } catch (err) { next(err); }
+});
+
 // ─── Therapist / Admin: Request Paid Session Extension (shares pay link + live in-call offer) ─
 router.post('/:id/extend/request', authenticate, requireRole('THERAPIST', 'ADMIN', 'OWNER'), async (req, res, next) => {
   try {
@@ -588,6 +627,14 @@ router.post('/:id/extend/request', authenticate, requireRole('THERAPIST', 'ADMIN
     };
 
     await cacheSet(`booking:ext:${booking.id}`, extension, 2 * 3600);
+    logBookingEvent({
+      bookingId: booking.id,
+      eventType: 'EXTENSION_REQUESTED',
+      actorRole: role,
+      actorName: therapist?.name || req.user?.email || 'Therapist',
+      summary: `Offered +${extraMinutes} min session extension (₹${(amountPaise / 100).toLocaleString('en-IN')}).`,
+      meta: { extraMinutes, amountPaise },
+    });
 
     if (booking.user?.email) {
       const amountLabel = `₹${(amountPaise / 100).toLocaleString('en-IN')}`;

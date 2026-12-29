@@ -40,6 +40,8 @@ export default function AdminBookingsPage() {
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [pickedSlot, setPickedSlot] = useState('');
   const [busy, setBusy] = useState(false);
+  const [historyEvents, setHistoryEvents] = useState([]);
+  const [historyLoading, setHistoryLoading] = useState(false);
 
   useEffect(() => {
     if (!message) return;
@@ -82,13 +84,26 @@ export default function AdminBookingsPage() {
     );
   }, [bookings, searchQ]);
 
-  function openDetail(b) {
+  async function openDetail(b) {
     setSelected(b);
     setNewLink(b.meetingLink || '');
     setEditingLink(false);
     setReschedOpen(false);
     setAvailDays([]);
     setPickedSlot('');
+    setHistoryEvents([]);
+    setHistoryLoading(true);
+    try {
+      const res = await fetch(`/api/bookings/${b.id}/history`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setHistoryEvents(Array.isArray(data.events) ? data.events : []);
+      }
+    } catch { /* ignore */ } finally {
+      setHistoryLoading(false);
+    }
   }
 
   async function openReschedulePicker(b) {
@@ -420,6 +435,35 @@ export default function AdminBookingsPage() {
               </div>
             )}
 
+            {/* Complete Session & Reschedule Audit History */}
+            <div className="md-box">
+              <span className="md-eyebrow">COMPLETE SESSION &amp; RESCHEDULE HISTORY</span>
+              {historyLoading ? (
+                <p className="muted small" style={{ margin: '4px 0' }}>Loading audit timeline…</p>
+              ) : historyEvents.length === 0 ? (
+                <p className="muted small" style={{ margin: '4px 0' }}>
+                  No timeline events logged yet (created {fmtIst(selected.createdAt)}). New reschedules, joins, extensions, and completions appear here automatically.
+                </p>
+              ) : (
+                <ol className="hist-list">
+                  {historyEvents.map((ev) => (
+                    <li key={ev.id} className="hist-item">
+                      <div className="hist-top">
+                        <strong>{String(ev.eventType || '').replace(/_/g, ' ')}</strong>
+                        <span className="muted" style={{ fontSize: '0.74rem' }}>{fmtIst(ev.createdAt)}</span>
+                      </div>
+                      <div style={{ fontSize: '0.82rem' }}>{ev.summary}</div>
+                      {ev.actorName && (
+                        <div className="muted" style={{ fontSize: '0.72rem' }}>
+                          By {ev.actorName} ({ev.actorRole || 'SYSTEM'})
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+
             {/* Quick Status Actions */}
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
               {!['completed', 'cancelled', 'expired'].includes(String(selected.status || '').toLowerCase()) && (
@@ -457,6 +501,10 @@ export default function AdminBookingsPage() {
         .md-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
         .md-box { background: var(--canvas); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; font-size: 0.85rem; display: flex; flex-direction: column; gap: 5px; }
         .md-eyebrow { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; color: var(--terracotta); margin-bottom: 2px; }
+        .hist-list { list-style: none; margin: 6px 0 0; padding: 0 0 0 14px; border-left: 2px solid var(--border); display: flex; flex-direction: column; gap: 10px; max-height: 220px; overflow-y: auto; }
+        .hist-item { position: relative; padding-left: 8px; }
+        .hist-item::before { content: ''; position: absolute; left: -19px; top: 6px; width: 8px; height: 8px; border-radius: 50%; background: var(--plum); }
+        .hist-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.78rem; color: var(--ink); }
         @media (max-width: 720px) {
           .md-grid { grid-template-columns: 1fr; }
         }

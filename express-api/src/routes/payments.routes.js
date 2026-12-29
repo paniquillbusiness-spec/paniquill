@@ -15,6 +15,7 @@ const { sendBookingConfirmation, sendMail } = require('../lib/mail');
 const { createCalendarEvent } = require('../lib/googleCalendar');
 const { isDailyConfigured, createDailyRoom, createDailyMeetingToken, extractDailyRoomName, extendDailyRoom } = require('../lib/dailyVideo');
 const { invalidateTherapistSlotsCache } = require('../lib/therapistSlots');
+const { logBookingEvent } = require('../lib/bookingHistory');
 
 function isRazorpayConfigured() {
   const id = process.env.RAZORPAY_KEY_ID || '';
@@ -623,6 +624,15 @@ router.post('/booking/verify', paymentRateLimit, authenticate, idempotency(), as
       });
       const sessionCode = `PQ-SES-${String(confirmed.id).replace(/-/g, '').slice(0, 6).toUpperCase()}`;
 
+      logBookingEvent({
+        bookingId: confirmed.id,
+        eventType: 'PAYMENT_CONFIRMED',
+        actorRole: 'CUSTOMER',
+        actorName: req.user?.name || req.user?.email || 'Customer',
+        summary: `Payment confirmed (₹${((confirmed.amountPaise || 0) / 100).toLocaleString('en-IN')} · ${paymentId}) for ${whenIst} IST.`,
+        meta: { paymentRef: paymentId, amountPaise: confirmed.amountPaise, startsAt: confirmed.startsAt },
+      });
+
       const siteUrl = (process.env.WEBSITE_URL || 'https://www.paniquill.com').replace(/\/$/, '');
       const brandedRoomUrl = `${siteUrl}/session/${confirmed.id}`;
 
@@ -769,6 +779,14 @@ router.post('/booking/extend/verify', paymentRateLimit, authenticate, async (req
     }).catch(() => {});
 
     await cacheDel(`booking:ext:${booking.id}`).catch(() => {});
+    logBookingEvent({
+      bookingId: booking.id,
+      eventType: 'EXTENSION_PAID',
+      actorRole: 'CUSTOMER',
+      actorName: req.user?.name || req.user?.email || 'Customer',
+      summary: `Paid ₹${((ext.amountPaise || 0) / 100).toLocaleString('en-IN')} for +${ext.extraMinutes} min extension (new end: ${newEndsAt.toLocaleTimeString('en-IN', { timeZone: 'Asia/Kolkata', hour: 'numeric', minute: '2-digit' })} IST).`,
+      meta: { extraMinutes: ext.extraMinutes, amountPaise: ext.amountPaise, newEndsAt: newEndsAt.toISOString(), paymentRef: razorpay_payment_id || null },
+    });
 
     res.json({
       ok: true,

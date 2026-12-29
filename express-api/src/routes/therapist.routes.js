@@ -17,6 +17,7 @@ const {
   getDailyMeetingSummary,
 } = require('../lib/dailyVideo');
 const { formatSessionId, ensurePayoutForBooking, syncAndAutoReleasePayouts } = require('../lib/payouts');
+const { logBookingEvent } = require('../lib/bookingHistory');
 
 function makeClientCode(userId) {
   return `PQ-${String(userId || '').replace(/-/g, '').slice(0, 6).toUpperCase()}`;
@@ -222,6 +223,13 @@ router.post('/bookings/:id/cancel', async (req, res, next) => {
     });
     if (isDailyUrl(booking.meetingLink)) deleteDailyRoom(booking.meetingLink).catch(() => {});
     await invalidateTherapistSlotsCache(t.slug);
+    logBookingEvent({
+      bookingId: booking.id,
+      eventType: 'SESSION_CANCELLED',
+      actorRole: 'THERAPIST',
+      actorName: t.name,
+      summary: `Session cancelled by therapist ${t.name}.`,
+    });
     res.json(updated);
   } catch (err) { next(err); }
 });
@@ -249,6 +257,13 @@ router.get('/bookings/:id/join', async (req, res, next) => {
       SET "therapistJoinedAt" = COALESCE("therapistJoinedAt", NOW())
       WHERE id = ${booking.id}::uuid
     `.catch(() => {});
+    logBookingEvent({
+      bookingId: booking.id,
+      eventType: 'THERAPIST_JOINED',
+      actorRole: 'THERAPIST',
+      actorName: t.name,
+      summary: `Therapist ${t.name} joined the video session as Host.`,
+    });
 
     let roomUrl = booking.meetingLink || null;
     if (isDailyConfigured() && !isDailyUrl(roomUrl)) {
@@ -372,6 +387,14 @@ router.post('/bookings/:id/complete', async (req, res, next) => {
     if (booking.amountPaise > 0) {
       await ensurePayoutForBooking(booking.id);
     }
+    logBookingEvent({
+      bookingId: booking.id,
+      eventType: 'SESSION_COMPLETED',
+      actorRole: 'THERAPIST',
+      actorName: t.name,
+      summary: `Marked completed by ${t.name} (${Math.max(0, Math.round(durationMins || 0))} min · ${attendanceStatus.replace(/_/g, ' ')}).`,
+      meta: { actualDurationMins: Math.max(0, Math.round(durationMins || 0)), attendanceStatus },
+    });
 
     res.json({
       ok: true,
@@ -411,6 +434,13 @@ router.post('/bookings/:id/allow-reschedule', async (req, res, next) => {
     `.catch(() => {});
 
     await invalidateTherapistSlotsCache(t.slug).catch(() => {});
+    logBookingEvent({
+      bookingId: booking.id,
+      eventType: 'RESCHEDULE_UNLOCKED',
+      actorRole: 'THERAPIST',
+      actorName: t.name,
+      summary: `${t.name} unlocked post-slot rescheduling for the client (marked Customer No-Show).`,
+    });
 
     const sessionCode = formatSessionId(booking.id);
     const siteUrl = (process.env.WEBSITE_URL || 'https://www.paniquill.com').replace(/\/$/, '');

@@ -75,7 +75,7 @@ router.post('/', authenticate, async (req, res, next) => {
 
     try {
       // Verify slot is still in therapist's live weekly availability and not on a Day Off
-      const schedCheck = await isSlotAllowedBySchedule(therapist.id, start);
+      const schedCheck = await isSlotAllowedBySchedule(therapist.id, start, { allowCustomTime: Boolean(req.body?.customTime) });
       if (!schedCheck.allowed) {
         return res.status(409).json({
           code: 'SLOT_UNAVAILABLE',
@@ -284,7 +284,7 @@ router.post('/:id/reschedule', authenticate, async (req, res, next) => {
     const nextEnd = new Date(nextStart.getTime() + durationMs);
 
     // Strictly check therapist's real availability & days off
-    const schedCheck = await isSlotAllowedBySchedule(booking.therapistId, nextStart);
+    const schedCheck = await isSlotAllowedBySchedule(booking.therapistId, nextStart, { allowCustomTime: Boolean(req.body?.customTime) });
     if (!schedCheck.allowed) {
       return res.status(409).json({ code: 'SLOT_UNAVAILABLE', message: schedCheck.reason });
     }

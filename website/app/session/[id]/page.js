@@ -123,13 +123,15 @@ function CustomerVideoSessionInner() {
     return () => window.removeEventListener('message', onMsg);
   }, []);
 
-  // Gentle 5-minute warning toast
+  // Gentle 5-minute warning toast (never ends the call automatically)
   const endsMs = session?.endsAt ? new Date(session.endsAt).getTime() : 0;
-  const remainingMs = endsMs ? Math.max(0, endsMs - nowMs) : 0;
+  const rawRemainingMs = endsMs ? endsMs - nowMs : 0;
+  const remainingMs = Math.max(0, rawRemainingMs);
+  const overtimeMs = endsMs && rawRemainingMs < 0 ? Math.abs(rawRemainingMs) : 0;
   useEffect(() => {
     if (session && !endedView && remainingMs > 0 && remainingMs <= 5 * 60_000 && !warned5Ref.current) {
       warned5Ref.current = true;
-      setToast('5 minutes remaining in this session.');
+      setToast('5 minutes remaining in this session. You can extend if your therapist offers extra time.');
       setTimeout(() => setToast(''), 6000);
     }
   }, [session, endedView, remainingMs]);
@@ -239,9 +241,9 @@ function CustomerVideoSessionInner() {
 
         <div className="pq-top-right">
           {session && !endedView && (
-            <div className={`pq-timer pq-timer--${timerTone}`} title="Time remaining in scheduled session">
+            <div className={`pq-timer pq-timer--${timerTone}`} title="Session timer — call stays open until ended">
               <span className="pq-dot" />
-              <span>{remainingMs > 0 ? `${formatCountdown(remainingMs)} left` : 'Time reached'}</span>
+              <span>{overtimeMs > 0 ? `+${formatCountdown(overtimeMs)} over` : `${formatCountdown(remainingMs)} left`}</span>
             </div>
           )}
           {session && !endedView && (

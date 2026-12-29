@@ -27,6 +27,9 @@ export default function AdminSettingsPage() {
     shiprocket_password: '',
     shiprocket_pickup_location: 'Primary Warehouse',
     platform_commission_pct: '20',
+    therapy_pricing_adult_pct: '0',
+    therapy_pricing_student_pct: '-20',
+    therapy_pricing_couple_pct: '25',
   });
 
   useEffect(() => {
@@ -260,6 +263,54 @@ export default function AdminSettingsPage() {
                 placeholder="Primary Warehouse"
               />
             </label>
+          </div>
+
+          {/* Therapy Client Category Pricing */}
+          <div className="card card--white stack" style={{ padding: 24 }}>
+            <div>
+              <h4 style={{ margin: 0 }}>Therapy Client Category Pricing (%)</h4>
+              <p className="muted small" style={{ margin: '4px 0 0' }}>
+                Adjust the therapist&apos;s base session fee by percentage for each client type. Use negative values for discounts (e.g. <code>-20</code> = 20% off) and positive values for surcharges (e.g. <code>25</code> = +25%).
+              </p>
+            </div>
+            <div className="grid grid--3">
+              <label className="field">
+                <span>Adult Adjustment (%)</span>
+                <input
+                  type="number"
+                  min="-90"
+                  max="200"
+                  value={settings.therapy_pricing_adult_pct ?? '0'}
+                  onChange={(e) => setSettings({ ...settings, therapy_pricing_adult_pct: e.target.value })}
+                />
+              </label>
+              <label className="field">
+                <span>Student Adjustment (%)</span>
+                <input
+                  type="number"
+                  min="-90"
+                  max="200"
+                  value={settings.therapy_pricing_student_pct ?? '-20'}
+                  onChange={(e) => setSettings({ ...settings, therapy_pricing_student_pct: e.target.value })}
+                />
+              </label>
+              <label className="field">
+                <span>Couple Adjustment (%)</span>
+                <input
+                  type="number"
+                  min="-90"
+                  max="200"
+                  value={settings.therapy_pricing_couple_pct ?? '25'}
+                  onChange={(e) => setSettings({ ...settings, therapy_pricing_couple_pct: e.target.value })}
+                />
+              </label>
+            </div>
+            <div className="small muted" style={{ background: 'var(--canvas)', padding: '10px 14px', borderRadius: 10 }}>
+              Preview on a <strong>₹1,500</strong> base fee:&nbsp;
+              Adult <strong>₹{Math.max(1, Math.round(1500 * (100 + (parseFloat(settings.therapy_pricing_adult_pct) || 0)) / 100)).toLocaleString('en-IN')}</strong> ·{' '}
+              Student <strong>₹{Math.max(1, Math.round(1500 * (100 + (parseFloat(settings.therapy_pricing_student_pct) || 0)) / 100)).toLocaleString('en-IN')}</strong> ·{' '}
+              Couple <strong>₹{Math.max(1, Math.round(1500 * (100 + (parseFloat(settings.therapy_pricing_couple_pct) || 0)) / 100)).toLocaleString('en-IN')}</strong>
+            </div>
           </div>
 
           {/* Platform Platform Fees */}

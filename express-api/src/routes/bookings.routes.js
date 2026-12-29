@@ -17,6 +17,12 @@ const { isSlotAllowedBySchedule, invalidateTherapistSlotsCache } = require('../l
 const { formatSessionId } = require('../lib/payouts');
 const { logBookingEvent, getBookingEvents } = require('../lib/bookingHistory');
 const {
+  normalizeClientCategory,
+  getPricingSettingsMap,
+  computeTherapyFeePaise,
+  verifyBookingInvite,
+} = require('../lib/pricing');
+const {
   isDailyConfigured,
   isDailyUrl,
   extractDailyRoomName,
@@ -43,16 +49,79 @@ async function enrichWithTherapists(bookings) {
   }));
 }
 
+// ─── Eligibility check: free 15-min call completed with this therapist OR valid invite link ─
+router.get('/eligibility', authenticate, async (req, res, next) => {
+  try {
+    const { therapistId, therapistSlug, invite } = req.query || {};
+    const therapist = therapistId
+      ? await prisma.therapist.findUnique({ where: { id: String(therapistId) } })
+      : therapistSlug
+        ? await prisma.therapist.findUnique({ where: { slug: String(therapistSlug) } })
+        : null;
+    if (!therapist) return res.status(404).json({ message: 'Therapist not found.' });
+
+    const role = String(req.user.role || '').toUpperCase();
+    const isAdmin = ['ADMIN', 'OWNER'].includes(role);
+    const completedDiscovery = await prisma.booking.findFirst({
+      where: {
+        userId: req.user.id,
+        therapistId: therapist.id,
+        type: 'discovery',
+        status: { in: ['completed', 'COMPLETED'] },
+      },
+      select: { id: true },
+    });
+    const hasCompletedDiscovery = Boolean(completedDiscovery);
+    const validInvite = Boolean(invite && verifyBookingInvite(String(invite), therapist.id, req.user?.email));
+    const pricing = await getPricingSettingsMap();
+
+    res.set('Cache-Control', 'no-store');
+    res.json({
+      therapistId: therapist.id,
+      therapistSlug: therapist.slug,
+      eligibleForFullSession: Boolean(hasCompletedDiscovery || validInvite || isAdmin),
+      hasCompletedDiscovery,
+      validInvite,
+      discoveryEnabled: Boolean(therapist.discoveryEnabled),
+      baseFeePaise: therapist.feePaise ?? null,
+      sessionMinutes: therapist.sessionMinutes ?? null,
+      pricing,
+    });
+  } catch (err) { next(err); }
+});
+
 // ─── Create booking (Redis mutex + PostgreSQL unique partial index = zero double-booking) ─
 router.post('/', authenticate, async (req, res, next) => {
   try {
-    const { therapistSlug, startsAt, type, customerPhone } = req.body;
+    const { therapistSlug, startsAt, type, customerPhone, clientCategory, inviteToken } = req.body;
     if (!therapistSlug || !startsAt) return res.status(400).json({ message: 'therapistSlug and startsAt required.' });
 
     const therapist = await prisma.therapist.findUnique({ where: { slug: therapistSlug } });
     if (!therapist || !therapist.active) return res.status(404).json({ message: 'Therapist not found.' });
 
     const isDiscovery = type === 'discovery';
+    const role = String(req.user.role || '').toUpperCase();
+    const isAdmin = ['ADMIN', 'OWNER'].includes(role);
+
+    if (!isDiscovery && !isAdmin) {
+      const completedDiscovery = await prisma.booking.findFirst({
+        where: {
+          userId: req.user.id,
+          therapistId: therapist.id,
+          type: 'discovery',
+          status: { in: ['completed', 'COMPLETED'] },
+        },
+        select: { id: true },
+      });
+      const validInvite = Boolean(inviteToken && verifyBookingInvite(String(inviteToken), therapist.id, req.user?.email));
+      if (!completedDiscovery && !validInvite) {
+        return res.status(403).json({
+          code: 'DISCOVERY_REQUIRED',
+          message: 'Please complete a free 15-minute matching call with this therapist first to unlock full sessions.',
+        });
+      }
+    }
+
     const durationMins = isDiscovery ? 15 : (therapist.sessionMinutes || 50);
     const start = new Date(startsAt);
     const minLeadMs = process.env.ALLOW_IMMEDIATE_TEST_SLOT !== 'false' ? -60_000 : 30 * 60_000;
@@ -60,9 +129,12 @@ router.post('/', authenticate, async (req, res, next) => {
       return res.status(400).json({ code: 'PAST_SLOT', message: 'This date or time has already passed. Please select a valid future slot.' });
     }
     const end = new Date(start.getTime() + durationMins * 60000);
-    const amountPaise = isDiscovery
-      ? (therapist.discoveryFeePaise || 0)
-      : (therapist.feePaise || 0);
+    const pricingMap = await getPricingSettingsMap();
+    const normalizedCategory = normalizeClientCategory(clientCategory);
+    const feeCalc = isDiscovery
+      ? { baseFeePaise: 0, finalFeePaise: therapist.discoveryFeePaise || 0, category: normalizedCategory, adjustmentPct: 0 }
+      : computeTherapyFeePaise(therapist.feePaise || 0, normalizedCategory, pricingMap);
+    const amountPaise = feeCalc.finalFeePaise;
 
     // Atomic distributed lock on this therapist + slot prevents concurrent double-booking
     const slotLockKey = `lock:slot:${therapist.id}:${start.toISOString()}`;
@@ -162,11 +234,20 @@ router.post('/', authenticate, async (req, res, next) => {
             type: isDiscovery ? 'discovery' : 'session',
             startsAt: start,
             endsAt: end,
+            clientCategory: feeCalc.category,
             amountPaise,
             status: initialStatus,
             meetingLink,
             customerPhone: customerPhone ? String(customerPhone).trim().slice(0, 32) : null,
           },
+        });
+        logBookingEvent({
+          bookingId: booking.id,
+          eventType: 'BOOKING_CREATED',
+          actorRole: 'CUSTOMER',
+          actorName: req.user?.email || 'Customer',
+          summary: `${isDiscovery ? 'Free 15-min discovery call' : 'Full session'} booked (${feeCalc.category}${!isDiscovery && feeCalc.adjustmentPct ? ` ${feeCalc.adjustmentPct > 0 ? '+' : ''}${feeCalc.adjustmentPct}%` : ''}) · ₹${(amountPaise / 100).toLocaleString('en-IN')}.`,
+          meta: { clientCategory: feeCalc.category, baseFeePaise: feeCalc.baseFeePaise, adjustmentPct: feeCalc.adjustmentPct, amountPaise },
         });
       } catch (dbErr) {
         if (dbErr.code === 'P2002') {
@@ -484,7 +565,7 @@ router.get('/:id/join', authenticate, async (req, res, next) => {
         `booking:waiting:${booking.id}`,
         { name: user?.name || user?.email || 'Client', at: new Date().toISOString() },
         90
-      ).catch(() => {});
+      ).catch(() => { });
       return res.json({
         provider: isDailyConfigured() && isDailyUrl(roomUrl) ? 'daily' : 'external',
         role: 'guest',
@@ -507,7 +588,7 @@ router.get('/:id/join', authenticate, async (req, res, next) => {
       UPDATE bookings
       SET "customerJoinedAt" = COALESCE("customerJoinedAt", NOW())
       WHERE id = ${booking.id}::uuid
-    `.catch(() => {});
+    `.catch(() => { });
     logBookingEvent({
       bookingId: booking.id,
       eventType: 'CUSTOMER_JOINED',
@@ -588,7 +669,7 @@ router.post('/:id/admit', authenticate, requireRole('THERAPIST', 'ADMIN', 'OWNER
     }
 
     if (booking.meetingLink && isDailyUrl(booking.meetingLink)) {
-      await unlockDailyRoomNow(booking.meetingLink).catch(() => {});
+      await unlockDailyRoomNow(booking.meetingLink).catch(() => { });
     }
 
     const admitRecord = { admittedAt: new Date().toISOString(), by: therapist?.name || req.user?.email || 'Therapist' };
@@ -632,7 +713,7 @@ router.get('/:id/live-status', authenticate, async (req, res, next) => {
         `booking:waiting:${booking.id}`,
         { name: req.user?.email || 'Client', at: new Date().toISOString() },
         90
-      ).catch(() => {});
+      ).catch(() => { });
     }
     res.set('Cache-Control', 'no-store');
     res.json({
@@ -668,6 +749,65 @@ router.get('/:id/history', authenticate, async (req, res, next) => {
     const events = await getBookingEvents(booking.id);
     res.set('Cache-Control', 'no-store');
     res.json({ bookingId: booking.id, sessionCode: formatSessionId(booking.id), events });
+  } catch (err) { next(err); }
+});
+
+// ─── Complete Session Detail Page API (owner, assigned therapist, or admin) ───
+router.get('/:id/detail', authenticate, async (req, res, next) => {
+  try {
+    const booking = await prisma.booking.findUnique({ where: { id: req.params.id } });
+    if (!booking) return res.status(404).json({ message: 'Booking not found.' });
+
+    const role = String(req.user.role || '').toUpperCase();
+    const isOwner = booking.userId === req.user.id;
+    const isAdmin = ['ADMIN', 'OWNER', 'STAFF'].includes(role);
+    let isAssignedTherapist = false;
+    if (role === 'THERAPIST') {
+      const t = await prisma.therapist.findFirst({ where: { userId: req.user.id }, select: { id: true } });
+      isAssignedTherapist = Boolean(t && t.id === booking.therapistId);
+    }
+    if (!isOwner && !isAdmin && !isAssignedTherapist) {
+      return res.status(403).json({ message: 'Access denied.' });
+    }
+
+    const [therapist, paymentAttempts, events] = await Promise.all([
+      prisma.therapist.findUnique({
+        where: { id: booking.therapistId },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          photoUrl: true,
+          credentials: true,
+          qualifications: true,
+          city: true,
+          sessionMode: true,
+          sessionMinutes: true,
+          showPrice: true,
+          feePaise: true,
+        },
+      }),
+      prisma.paymentAttempt.findMany({
+        where: { referenceId: booking.id },
+        orderBy: { createdAt: 'desc' },
+      }).catch(() => []),
+      getBookingEvents(booking.id),
+    ]);
+
+    const st = String(booking.status || '').toLowerCase();
+    const canReschedule =
+      st === 'paid_needs_reschedule' ||
+      (st === 'confirmed' && new Date(booking.startsAt).getTime() > Date.now());
+
+    res.set('Cache-Control', 'no-store');
+    res.json({
+      booking,
+      therapist,
+      paymentAttempts,
+      events,
+      canReschedule,
+      sessionCode: formatSessionId(booking.id),
+    });
   } catch (err) { next(err); }
 });
 
@@ -789,7 +929,7 @@ router.patch('/:id', authenticate, requireRole('ADMIN', 'OWNER', 'STAFF', 'THERA
 
     if (nextStatus && nextStatus !== prevStatus) {
       const therapist = await prisma.therapist.findUnique({ where: { id: existing.therapistId }, select: { slug: true } });
-      if (therapist?.slug) await invalidateTherapistSlotsCache(therapist.slug).catch(() => {});
+      if (therapist?.slug) await invalidateTherapistSlotsCache(therapist.slug).catch(() => { });
       logBookingEvent({
         bookingId: existing.id,
         eventType: 'STATUS_CHANGED',

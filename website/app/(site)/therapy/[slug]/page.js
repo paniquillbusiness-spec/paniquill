@@ -16,23 +16,47 @@ export default async function TherapistPage({ params }) {
   const [d, all] = await Promise.all([safeApi(`/therapists/${slug}`, null, { revalidate: 0 }), safeApi('/therapists', { therapists: [] }, { revalidate: 0 })]);
   if (!d) notFound();
   const t = d.therapist;
+  const initials = (t.name || 'PQ').split(/\s+/).filter(Boolean).map((x) => x[0]).join('').slice(0, 2).toUpperCase();
+  const infoItems = [
+    t.languages?.length ? ['chat', 'Languages', t.languages.join(', ')] : null,
+    t.sessionMinutes ? ['clock', 'Session', `${t.sessionMinutes} minutes`] : null,
+    t.showPrice && t.price ? ['sparkle', 'Fee', rupees(t.price)] : null,
+  ].filter(Boolean);
   return (
     <>
       <section className="section bg-sand craft" style={{ paddingTop: 40 }}>
         <div className="wrap">
           <Crumbs items={[['Home', '/'], ['Therapy', '/therapy'], [t.name]]} />
           <div className="profile-row">
-            <div className="profile-photo">{t.photo && <Image src={t.photo} alt={t.name} fill priority sizes="(max-width: 1024px) 100vw, 300px" />}</div>
+            <div className="profile-photo">
+              {t.photo ? (
+                <Image src={t.photo} alt={t.name} fill priority sizes="(max-width: 1024px) 100vw, 300px" />
+              ) : (
+                <div style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center', background: 'var(--apricot)', borderRadius: 'inherit' }}>
+                  <span style={{ width: 96, height: 96, borderRadius: '999px', background: 'var(--paper)', display: 'grid', placeItems: 'center', font: '500 32px var(--serif)', color: 'var(--ink)' }}>{initials}</span>
+                </div>
+              )}
+            </div>
             <div className="stack gap-20">
               <span className="pill sage" style={{ alignSelf: 'flex-start' }}><Icon name="shield" />Verified partner therapist</span>
               <h1 className="h1">{t.name}</h1>
-              <p className="small muted">{t.qualification}{t.years ? ` · ${t.years} years of practice` : ''}{t.city ? ` · ${t.city}` : ''}</p>
-              <div className="wrap-row">{t.specialities.map((s) => <span key={s} className="pill">{s}</span>)}</div>
-              <div className="grid g3" style={{ gap: 12 }}>
-                {[['chat', 'Languages', t.languages.join(', ')], ['clock', 'Session', '50 minutes'], ['sparkle', 'Fee', t.price ? rupees(t.price) : '₹1,500']].map(([i, k, v]) => <div key={k} className="info-box"><span><Icon name={i} /></span><p><small>{k}</small><b>{v}</b></p></div>)}
+              {(t.qualification || t.years || t.city) && (
+                <p className="small muted">
+                  {[t.qualification, t.years ? `${t.years} years of practice` : '', t.city].filter(Boolean).join(' · ')}
+                </p>
+              )}
+              {t.specialities?.length > 0 && (
+                <div className="wrap-row">{t.specialities.map((s) => <span key={s} className="pill">{s}</span>)}</div>
+              )}
+              {infoItems.length > 0 && (
+                <div className="grid g3" style={{ gap: 12 }}>
+                  {infoItems.map(([i, k, v]) => <div key={k} className="info-box"><span><Icon name={i} /></span><p><small>{k}</small><b>{v}</b></p></div>)}
+                </div>
+              )}
+              {t.bio && <p className="profile-bio">{t.bio}</p>}
+              <div className="wrap-row" style={{ gap: 12 }}>
+                <a href="#book" className="btn btn-primary">{t.discoveryEnabled === false ? 'View availability' : 'Book free 15 min call'}<Icon name="arrow" /></a>
               </div>
-              <p className="profile-bio">{t.bio}</p>
-              <div className="wrap-row" style={{ gap: 12 }}><a href="#book" className="btn btn-primary">Book a session<Icon name="arrow" /></a><a href="#book" className="btn btn-secondary">Free 15 min matching call</a></div>
             </div>
           </div>
         </div>

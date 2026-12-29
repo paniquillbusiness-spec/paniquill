@@ -1,5 +1,6 @@
 'use client';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
 import Icon from '@/components/shared/Icon';
@@ -30,7 +31,9 @@ const fmtSlot = (d) =>
     ...TZ,
   });
 
-export default function Orders() {
+function OrdersInner() {
+  const searchParams = useSearchParams();
+  const bookedId = searchParams?.get('booked') || '';
   const { data, loading } = useApi('/my/orders');
   const { data: sessionsData, loading: sessLoading, reload: reloadSessions } = useApi('/bookings/mine');
   const prods = useApi('/products').data?.products || [];
@@ -106,6 +109,14 @@ export default function Orders() {
   return (
     <div className="stack gap-24">
       <AccHead title="My" it="orders & sessions." sub="Track orders, join therapy video calls, or reschedule." />
+      {bookedId && (
+        <div className="card row between" role="status" style={{ padding: '16px 20px', background: 'var(--sage)', borderColor: 'transparent', flexWrap: 'wrap', gap: 12 }}>
+          <span><strong>Session booked!</strong> Your booking is confirmed and ready below.</span>
+          <Link href={`/account/sessions/${bookedId}`} className="btn btn-primary btn-sm">
+            View Complete Details <Icon name="arrow" />
+          </Link>
+        </div>
+      )}
       {loading ? (
         <CircleLoader label="Loading orders…" />
       ) : !orders.length ? (
@@ -180,9 +191,9 @@ export default function Orders() {
               <div key={b.id} className="card stack gap-12" style={{ padding: 24 }}>
                 <div className="row between" style={{ flexWrap: 'wrap', gap: 12 }}>
                   <div>
-                    <b className="h4" style={{ fontFamily: 'var(--serif)', fontWeight: 500, fontSize: 22 }}>
+                    <Link href={`/account/sessions/${b.id}`} className="h4" style={{ fontFamily: 'var(--serif)', fontWeight: 500, fontSize: 22, textDecoration: 'none', color: 'var(--ink)' }}>
                       {b.therapist?.name || 'Therapy Session'}
-                    </b>
+                    </Link>
                     <p className="small muted">{fmtSlot(b.startsAt)} IST · {b.type === 'discovery' ? '15 min matching call' : `${b.therapist?.sessionMinutes || 50} min session`}</p>
                   </div>
                   <span className={`pill ${tone}`} style={{ textTransform: 'capitalize' }}>
@@ -209,6 +220,9 @@ export default function Orders() {
                       {isOpen ? 'Close slots' : 'Reschedule'}
                     </button>
                   )}
+                  <Link href={`/account/sessions/${b.id}`} className="link small" style={{ alignSelf: 'center' }}>
+                    View full details <Icon name="arrow" size={14} />
+                  </Link>
                 </div>
 
                 {isOpen && (() => {
@@ -272,5 +286,13 @@ export default function Orders() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function Orders() {
+  return (
+    <Suspense fallback={<CircleLoader label="Loading orders & sessions…" />}>
+      <OrdersInner />
+    </Suspense>
   );
 }

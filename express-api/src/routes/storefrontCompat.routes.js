@@ -78,19 +78,26 @@ function formatProduct(p) {
 function formatTherapist(t) {
   const photo = t.photoUrl && (t.photoUrl.startsWith('/img/') || t.photoUrl.startsWith('/uploads/') || t.photoUrl.startsWith('http'))
     ? t.photoUrl
-    : '/img/therapistSmile.webp';
+    : null;
+  const showPrice = Boolean(t.showPrice);
+  const feePaise = t.feePaise != null ? Number(t.feePaise) : null;
   return {
     id: t.id,
     slug: t.slug,
     name: t.name,
-    qualification: t.credentials || t.qualifications || 'Licensed Therapist',
-    city: t.city || 'Online (India)',
-    years: t.yearsExperience || 5,
+    qualification: t.credentials || t.qualifications || '',
+    city: t.city || '',
+    years: t.yearsExperience ?? null,
     bio: t.fullBio || t.shortBio || '',
     photo,
-    specialities: Array.isArray(t.expertise) && t.expertise.length ? t.expertise : ['Anxiety', 'Overthinking', 'Stress'],
-    languages: Array.isArray(t.languages) && t.languages.length ? t.languages : ['English', 'Hindi'],
-    price: t.feePaise || 150000,
+    specialities: Array.isArray(t.expertise) ? t.expertise.filter(Boolean) : [],
+    languages: Array.isArray(t.languages) ? t.languages.filter(Boolean) : [],
+    sessionMinutes: t.sessionMinutes ?? null,
+    sessionMode: t.sessionMode || '',
+    showPrice,
+    price: showPrice && feePaise != null ? feePaise : null,
+    checkoutPricePaise: feePaise,
+    discoveryEnabled: Boolean(t.discoveryEnabled),
   };
 }
 

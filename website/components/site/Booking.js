@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Icon from '@/components/shared/Icon';
-import { AnimatedCheck } from '@/components/shared/ui';
+import { AnimatedCheck, CircleLoader } from '@/components/shared/ui';
 import { useAuth } from '@/components/shared/Providers';
 import { call } from '@/lib/api';
 
@@ -32,12 +32,34 @@ export default function Booking({ therapist, slots: initialSlots }) {
   const [day, setDay] = useState(slots[0] ? first : null);
   const [slot, setSlot] = useState(null);
   const [mode, setMode] = useState(null);
-  const [f, setF] = useState({ name: user?.name || '', email: user?.email || '', phone: '', notes: '' });
+  const [f, setF] = useState({ name: user?.name || '', email: user?.email || '', phone: '', notes: '', clientCategory: user?.prefs?.clientCategory || 'adult' });
   const [state, setState] = useState({ busy: false, error: '', done: null, paidRecovery: null });
+  const [eligibility, setEligibility] = useState(null);
+  const [eligLoading, setEligLoading] = useState(false);
   const busyRef = useRef(false);
   const doneRef = useRef(null);
   busyRef.current = Boolean(state.busy || state.done);
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
+
+  useEffect(() => {
+    if (user?.prefs?.clientCategory) {
+      setF((x) => ({ ...x, clientCategory: user.prefs.clientCategory }));
+    }
+  }, [user?.prefs?.clientCategory]);
+
+  useEffect(() => {
+    if (!user?.id) {
+      setEligibility(null);
+      return;
+    }
+    let active = true;
+    setEligLoading(true);
+    call(`/api/bookings/eligibility?therapistSlug=${encodeURIComponent(therapist.slug)}`)
+      .then((d) => { if (active) setEligibility(d); })
+      .catch(() => {})
+      .finally(() => { if (active) setEligLoading(false); });
+    return () => { active = false; };
+  }, [user?.id, therapist.slug]);
 
   useEffect(() => {
     if (state.done && doneRef.current) {
@@ -109,13 +131,13 @@ export default function Booking({ therapist, slots: initialSlots }) {
         </p>
         <p className="small soft">Your private video session link has been sent to your email.</p>
         <div className="wrap-row" style={{ justifyContent: 'center', gap: 12 }}>
-          {(bookingId || meetUrl) && (
-            <button type="button" onClick={openSession} className="btn btn-primary">
-              Join video session <Icon name="arrow" />
-            </button>
+          {bookingId && (
+            <Link href={`/account/sessions/${bookingId}`} className="btn btn-primary">
+              View Session Details <Icon name="arrow" />
+            </Link>
           )}
           <Link href="/account/orders#sessions" className="btn btn-secondary">
-            View &amp; manage in My Sessions
+            Go to My Sessions
           </Link>
         </div>
       </div>
@@ -148,6 +170,7 @@ export default function Booking({ therapist, slots: initialSlots }) {
             therapistSlug: therapist.slug,
             startsAt: slot,
             type: 'session',
+            clientCategory: f.clientCategory || 'adult',
             customerPhone: f.phone || undefined,
           },
         });
@@ -227,10 +250,12 @@ export default function Booking({ therapist, slots: initialSlots }) {
           therapistSlug: therapist.slug,
           startsAt: slot,
           type: 'discovery',
+          clientCategory: f.clientCategory || 'adult',
           customerPhone: f.phone || undefined,
         },
       });
       setState({ busy: false, error: '', done: r, paidRecovery: null });
+      setTimeout(() => { router.push(`/account/orders?booked=${r.id}#sessions`); }, 1600);
     } catch (err) {
       if (err.code === 'PAID_SLOT_UNAVAILABLE' && err.data?.bookingId) {
         setState({
@@ -256,6 +281,8 @@ export default function Booking({ therapist, slots: initialSlots }) {
     setTimeout(() => document.getElementById('bk-name')?.focus(), 50);
   };
 
+  const isEligible = Boolean(eligibility?.eligibleForFullSession);
+
   return (
     <div className="booking">
       <div className="stack gap-16">
@@ -273,7 +300,29 @@ export default function Booking({ therapist, slots: initialSlots }) {
           {day ? <>
             <b>Available on {fmtDay(day + 'T12:00:00+05:30').replace(',', '')}</b>
             <div className="wrap-row" role="group" aria-label="Choose a time">{daySlots.map((s) => <button key={s} className="pill" aria-pressed={s === slot} onClick={() => setSlot(s)}>{fmtTime(s)}</button>)}</div>
-            <button className="btn btn-primary" style={{ alignSelf: 'flex-start' }} disabled={!slot} onClick={() => start('session')}>Book full session<Icon name="arrow" /></button>
+            {eligLoading ? (
+              <CircleLoader size={18} inline label="Checking booking eligibility…" />
+            ) : isEligible ? (
+              <Link href={`/therapy/${therapist.slug}/book`} className="btn btn-primary" style={{ alignSelf: 'flex-start' }}>
+                Book full session<Icon name="arrow" />
+              </Link>
+            ) : (
+              <div className="stack gap-8">
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  style={{ alignSelf: 'flex-start' }}
+                  disabled={!slot}
+                  onClick={() => start('free')}
+                >
+                  {user ? 'Book free 15-min call' : 'Log in to book free 15-min call'}
+                  <Icon name="arrow" />
+                </button>
+                <p className="small muted" style={{ margin: 0 }}>
+                  New to {therapist.name}? Full sessions unlock automatically after your free 15-minute matching call.
+                </p>
+              </div>
+            )}
           </> : <p className="soft">No open times in the next two weeks. Please check back soon, or <Link className="link" href="/contact">write to us</Link>.</p>}
         </div>
       </div>
@@ -282,7 +331,7 @@ export default function Booking({ therapist, slots: initialSlots }) {
         <h3>{mode === 'session' ? <>Book a <em>full session</em></> : <>15 minute <em>matching call</em></>}</h3>
         <p>{mode === 'session' ? `${therapist.sessionMinutes || 50} minutes by video with ${therapist.name}. Your private video link is sent immediately by email.` : `A short, no pressure video chat to see if you and ${therapist.name} feel like a good fit before booking a full session.`}</p>
         {!mode ? <>
-          <ul>{['15 minutes, free', 'Google Meet link in your account', 'No payment needed', 'Reschedule anytime >1hr before'].map((x) => <li key={x}><Icon name="sparkle" />{x}</li>)}</ul>
+          <ul>{['15 minutes, free', 'Private encrypted video room', 'No payment needed', 'Unlocks full sessions once completed'].map((x) => <li key={x}><Icon name="sparkle" />{x}</li>)}</ul>
           <button type="button" className="btn btn-dark" style={{ alignSelf: 'flex-start' }} onClick={() => start('free')}>
             {user ? 'Book matching call' : 'Log in to book call'}
             <Icon name="arrow" />
@@ -293,6 +342,11 @@ export default function Booking({ therapist, slots: initialSlots }) {
             <input id="bk-name" className="input" aria-label="Your name" placeholder="Your name" required value={f.name} onChange={set('name')} />
             <input className="input" aria-label="Email" type="email" placeholder="Email" required value={f.email} onChange={set('email')} />
           </div>
+          <select className="input" aria-label="Client category" value={f.clientCategory || 'adult'} onChange={set('clientCategory')}>
+            <option value="adult">Category: Adult</option>
+            <option value="student">Category: Student</option>
+            <option value="couple">Category: Couple</option>
+          </select>
           <input className="input" aria-label="Phone (optional)" placeholder="WhatsApp / Phone (optional)" value={f.phone} onChange={set('phone')} />
           <textarea className="textarea" aria-label="Anything you would like them to know (optional)" placeholder="Anything you would like them to know (optional)" style={{ minHeight: 72 }} value={f.notes} onChange={set('notes')} />
           {state.paidRecovery && (

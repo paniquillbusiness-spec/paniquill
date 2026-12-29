@@ -40,7 +40,8 @@ async function createDailyRoom({ bookingId, startsAt, endsAt, isDiscovery = fals
   const startMs = new Date(startsAt).getTime();
   const endMs = new Date(endsAt).getTime();
   const leadSec = isDiscovery ? 5 * 60 : 10 * 60;
-  const graceSec = isDiscovery ? 5 * 60 : 15 * 60;
+  // Never abruptly close/eject participants — allow generous 4-hour room ceiling for extensions
+  const graceSec = 4 * 3600;
 
   const isImmediateTest = process.env.ALLOW_IMMEDIATE_TEST_SLOT !== 'false' && (startMs - Date.now()) <= 20 * 60_000;
   const nbf = isImmediateTest
@@ -64,7 +65,7 @@ async function createDailyRoom({ bookingId, startsAt, endsAt, isDiscovery = fals
         properties: {
           nbf,
           exp,
-          eject_at_room_exp: true,
+          eject_at_room_exp: false,
           max_participants: 2,
           enable_knocking: true,
           enable_chat: true,
@@ -156,12 +157,11 @@ async function unlockDailyRoomNow(roomUrlOrName) {
   }
 }
 
-async function extendDailyRoom(roomUrlOrName, newEndsAt, isDiscovery = false) {
+async function extendDailyRoom(roomUrlOrName, newEndsAt) {
   if (!isDailyConfigured() || !roomUrlOrName || !newEndsAt) return false;
   const roomName = isDailyUrl(roomUrlOrName) ? extractDailyRoomName(roomUrlOrName) : roomUrlOrName;
   if (!roomName) return false;
-  const graceSec = isDiscovery ? 5 * 60 : 15 * 60;
-  const exp = Math.floor(new Date(newEndsAt).getTime() / 1000) + graceSec;
+  const exp = Math.floor(new Date(newEndsAt).getTime() / 1000) + 4 * 3600;
   try {
     const res = await fetch(`${DAILY_API_BASE}/rooms/${encodeURIComponent(roomName)}`, {
       method: 'POST',

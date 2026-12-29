@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import Icon from './Icon';
+import TherapistCard from './TherapistCard';
 import { rupees } from '@/lib/api';
+
+export { TherapistCard };
 
 // Heading where one phrase is set in terracotta italic, like the designs.
 export function Title({ as: Tag = 'h2', className = 'h2', text, it, ...rest }) {
@@ -74,26 +77,6 @@ export function ProductCard({ p }) {
       </div>
       <p className="small soft">{p.tagline}</p>
     </Link>
-  );
-}
-
-export function TherapistCard({ t }) {
-  const initials = t.name.split(' ').map((x) => x[0]).join('').slice(0, 2);
-  return (
-    <div className="tcard">
-      <Link href={`/therapy/${t.slug}`} className="tcard-img" aria-label={`${t.name}, view profile`}>
-        {t.photo ? <Image src={t.photo} alt={t.name} fill sizes="(max-width: 640px) 100vw, 25vw" /> : <span className="tcard-initials"><b>{initials}</b></span>}
-      </Link>
-      <div className="tcard-body">
-        <h3>{t.name}</h3>
-        <p className="small muted">{t.qualification}</p>
-        <div className="tcard-chips">{t.specialities.slice(0, 2).map((x) => <span key={x}>{x}</span>)}</div>
-        <div className="tcard-meta"><span><Icon name="clock" />50 min</span><span><Icon name="users" />Video</span></div>
-        <b className="tcard-fee">{t.price ? rupees(t.price) : '₹1,500'} per session</b>
-        <Link href={`/therapy/${t.slug}#book`} className="btn btn-primary btn-block">Book a session<Icon name="arrow" /></Link>
-        <Link href={`/therapy/${t.slug}`} className="link">View profile <Icon name="arrow" /></Link>
-      </div>
-    </div>
   );
 }
 

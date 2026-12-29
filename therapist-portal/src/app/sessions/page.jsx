@@ -33,8 +33,38 @@ export default function TherapistSessionsPage() {
   const [joiningId, setJoiningId] = useState('');
   const [completingId, setCompletingId] = useState('');
   const [unlockingId, setUnlockingId] = useState('');
+  const [invitingId, setInvitingId] = useState('');
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
+
+  async function handleShareBookingLink(booking) {
+    setInvitingId(booking.id);
+    setError('');
+    setNotice('');
+    try {
+      const res = await fetch('/api/therapist/invite-link', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          clientEmail: booking.user?.email || '',
+          clientName: booking.user?.name || 'there',
+          sendEmail: Boolean(booking.user?.email),
+        }),
+      });
+      if (!res.ok) throw new Error(await parseApiError(res, 'Could not generate booking link'));
+      const data = await res.json();
+      navigator.clipboard?.writeText(data.bookingUrl).catch(() => {});
+      setNotice(
+        data.emailSent
+          ? `Paid booking link copied & emailed to ${booking.user?.email}.`
+          : `Paid booking link copied to clipboard: ${data.bookingUrl}`
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setInvitingId('');
+    }
+  }
 
   async function handleReopenCompleted(booking, nextStatus = 'paid_needs_reschedule') {
     setUnlockingId(booking.id);
@@ -201,6 +231,16 @@ export default function TherapistSessionsPage() {
                       <Link href={`/clients?id=${b.user.id}&booking=${b.id}`} className="btn btn--sm btn--ghost">
                         Notes &amp; history
                       </Link>
+                    )}
+                    {st !== 'cancelled' && (
+                      <button
+                        type="button"
+                        className="btn btn--sm btn--ghost"
+                        disabled={invitingId === b.id}
+                        onClick={() => handleShareBookingLink(b)}
+                      >
+                        {invitingId === b.id ? 'Creating link…' : 'Share Booking Link'}
+                      </button>
                     )}
                     {st === 'completed' && (
                       <button

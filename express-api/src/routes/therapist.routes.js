@@ -19,6 +19,7 @@ const {
 } = require('../lib/dailyVideo');
 const { formatSessionId, ensurePayoutForBooking, syncAndAutoReleasePayouts } = require('../lib/payouts');
 const { logBookingEvent } = require('../lib/bookingHistory');
+const { signBookingInvite } = require('../lib/pricing');
 
 function makeClientCode(userId) {
   return `PQ-${String(userId || '').replace(/-/g, '').slice(0, 6).toUpperCase()}`;
@@ -469,6 +470,40 @@ router.post('/bookings/:id/allow-reschedule', async (req, res, next) => {
     }
 
     res.json({ ok: true, sessionCode, status: 'paid_needs_reschedule' });
+  } catch (err) { next(err); }
+});
+
+// ─── Therapist: Generate & Optionally Email Direct Paid Booking Invite Link ──
+router.post('/invite-link', async (req, res, next) => {
+  try {
+    const t = await getTherapist(req);
+    if (!t) return res.status(404).json({ message: 'Therapist not found.' });
+
+    const clientEmail = String(req.body?.clientEmail || '').trim().toLowerCase();
+    const clientName = String(req.body?.clientName || 'there').trim();
+    const sendEmail = req.body?.sendEmail !== false;
+
+    const token = signBookingInvite(t.id, clientEmail);
+    const siteUrl = (process.env.WEBSITE_URL || 'https://www.paniquill.com').replace(/\/$/, '');
+    const bookingUrl = `${siteUrl}/therapy/${t.slug}/book?invite=${encodeURIComponent(token)}`;
+
+    let emailSent = false;
+    if (sendEmail && clientEmail && clientEmail.includes('@')) {
+      try {
+        await sendMail({
+          from: `"Paniquill Therapy" <${process.env.EMAIL_FROM_THERAPY || process.env.EMAIL_FROM || 'therapist@paniquill.com'}>`,
+          to: clientEmail,
+          subject: `Book your full therapy session with ${t.name} — Paniquill`,
+          html: `<!doctype html><html><body style="margin:0;padding:24px;background:#faf7f4;font-family:system-ui,-apple-system,sans-serif;color:#122640"><div style="max-width:540px;margin:0 auto;background:#fff;border:1px solid #e9dfd5;border-radius:18px;overflow:hidden"><div style="background:#24192a;padding:22px 26px;color:#fff"><strong style="letter-spacing:0.14em;font-size:12px">PANIQUILL THERAPY</strong><h2 style="margin:8px 0 0;font-weight:500;font-size:20px">Your Session Booking Link Is Ready</h2></div><div style="padding:24px 26px;line-height:1.6;font-size:15px"><p style="margin:0 0 14px">Hi ${clientName},</p><p style="margin:0 0 16px">Thank you for meeting with <strong>${t.name}</strong>. You are now ready to book and confirm your full therapy session at your preferred date and time.</p><p style="margin:0 0 20px"><a href="${bookingUrl}" style="display:inline-block;background:#122640;color:#fff;text-decoration:none;padding:12px 22px;border-radius:999px;font-weight:600;font-size:14px">Choose Slot &amp; Complete Booking →</a></p><p style="margin:0;font-size:13px;color:#64748b">You can select your category (Adult, Student, or Couple) during checkout to see your applicable fee.</p></div></div></body></html>`,
+          text: `Hi ${clientName},\n\nYou are invited to book your full therapy session with ${t.name}.\nChoose a slot and complete payment here: ${bookingUrl}`,
+        });
+        emailSent = true;
+      } catch {
+        emailSent = false;
+      }
+    }
+
+    res.json({ ok: true, bookingUrl, emailSent });
   } catch (err) { next(err); }
 });
 

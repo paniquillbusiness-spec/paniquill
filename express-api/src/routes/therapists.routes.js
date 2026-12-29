@@ -449,12 +449,13 @@ function pickTherapistFields(body = {}) {
   }
   if (body.yearsExperience !== undefined) data.yearsExperience = body.yearsExperience === '' || body.yearsExperience === null ? null : (parseInt(body.yearsExperience, 10) || 0);
   if (body.feePaise !== undefined) data.feePaise = body.feePaise === '' || body.feePaise === null ? null : (parseInt(body.feePaise, 10) || 0);
-  if (body.sessionMinutes !== undefined) data.sessionMinutes = body.sessionMinutes === '' || body.sessionMinutes === null ? 50 : (parseInt(body.sessionMinutes, 10) || 50);
+  if (body.sessionMinutes !== undefined) data.sessionMinutes = body.sessionMinutes === '' || body.sessionMinutes === null ? null : (parseInt(body.sessionMinutes, 10) || null);
   if (body.commissionPct !== undefined) data.commissionPct = body.commissionPct === '' || body.commissionPct === null ? 20 : (parseInt(body.commissionPct, 10) || 20);
   if (body.sortOrder !== undefined) data.sortOrder = parseInt(body.sortOrder, 10) || 0;
   if (body.expertise !== undefined) data.expertise = Array.isArray(body.expertise) ? body.expertise.map((s) => String(s).trim()).filter(Boolean) : [];
   if (body.languages !== undefined) data.languages = Array.isArray(body.languages) ? body.languages.map((s) => String(s).trim()).filter(Boolean) : [];
   if (body.discoveryEnabled !== undefined) data.discoveryEnabled = Boolean(body.discoveryEnabled);
+  if (body.showPrice !== undefined) data.showPrice = Boolean(body.showPrice);
   if (body.active !== undefined) data.active = Boolean(body.active);
   if (body.agreementSignedAt !== undefined) {
     data.agreementSignedAt = body.agreementSignedAt ? new Date(body.agreementSignedAt) : null;

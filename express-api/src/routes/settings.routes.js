@@ -22,6 +22,9 @@ const PUBLIC_KEYS = [
   'helpline_name',
   'helpline_number',
   'social_links',
+  'therapy_pricing_adult_pct',
+  'therapy_pricing_student_pct',
+  'therapy_pricing_couple_pct',
 ];
 
 const ALLOWED_SETTING_KEYS = new Set([
@@ -38,6 +41,9 @@ const ALLOWED_SETTING_KEYS = new Set([
   'shiprocket_password',
   'shiprocket_pickup_location',
   'platform_commission_pct',
+  'therapy_pricing_adult_pct',
+  'therapy_pricing_student_pct',
+  'therapy_pricing_couple_pct',
 ]);
 
 const EMAIL_RE = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[a-zA-Z]{2,}$/;
@@ -92,6 +98,9 @@ router.get('/public', async (_req, res, next) => {
       support_hours: 'Mon–Sat, 10am–6pm IST',
       helpline_name: 'Tele-MANAS (Govt. of India)',
       helpline_number: '14416 / 1800-891-4416',
+      therapy_pricing_adult_pct: '0',
+      therapy_pricing_student_pct: '-20',
+      therapy_pricing_couple_pct: '25',
     };
     rows.forEach((r) => { if (r.value) map[r.key] = r.value; });
     await cacheSet(ck, map, 60).catch(() => {});

@@ -22,10 +22,10 @@ const BLANK_THERAPIST = {
   agreementDocUrl: '',
   agreementSignedAt: '',
   expertise: '',
-  languages: 'English, Hindi',
-  sessionMode: 'Online',
-  feeRupees: '1500',
-  sessionMinutes: '50',
+  languages: '',
+  sessionMode: '',
+  feeRupees: '',
+  sessionMinutes: '',
   shortBio: '',
   fullBio: '',
   meetingLink: '',
@@ -35,6 +35,7 @@ const BLANK_THERAPIST = {
   panNumber: '',
   commissionPct: '20',
   discoveryEnabled: true,
+  showPrice: false,
   active: true,
   createPortalAccount: true,
 };
@@ -111,9 +112,9 @@ export default function AdminTherapistsPage() {
       agreementSignedAt: t.agreementSignedAt ? String(t.agreementSignedAt).slice(0, 10) : '',
       expertise: Array.isArray(t.expertise) ? t.expertise.join(', ') : '',
       languages: Array.isArray(t.languages) ? t.languages.join(', ') : '',
-      sessionMode: t.sessionMode || 'Online',
+      sessionMode: t.sessionMode || '',
       feeRupees: t.feePaise != null ? String(t.feePaise / 100) : '',
-      sessionMinutes: t.sessionMinutes != null ? String(t.sessionMinutes) : '50',
+      sessionMinutes: t.sessionMinutes != null ? String(t.sessionMinutes) : '',
       shortBio: t.shortBio || '',
       fullBio: t.fullBio || '',
       meetingLink: t.meetingLink || '',
@@ -123,6 +124,7 @@ export default function AdminTherapistsPage() {
       panNumber: t.panNumber || '',
       commissionPct: t.commissionPct != null ? String(t.commissionPct) : '20',
       discoveryEnabled: Boolean(t.discoveryEnabled),
+      showPrice: Boolean(t.showPrice),
       active: Boolean(t.active),
       createPortalAccount: !t.userId,
     });
@@ -187,9 +189,9 @@ export default function AdminTherapistsPage() {
       agreementSignedAt: form.agreementSignedAt || null,
       expertise: form.expertise.split(',').map((s) => s.trim()).filter(Boolean),
       languages: form.languages.split(',').map((s) => s.trim()).filter(Boolean),
-      sessionMode: form.sessionMode || 'Online',
+      sessionMode: form.sessionMode || '',
       feePaise: form.feeRupees !== '' ? Math.round(parseFloat(form.feeRupees) * 100) : null,
-      sessionMinutes: form.sessionMinutes !== '' ? parseInt(form.sessionMinutes, 10) : 50,
+      sessionMinutes: form.sessionMinutes !== '' ? parseInt(form.sessionMinutes, 10) : null,
       shortBio: form.shortBio.trim(),
       fullBio: form.fullBio.trim(),
       meetingLink: form.meetingLink.trim() || null,
@@ -199,6 +201,7 @@ export default function AdminTherapistsPage() {
       panNumber: form.panNumber.trim().toUpperCase() || null,
       commissionPct: form.commissionPct !== '' ? parseInt(form.commissionPct, 10) : 20,
       discoveryEnabled: form.discoveryEnabled,
+      showPrice: Boolean(form.showPrice),
       active: form.active,
       createPortalAccount: editing === 'new' ? form.createPortalAccount : false,
     };
@@ -492,6 +495,7 @@ export default function AdminTherapistsPage() {
                 <label className="field">
                   <span>Session Mode</span>
                   <select value={form.sessionMode} onChange={(e) => setForm({ ...form, sessionMode: e.target.value })}>
+                    <option value="">Select mode (optional)</option>
                     <option value="Online">Online (Video)</option>
                     <option value="In-Person">In-Person</option>
                     <option value="Hybrid">Hybrid</option>
@@ -552,6 +556,10 @@ export default function AdminTherapistsPage() {
                 <label className="check">
                   <input type="checkbox" checked={form.discoveryEnabled} onChange={(e) => setForm({ ...form, discoveryEnabled: e.target.checked })} />
                   <span>Enable 15-min Discovery Call</span>
+                </label>
+                <label className="check">
+                  <input type="checkbox" checked={Boolean(form.showPrice)} onChange={(e) => setForm({ ...form, showPrice: e.target.checked })} />
+                  <span>Show Session Price on Public Website</span>
                 </label>
                 <label className="check">
                   <input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} />
@@ -616,10 +624,10 @@ export default function AdminTherapistsPage() {
                 <div className="rv-grid">
                   <div><span>Expertise</span><strong>{form.expertise || '—'}</strong></div>
                   <div><span>Languages</span><strong>{form.languages || '—'}</strong></div>
-                  <div><span>Session Fee &amp; Mode</span><strong>{form.feeRupees ? `₹${form.feeRupees}` : '—'} · {form.sessionMinutes || 50}m · {form.sessionMode}</strong></div>
+                  <div><span>Session Fee &amp; Mode</span><strong>{form.feeRupees ? `₹${form.feeRupees}` : '—'}{form.sessionMinutes ? ` · ${form.sessionMinutes}m` : ''}{form.sessionMode ? ` · ${form.sessionMode}` : ''}</strong></div>
                   <div><span>Bank / IFSC</span><strong>{[form.bankName, form.bankIfsc].filter(Boolean).join(' · ') || '—'}</strong></div>
                   <div><span>PAN / Commission</span><strong>{form.panNumber || '—'} · {form.commissionPct || 20}%</strong></div>
-                  <div><span>Status</span><strong>{form.active ? 'Active' : 'Draft'} · {form.discoveryEnabled ? 'Discovery On' : 'Discovery Off'}</strong></div>
+                  <div><span>Status</span><strong>{form.active ? 'Active' : 'Draft'} · {form.discoveryEnabled ? 'Discovery On' : 'Discovery Off'} · {form.showPrice ? 'Price Visible' : 'Price Hidden'}</strong></div>
                 </div>
               </div>
             </div>
@@ -695,7 +703,15 @@ export default function AdminTherapistsPage() {
               key: 'feePaise',
               label: 'Fee',
               sortValue: (t) => t.feePaise || 0,
-              accessor: (t) => (t.feePaise ? `₹${(t.feePaise / 100).toFixed(0)}` : '—'),
+              accessor: (t) => (t.feePaise ? `₹${(t.feePaise / 100).toFixed(0)} (${t.showPrice ? 'Visible' : 'Hidden'})` : '—'),
+              render: (t) => (
+                <div style={{ fontSize: '0.8rem' }}>
+                  <div>{t.feePaise ? `₹${(t.feePaise / 100).toFixed(0)}` : '—'}</div>
+                  <div className="muted" style={{ fontSize: '0.7rem' }}>
+                    {t.showPrice ? 'Price Visible' : 'Price Hidden'}
+                  </div>
+                </div>
+              ),
             },
             {
               key: 'portal',

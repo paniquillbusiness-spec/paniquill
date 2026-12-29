@@ -125,6 +125,7 @@ model Therapist {
   userId           String?  @db.Uuid
   meetingLink      String?  @db.VarChar
   discoveryEnabled Boolean  @default(true)
+  showPrice        Boolean  @default(false)
   active           Boolean  @default(true)
   sortOrder        Int      @default(0)
   createdAt        DateTime @default(now()) @db.Timestamptz(6)
@@ -174,6 +175,7 @@ model Booking {
   startsAt        DateTime  @db.Timestamptz(6)
   endsAt          DateTime  @db.Timestamptz(6)
   status          String    @default("pending") @db.VarChar
+  clientCategory  String    @default("adult") @db.VarChar(24)
   amountPaise     Int       @default(0)
   gatewayOrderId  String?   @db.VarChar
   paymentRef      String?   @db.VarChar

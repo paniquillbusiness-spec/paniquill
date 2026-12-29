@@ -50,6 +50,27 @@ export default function TherapistVideoConsolePage() {
   // Complete session
   const [completing, setCompleting] = useState(false);
   const warned5Ref = useRef(false);
+  const warned1Ref = useRef(false);
+  const warned0Ref = useRef(false);
+
+  const playSoftChime = useCallback((freq = 660) => {
+    try {
+      const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
+      if (!AC) return;
+      const ctx = new AC();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.08, ctx.currentTime + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.55);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.6);
+    } catch { /* audio context blocked before user gesture */ }
+  }, []);
 
   const showToast = useCallback((msg) => {
     setToast(msg);
@@ -107,6 +128,8 @@ export default function TherapistVideoConsolePage() {
         if (st.endsAt && st.endsAt !== session.endsAt) {
           setSession((prev) => (prev ? { ...prev, endsAt: st.endsAt, status: st.status } : prev));
           warned5Ref.current = false;
+          warned1Ref.current = false;
+          warned0Ref.current = false;
           showToast('Customer paid — session time extended!');
         }
         setPendingExt(st.pendingExtension || null);
@@ -130,13 +153,25 @@ export default function TherapistVideoConsolePage() {
   }, []);
 
   const endsMs = session?.endsAt ? new Date(session.endsAt).getTime() : 0;
-  const remainingMs = endsMs ? Math.max(0, endsMs - nowMs) : 0;
+  const rawRemainingMs = endsMs ? endsMs - nowMs : 0;
+  const remainingMs = Math.max(0, rawRemainingMs);
+  const overtimeMs = endsMs && rawRemainingMs < 0 ? Math.abs(rawRemainingMs) : 0;
   useEffect(() => {
-    if (session && !endedView && remainingMs > 0 && remainingMs <= 5 * 60_000 && !warned5Ref.current) {
+    if (!session || endedView || !endsMs) return;
+    if (remainingMs > 60_000 && remainingMs <= 5 * 60_000 && !warned5Ref.current) {
       warned5Ref.current = true;
-      showToast('5 minutes remaining — use "+ Extend" if you wish to continue.');
+      playSoftChime(587);
+      showToast('5 minutes remaining — wrap up or use "+ Extend" to continue.');
+    } else if (remainingMs > 0 && remainingMs <= 60_000 && !warned1Ref.current) {
+      warned1Ref.current = true;
+      playSoftChime(698);
+      showToast('1 minute remaining — the call will stay open until you end it.');
+    } else if (rawRemainingMs <= 0 && !warned0Ref.current) {
+      warned0Ref.current = true;
+      playSoftChime(784);
+      showToast('Scheduled time reached — call remains open. Click "+ Extend" or "End & Complete".');
     }
-  }, [session, endedView, remainingMs, showToast]);
+  }, [session, endedView, endsMs, remainingMs, rawRemainingMs, playSoftChime, showToast]);
 
   function selectExtPreset(mins) {
     setExtMins(mins);
@@ -253,9 +288,9 @@ export default function TherapistVideoConsolePage() {
 
         <div className="tp-right">
           {session && !endedView && (
-            <div className={`tp-timer tp-timer--${timerTone}`}>
+            <div className={`tp-timer tp-timer--${timerTone}`} title="Call stays open until you click End & Complete">
               <span className="tp-dot" />
-              <span>{remainingMs > 0 ? `${formatCountdown(remainingMs)} left` : 'Time reached'}</span>
+              <span>{overtimeMs > 0 ? `+${formatCountdown(overtimeMs)} over` : `${formatCountdown(remainingMs)} left`}</span>
             </div>
           )}
 

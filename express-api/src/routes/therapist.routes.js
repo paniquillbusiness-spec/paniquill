@@ -238,6 +238,7 @@ router.post('/bookings/:id/cancel', async (req, res, next) => {
 // ─── Therapist: Start / Join Session as HOST (signed Daily.co is_owner: true token) ─
 router.get('/bookings/:id/join', async (req, res, next) => {
   try {
+    res.set('Cache-Control', 'no-store');
     const t = await getTherapist(req);
     if (!t) return res.status(404).json({ message: 'Therapist not found.' });
 

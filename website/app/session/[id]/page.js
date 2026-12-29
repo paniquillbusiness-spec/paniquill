@@ -41,13 +41,15 @@ function CustomerVideoSessionInner() {
   const [toast, setToast] = useState('');
   const [pendingExt, setPendingExt] = useState(null);
   const warned5Ref = useRef(false);
+  const loadingRef = useRef(false);
 
   const loadRoom = useCallback(async (isRejoin = false) => {
-    if (!id) return;
+    if (!id || loadingRef.current) return;
+    loadingRef.current = true;
     if (!isRejoin) setLoading(true);
     setError('');
     try {
-      const data = await call(`/api/bookings/${id}/join`);
+      const data = await call(`/api/bookings/${id}/join?_t=${Date.now()}`);
       setSession(data);
       setPendingExt(data.pendingExtension || null);
       setEndedView(false);
@@ -63,10 +65,12 @@ function CustomerVideoSessionInner() {
       }
       setError(err.message || 'Could not load your video session.');
     } finally {
+      loadingRef.current = false;
       setLoading(false);
     }
   }, [id, router]);
 
+  const userId = user?.id || null;
   useEffect(() => {
     if (user === undefined) return;
     if (user === null) {
@@ -74,7 +78,7 @@ function CustomerVideoSessionInner() {
       return;
     }
     loadRoom(false);
-  }, [user, id, loadRoom, router]);
+  }, [userId, id, loadRoom, router]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 1-second live countdown clock
   useEffect(() => {
@@ -85,11 +89,13 @@ function CustomerVideoSessionInner() {
   // Poll live status every 4s while waiting for therapist admission, or every 10s during the call
   useEffect(() => {
     if (!session || endedView) return;
-    const intervalMs = session.waitingForTherapist ? 4000 : 10000;
+    const isWaiting = Boolean(session.waitingForTherapist);
+    const intervalMs = isWaiting ? 4000 : 10000;
     const poll = setInterval(async () => {
       try {
-        const st = await call(`/api/bookings/${id}/live-status`);
-        if (session.waitingForTherapist && st.admitted) {
+        const st = await call(`/api/bookings/${id}/live-status?_t=${Date.now()}`);
+        if (isWaiting && st.admitted) {
+          clearInterval(poll);
           loadRoom(false);
           return;
         }

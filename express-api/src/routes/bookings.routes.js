@@ -435,6 +435,7 @@ router.post('/:id/cancel', authenticate, async (req, res, next) => {
 // ─── Customer: Join Video Session (mints signed Daily.co Guest token; therapist is Host) ─
 router.get('/:id/join', authenticate, async (req, res, next) => {
   try {
+    res.set('Cache-Control', 'no-store');
     const booking = await prisma.booking.findUnique({ where: { id: req.params.id } });
     if (!booking) return res.status(404).json({ message: 'Booking not found.' });
 
@@ -450,20 +451,6 @@ router.get('/:id/join', authenticate, async (req, res, next) => {
     if (booking.type !== 'discovery' && Number(booking.amountPaise || 0) > 0 && !booking.paidAt && !isAdmin) {
       return res.status(402).json({ message: 'Payment is required before joining this therapy session.' });
     }
-
-    // Record first customer join timestamp for session attendance & duration audit
-    await prisma.$executeRaw`
-      UPDATE bookings
-      SET "customerJoinedAt" = COALESCE("customerJoinedAt", NOW())
-      WHERE id = ${booking.id}::uuid
-    `.catch(() => { });
-    logBookingEvent({
-      bookingId: booking.id,
-      eventType: 'CUSTOMER_JOINED',
-      actorRole: 'CUSTOMER',
-      actorName: req.user?.email || 'Customer',
-      summary: 'Customer opened the private video session room.',
-    });
 
     const therapist = await prisma.therapist.findUnique({
       where: { id: booking.therapistId },
@@ -514,6 +501,20 @@ router.get('/:id/join', authenticate, async (req, res, next) => {
         pendingExtension,
       });
     }
+
+    // Record first customer join timestamp once admitted
+    await prisma.$executeRaw`
+      UPDATE bookings
+      SET "customerJoinedAt" = COALESCE("customerJoinedAt", NOW())
+      WHERE id = ${booking.id}::uuid
+    `.catch(() => {});
+    logBookingEvent({
+      bookingId: booking.id,
+      eventType: 'CUSTOMER_JOINED',
+      actorRole: 'CUSTOMER',
+      actorName: req.user?.email || 'Customer',
+      summary: 'Customer entered the live private video session room.',
+    });
 
     if (isDailyConfigured() && isDailyUrl(roomUrl)) {
       const roomName = extractDailyRoomName(roomUrl);

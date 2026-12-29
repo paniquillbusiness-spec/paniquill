@@ -190,6 +190,27 @@ export default function AdminBookingsPage() {
     }
   }
 
+  async function handleChangeStatus(b, nextStatus, label) {
+    if (!confirm(`Change ${b.sessionCode} status to "${label}"?`)) return;
+    setBusy(true);
+    setError('');
+    try {
+      const res = await fetch(`/api/bookings/${b.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      if (!res.ok) throw new Error(await parseApiError(res, 'Failed to update booking status'));
+      setMessage(`Booking ${b.sessionCode} updated to ${label}.`);
+      await fetchBookings();
+      openDetail({ ...b, status: nextStatus });
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleCancel(b) {
     if (!confirm(`Cancel booking ${b.sessionCode} for ${b.user?.name || 'Customer'}?`)) return;
     setBusy(true);
@@ -466,6 +487,26 @@ export default function AdminBookingsPage() {
 
             {/* Quick Status Actions */}
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, flexWrap: 'wrap' }}>
+              {String(selected.status || '').toLowerCase() === 'completed' && selected.payoutStatus !== 'RELEASED' && (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn--sm btn--ghost"
+                    disabled={busy}
+                    onClick={() => handleChangeStatus(selected, 'confirmed', 'Confirmed')}
+                  >
+                    Reopen as Confirmed
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn--sm"
+                    disabled={busy}
+                    onClick={() => handleChangeStatus(selected, 'paid_needs_reschedule', 'Reschedule Unlocked')}
+                  >
+                    Reopen &amp; Allow Reschedule
+                  </button>
+                </>
+              )}
               {!['completed', 'cancelled', 'expired'].includes(String(selected.status || '').toLowerCase()) && (
                 <button type="button" className="btn btn--sm btn--ghost" disabled={busy} onClick={() => openReschedulePicker(selected)}>
                   {reschedOpen ? 'Hide Slots' : 'Reschedule Slot'}

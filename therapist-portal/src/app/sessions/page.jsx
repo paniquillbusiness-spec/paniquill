@@ -36,6 +36,27 @@ export default function TherapistSessionsPage() {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
 
+  async function handleReopenCompleted(booking, nextStatus = 'paid_needs_reschedule') {
+    setUnlockingId(booking.id);
+    setError('');
+    setNotice('');
+    try {
+      const res = await fetch(`/api/bookings/${booking.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      if (!res.ok) throw new Error(await parseApiError(res, 'Could not reopen completed session'));
+      const sessCode = booking.sessionCode || `PQ-SES-${String(booking.id || '').replace(/-/g, '').slice(0, 6).toUpperCase()}`;
+      setNotice(`Session ${sessCode} reopened (${nextStatus === 'paid_needs_reschedule' ? 'Reschedule Unlocked' : 'Confirmed'}).`);
+      setBookings((prev) => prev.map((b) => (b.id === booking.id ? { ...b, status: nextStatus } : b)));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setUnlockingId('');
+    }
+  }
+
   async function handleAllowReschedule(booking) {
     setUnlockingId(booking.id);
     setError('');
@@ -180,6 +201,16 @@ export default function TherapistSessionsPage() {
                       <Link href={`/clients?id=${b.user.id}&booking=${b.id}`} className="btn btn--sm btn--ghost">
                         Notes &amp; history
                       </Link>
+                    )}
+                    {st === 'completed' && (
+                      <button
+                        type="button"
+                        className="btn btn--sm btn--ghost"
+                        disabled={unlockingId === b.id}
+                        onClick={() => handleReopenCompleted(b, 'paid_needs_reschedule')}
+                      >
+                        {unlockingId === b.id ? 'Updating…' : 'Reopen & Allow Reschedule'}
+                      </button>
                     )}
                     {st !== 'cancelled' && st !== 'completed' && (
                       <>

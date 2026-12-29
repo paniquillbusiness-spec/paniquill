@@ -248,7 +248,7 @@ router.post('/', authenticate, async (req, res, next) => {
             customerPhone: customerPhone ? String(customerPhone).trim().slice(0, 32) : null,
           },
         });
-        logBookingEvent({
+        await logBookingEvent({
           bookingId: booking.id,
           eventType: 'BOOKING_CREATED',
           actorRole: 'CUSTOMER',
@@ -449,7 +449,7 @@ router.post('/:id/reschedule', authenticate, async (req, res, next) => {
     const sessionCode = formatSessionId(booking.id);
     const siteUrl = (process.env.WEBSITE_URL || 'https://www.paniquill.com').replace(/\/$/, '');
 
-    logBookingEvent({
+    await logBookingEvent({
       bookingId: booking.id,
       eventType: 'RESCHEDULED',
       actorRole: isAdmin ? 'ADMIN' : 'CUSTOMER',

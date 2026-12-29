@@ -15,8 +15,11 @@ async function ensureBookingEventsTable() {
       summary TEXT NOT NULL,
       meta JSONB DEFAULT '{}'::jsonb,
       "createdAt" TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    );
-    CREATE INDEX IF NOT EXISTS idx_booking_events_booking ON booking_events ("bookingId", "createdAt" ASC);
+    )
+  `);
+  await prisma.$executeRawUnsafe(`
+    CREATE INDEX IF NOT EXISTS idx_booking_events_booking
+    ON booking_events ("bookingId", "createdAt" ASC)
   `);
   tableReady = true;
 }

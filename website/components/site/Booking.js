@@ -31,9 +31,6 @@ export default function Booking({ therapist, slots: initialSlots }) {
   const [month, setMonth] = useState(first.slice(0, 7));
   const [day, setDay] = useState(slots[0] ? first : null);
   const [slot, setSlot] = useState(null);
-  const [isCustomSlot, setIsCustomSlot] = useState(false);
-  const [customDate, setCustomDate] = useState(dayKey(new Date()));
-  const [customTime, setCustomTime] = useState('');
   const [mode, setMode] = useState(null);
   const [f, setF] = useState({ name: user?.name || '', email: user?.email || '', phone: '', notes: '' });
   const [state, setState] = useState({ busy: false, error: '', done: null, paidRecovery: null });
@@ -59,7 +56,7 @@ export default function Booking({ therapist, slots: initialSlots }) {
       const nextSlots = data.slots;
       setSlots(nextSlots);
       setSlot((prev) => {
-        if (prev && !isCustomSlot && !nextSlots.includes(prev)) {
+        if (prev && !nextSlots.includes(prev)) {
           setState((s) => (s.busy || s.done ? s : { ...s, error: 'Therapist availability was just updated. Please pick another available time.' }));
           return null;
         }
@@ -151,7 +148,6 @@ export default function Booking({ therapist, slots: initialSlots }) {
             therapistSlug: therapist.slug,
             startsAt: slot,
             type: 'session',
-            customTime: isCustomSlot,
             customerPhone: f.phone || undefined,
           },
         });
@@ -231,7 +227,6 @@ export default function Booking({ therapist, slots: initialSlots }) {
           therapistSlug: therapist.slug,
           startsAt: slot,
           type: 'discovery',
-          customTime: isCustomSlot,
           customerPhone: f.phone || undefined,
         },
       });
@@ -277,51 +272,9 @@ export default function Booking({ therapist, slots: initialSlots }) {
         <div className="card stack gap-16">
           {day ? <>
             <b>Available on {fmtDay(day + 'T12:00:00+05:30').replace(',', '')}</b>
-            <div className="wrap-row" role="group" aria-label="Choose a time">{daySlots.map((s) => <button key={s} className="pill" aria-pressed={s === slot && !isCustomSlot} onClick={() => { setSlot(s); setIsCustomSlot(false); }}>{fmtTime(s)}</button>)}</div>
-          </> : <p className="soft">No open preset times in the next two weeks. You can request a custom time below or <Link className="link" href="/contact">write to us</Link>.</p>}
-
-          <div className="stack gap-8" style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }}>
-            <span className="small" style={{ fontWeight: 600 }}>Or choose a custom date &amp; time (IST):</span>
-            <div className="wrap-row" style={{ gap: 8, alignItems: 'center' }}>
-              <input
-                type="date"
-                className="input"
-                aria-label="Custom date"
-                min={dayKey(new Date())}
-                value={customDate}
-                onChange={(e) => setCustomDate(e.target.value)}
-                style={{ maxWidth: 165 }}
-              />
-              <input
-                type="time"
-                className="input"
-                aria-label="Custom time (IST)"
-                value={customTime}
-                onChange={(e) => setCustomTime(e.target.value)}
-                style={{ maxWidth: 135 }}
-              />
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                disabled={!customDate || !customTime}
-                onClick={() => {
-                  const iso = new Date(`${customDate}T${customTime}:00+05:30`).toISOString();
-                  setSlot(iso);
-                  setIsCustomSlot(true);
-                  setState((s) => ({ ...s, error: '' }));
-                }}
-              >
-                Select time
-              </button>
-            </div>
-            {isCustomSlot && slot && (
-              <span className="small" style={{ color: '#1d6e42', fontWeight: 600 }}>
-                Selected custom slot: {fmtDay(slot)} at {fmtTime(slot)} IST
-              </span>
-            )}
-          </div>
-
-          <button className="btn btn-primary" style={{ alignSelf: 'flex-start' }} disabled={!slot} onClick={() => start('session')}>Book full session<Icon name="arrow" /></button>
+            <div className="wrap-row" role="group" aria-label="Choose a time">{daySlots.map((s) => <button key={s} className="pill" aria-pressed={s === slot} onClick={() => setSlot(s)}>{fmtTime(s)}</button>)}</div>
+            <button className="btn btn-primary" style={{ alignSelf: 'flex-start' }} disabled={!slot} onClick={() => start('session')}>Book full session<Icon name="arrow" /></button>
+          </> : <p className="soft">No open times in the next two weeks. Please check back soon, or <Link className="link" href="/contact">write to us</Link>.</p>}
         </div>
       </div>
       <form onSubmit={book} className="match-card">

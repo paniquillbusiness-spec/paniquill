@@ -44,9 +44,6 @@ export default function Orders() {
   const [slotsLoading, setSlotsLoading] = useState(false);
   const [pickedDay, setPickedDay] = useState('');
   const [pickedSlot, setPickedSlot] = useState('');
-  const [customRsDate, setCustomRsDate] = useState('');
-  const [customRsTime, setCustomRsTime] = useState('');
-  const [isCustomRs, setIsCustomRs] = useState(false);
   const [rsBusy, setRsBusy] = useState(false);
   const [joiningId, setJoiningId] = useState('');
   const [rsMsg, setRsMsg] = useState({ id: null, ok: '', err: '' });
@@ -68,9 +65,6 @@ export default function Orders() {
     setReschedId(booking.id);
     setPickedSlot('');
     setPickedDay('');
-    setCustomRsDate(istDayKey(new Date().toISOString()));
-    setCustomRsTime('');
-    setIsCustomRs(false);
     setSlots([]);
     const slug = booking.therapist?.slug;
     if (!slug) {
@@ -97,7 +91,7 @@ export default function Orders() {
     try {
       const res = await call(`/bookings/${bookingId}/reschedule`, {
         method: 'POST',
-        body: { newStartsAt: pickedSlot, customTime: isCustomRs },
+        body: { newStartsAt: pickedSlot },
       });
       setReschedId(null);
       setRsMsg({ id: bookingId, ok: res.message || 'Session rescheduled!', err: '' });
@@ -249,8 +243,8 @@ export default function Orders() {
                                   key={s}
                                   type="button"
                                   className="pill"
-                                  aria-pressed={pickedSlot === s && !isCustomRs}
-                                  onClick={() => { setPickedSlot(s); setIsCustomRs(false); }}
+                                  aria-pressed={pickedSlot === s}
+                                  onClick={() => setPickedSlot(s)}
                                 >
                                   {fmtTimeOnly(s)}
                                 </button>
@@ -259,44 +253,6 @@ export default function Orders() {
                           )}
                         </>
                       )}
-                      <div className="stack gap-8" style={{ borderTop: '1px solid var(--line)', paddingTop: 10 }}>
-                        <span className="small" style={{ fontWeight: 600 }}>Or pick a custom date &amp; time (IST):</span>
-                        <div className="wrap-row" style={{ gap: 8, alignItems: 'center' }}>
-                          <input
-                            type="date"
-                            className="input"
-                            aria-label="Custom reschedule date"
-                            min={istDayKey(new Date().toISOString())}
-                            value={customRsDate}
-                            onChange={(e) => setCustomRsDate(e.target.value)}
-                            style={{ maxWidth: 165 }}
-                          />
-                          <input
-                            type="time"
-                            className="input"
-                            aria-label="Custom reschedule time"
-                            value={customRsTime}
-                            onChange={(e) => setCustomRsTime(e.target.value)}
-                            style={{ maxWidth: 135 }}
-                          />
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            disabled={!customRsDate || !customRsTime}
-                            onClick={() => {
-                              setPickedSlot(new Date(`${customRsDate}T${customRsTime}:00+05:30`).toISOString());
-                              setIsCustomRs(true);
-                            }}
-                          >
-                            Use this time
-                          </button>
-                        </div>
-                        {isCustomRs && pickedSlot && (
-                          <span className="small" style={{ color: '#1d6e42', fontWeight: 600 }}>
-                            Selected custom time: {fmtSlot(pickedSlot)} IST
-                          </span>
-                        )}
-                      </div>
                       <div>
                         <button
                           type="button"

@@ -39,9 +39,6 @@ export default function AdminBookingsPage() {
   const [availDays, setAvailDays] = useState([]);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [pickedSlot, setPickedSlot] = useState('');
-  const [customDate, setCustomDate] = useState('');
-  const [customTime, setCustomTime] = useState('');
-  const [isCustomSlot, setIsCustomSlot] = useState(false);
   const [busy, setBusy] = useState(false);
   const [historyEvents, setHistoryEvents] = useState([]);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -113,9 +110,6 @@ export default function AdminBookingsPage() {
     if (reschedOpen) { setReschedOpen(false); return; }
     setReschedOpen(true);
     setPickedSlot('');
-    setCustomDate(new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10));
-    setCustomTime('');
-    setIsCustomSlot(false);
     setLoadingSlots(true);
     setError('');
     try {
@@ -140,7 +134,7 @@ export default function AdminBookingsPage() {
       const res = await fetch(`/api/bookings/${selected.id}/reschedule`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ newStartsAt: pickedSlot, customTime: isCustomSlot }),
+        body: JSON.stringify({ newStartsAt: pickedSlot }),
       });
       if (!res.ok) throw new Error(await parseApiError(res, 'Could not reschedule session'));
       const data = await res.json();
@@ -440,9 +434,9 @@ export default function AdminBookingsPage() {
                               <button
                                 key={t.startsAt}
                                 type="button"
-                                className={`btn btn--sm ${active && !isCustomSlot ? '' : 'btn--ghost'}`}
+                                className={`btn btn--sm ${active ? '' : 'btn--ghost'}`}
                                 style={{ padding: '4px 10px', fontSize: '0.78rem' }}
-                                onClick={() => { setPickedSlot(t.startsAt); setIsCustomSlot(false); }}
+                                onClick={() => setPickedSlot(t.startsAt)}
                               >
                                 {t.time} IST
                               </button>
@@ -453,40 +447,6 @@ export default function AdminBookingsPage() {
                     ))}
                   </div>
                 )}
-                <div style={{ borderTop: '1px solid var(--border)', paddingTop: 10, marginTop: 8, display: 'flex', flexDirection: 'column', gap: 6 }}>
-                  <span className="small" style={{ fontWeight: 600 }}>Or enter a custom date &amp; time (IST):</span>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-                    <input
-                      type="date"
-                      min={new Date(Date.now() + 5.5 * 3600000).toISOString().slice(0, 10)}
-                      value={customDate}
-                      onChange={(e) => setCustomDate(e.target.value)}
-                      style={{ maxWidth: 160 }}
-                    />
-                    <input
-                      type="time"
-                      value={customTime}
-                      onChange={(e) => setCustomTime(e.target.value)}
-                      style={{ maxWidth: 130 }}
-                    />
-                    <button
-                      type="button"
-                      className="btn btn--sm btn--ghost"
-                      disabled={!customDate || !customTime}
-                      onClick={() => {
-                        setPickedSlot(new Date(`${customDate}T${customTime}:00+05:30`).toISOString());
-                        setIsCustomSlot(true);
-                      }}
-                    >
-                      Use custom time
-                    </button>
-                  </div>
-                  {isCustomSlot && pickedSlot && (
-                    <span className="small" style={{ color: '#1d6e42', fontWeight: 600 }}>
-                      Selected custom time: {fmtIst(pickedSlot)} IST
-                    </span>
-                  )}
-                </div>
                 <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 8 }}>
                   <button type="button" className="btn btn--sm btn--ghost" onClick={() => setReschedOpen(false)}>Cancel</button>
                   <button type="button" className="btn btn--sm" disabled={!pickedSlot || busy} onClick={handleConfirmReschedule}>

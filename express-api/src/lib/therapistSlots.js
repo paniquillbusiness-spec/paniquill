@@ -150,7 +150,7 @@ async function getTherapistSlots(therapist, { type = 'session', skipCache = fals
  * Verify that a requested slot is still allowed by the therapist's live weekly availability & days off.
  * Prevents stale browser tabs from booking a slot right after the therapist turned it off.
  */
-async function isSlotAllowedBySchedule(therapistId, startsAtDate, { allowCustomTime = false } = {}) {
+async function isSlotAllowedBySchedule(therapistId, startsAtDate) {
   const { date, weekday, time } = istParts(startsAtDate);
   const [dayOff, avRows] = await Promise.all([
     prisma.therapistDayOff.findUnique({
@@ -166,12 +166,6 @@ async function isSlotAllowedBySchedule(therapistId, startsAtDate, { allowCustomT
     return { allowed: false, reason: 'The therapist has marked this date as a day off. Please choose another date.' };
   }
   const hasAnyAvailability = avRows.some((r) => Array.isArray(r.times) && r.times.length > 0);
-  if (allowCustomTime) {
-    if (!hasAnyAvailability) {
-      return { allowed: false, reason: 'This therapist has not opened availability yet.' };
-    }
-    return { allowed: true };
-  }
   const diffMs = startsAtDate.getTime() - Date.now();
   if (ALLOW_IMMEDIATE_TEST_SLOT && hasAnyAvailability && diffMs >= -60_000 && diffMs <= 16 * 60_000) {
     return { allowed: true };

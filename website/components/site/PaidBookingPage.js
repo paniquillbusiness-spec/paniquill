@@ -335,13 +335,13 @@ function PaidBookingInner({ therapist, slots: initialSlots }) {
 
         <div style={{ background: 'rgba(255,255,255,0.07)', borderRadius: 14, padding: 14, fontSize: 14, display: 'flex', flexDirection: 'column', gap: 6 }}>
           <div className="row between"><span>Selected slot</span><strong>{slot ? `${fmtDay(slot)}, ${fmtTime(slot)}` : 'Pick a slot'}</strong></div>
-          <div className="row between"><span>Base fee</span><span>{basePaise ? rupees(basePaise) : 'Free'}</span></div>
-          {priceInfo.pct !== 0 && (
+          <div className="row between"><span>Base fee</span><span>{basePaise > 0 ? rupees(basePaise) : 'Not set'}</span></div>
+          {basePaise > 0 && priceInfo.pct !== 0 && (
             <div className="row between"><span>{category.charAt(0).toUpperCase() + category.slice(1)} adjustment</span><span>{priceInfo.pct > 0 ? '+' : ''}{priceInfo.pct}%</span></div>
           )}
           <div className="row between" style={{ borderTop: '1px solid rgba(255,255,255,0.16)', paddingTop: 8, fontSize: 16 }}>
             <strong>Total payable</strong>
-            <strong>{priceInfo.finalPaise ? rupees(priceInfo.finalPaise) : 'Free'}</strong>
+            <strong>{basePaise > 0 ? rupees(priceInfo.finalPaise) : '—'}</strong>
           </div>
         </div>
 
@@ -353,10 +353,15 @@ function PaidBookingInner({ therapist, slots: initialSlots }) {
           onChange={(e) => setPhone(e.target.value)}
         />
 
+        {basePaise <= 0 && (
+          <p role="alert" style={{ color: 'var(--apricot)', margin: 0, fontSize: 14 }}>
+            This therapist&apos;s session fee is not configured yet. Please contact support@paniquill.com.
+          </p>
+        )}
         {error && <p role="alert" style={{ color: 'var(--apricot)', margin: 0 }}>{error}</p>}
 
-        <button type="submit" className="btn btn-dark" disabled={!slot || busy}>
-          {busy ? 'Opening payment…' : priceInfo.finalPaise ? `Pay ${rupees(priceInfo.finalPaise)} & Book` : 'Confirm Session'}
+        <button type="submit" className="btn btn-dark" disabled={!slot || busy || basePaise <= 0}>
+          {busy ? 'Opening payment…' : basePaise > 0 ? `Pay ${rupees(priceInfo.finalPaise)} & Book` : 'Fee Not Configured'}
           <Icon name="arrow" />
         </button>
         <p className="small" style={{ opacity: 0.78, margin: 0 }}>

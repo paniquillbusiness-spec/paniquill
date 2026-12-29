@@ -15,7 +15,15 @@ const nextConfig = {
   poweredByHeader: false,
   images: { unoptimized: true },
   async headers() {
-    return [{ source: '/(.*)', headers: securityHeaders }];
+    return [
+      { source: '/(.*)', headers: securityHeaders },
+      {
+        source: '/sessions/:path*',
+        headers: [
+          { key: 'Permissions-Policy', value: 'camera=*, microphone=*, display-capture=*, fullscreen=*, geolocation=()' },
+        ],
+      },
+    ];
   },
   webpack: (config, { dev }) => {
     if (dev) {

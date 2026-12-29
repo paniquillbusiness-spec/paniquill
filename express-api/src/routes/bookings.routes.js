@@ -122,6 +122,13 @@ router.post('/', authenticate, async (req, res, next) => {
       }
     }
 
+    if (!isDiscovery && (!therapist.feePaise || Number(therapist.feePaise) <= 0)) {
+      return res.status(400).json({
+        code: 'FEE_NOT_CONFIGURED',
+        message: 'Session fee is not configured for this therapist yet. Please contact support.',
+      });
+    }
+
     const durationMins = isDiscovery ? 15 : (therapist.sessionMinutes || 50);
     const start = new Date(startsAt);
     const minLeadMs = process.env.ALLOW_IMMEDIATE_TEST_SLOT !== 'false' ? -60_000 : 30 * 60_000;

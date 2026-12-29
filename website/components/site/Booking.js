@@ -32,7 +32,7 @@ export default function Booking({ therapist, slots: initialSlots }) {
   const [day, setDay] = useState(slots[0] ? first : null);
   const [slot, setSlot] = useState(null);
   const [mode, setMode] = useState(null);
-  const [f, setF] = useState({ name: user?.name || '', email: user?.email || '', phone: '', notes: '', clientCategory: user?.prefs?.clientCategory || 'adult' });
+  const [f, setF] = useState({ name: user?.name || '', email: user?.email || '', phone: '', notes: user?.prefs?.therapyPreferences || '', clientCategory: user?.prefs?.clientCategory || 'adult' });
   const [state, setState] = useState({ busy: false, error: '', done: null, paidRecovery: null });
   const [eligibility, setEligibility] = useState(null);
   const [eligLoading, setEligLoading] = useState(false);
@@ -42,10 +42,14 @@ export default function Booking({ therapist, slots: initialSlots }) {
   const set = (k) => (e) => setF((x) => ({ ...x, [k]: e.target.value }));
 
   useEffect(() => {
-    if (user?.prefs?.clientCategory) {
-      setF((x) => ({ ...x, clientCategory: user.prefs.clientCategory }));
+    if (user?.prefs?.clientCategory || user?.prefs?.therapyPreferences) {
+      setF((x) => ({
+        ...x,
+        clientCategory: user?.prefs?.clientCategory || x.clientCategory,
+        notes: x.notes || user?.prefs?.therapyPreferences || '',
+      }));
     }
-  }, [user?.prefs?.clientCategory]);
+  }, [user?.prefs?.clientCategory, user?.prefs?.therapyPreferences]);
 
   useEffect(() => {
     if (!user?.id) {
